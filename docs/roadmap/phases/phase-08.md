@@ -6,10 +6,10 @@ Bağımlılık: Phase 07 teslimi ve master plandaki teknik bağımlılıklar.
 
 - **WV-P08-T01** · Firewall/Security, native UAC/COM, immutable ownership, audit ve bağımsız verification/rollback.
 - **WV-P08-T02** · Firewall/Security ve application durumu, yeni uygulama ve cihaz event’leri.
-- **WV-P08-T03** · Farklı admin UAC, replay/expiry, iptal, GPO, kesinti ve owned rule VM testleri.
+- **WV-P08-T03** · Replay/expiry, iptal, iki kimlik, ownership ve readback için aktif fazda kritik güvenlik kontrolleri. Farklı admin UAC, GPO, kesinti ve owned rule VM kabulü DEFERRED → Phase 13.
 
 ## Kabul
 
-P03 yetki protokolü ve gerçek VM. Yalnız sahip olunan kural değişir, rollback raporu doğrulanır.
+P03 yetki protokolü ve fail-closed testleri. Yalnız sahip olunan kural değişir. Gerçek firewall readback ve kural rollback kabulü Phase 13'tedir.
 
-İlgili architecture, contract, migration, UI ve test belgelerini aynı görevde güncelle. Türkçe faz raporu ve ayrıntılı commiti push ettikten sonra sıradaki faza geç.
+İlgili teknik belgeleri güncelle. Türkçe faz raporu, ayrıntılı commit ve push sonrasında sıradaki faza geç.

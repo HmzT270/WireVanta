@@ -53,6 +53,49 @@ message ConnectionSnapshot {
   optional int32 remote_port = 6;
   optional string state = 7;
 }
+service Network {
+  rpc Get (NetworkRequest) returns (NetworkSnapshot);
+  rpc Neighbors (NeighborRequest) returns (NeighborSnapshot);
+}
+message NetworkRequest {}
+message NeighborRequest { string adapter_id = 1; }
+message NetworkSnapshot {
+  repeated NetworkAdapter adapters = 1;
+  QualitySnapshot quality = 2;
+}
+message NetworkAdapter {
+  string id = 1;
+  string name = 2;
+  string kind = 3;
+  bool up = 4;
+  bool can_read_neighbors = 5;
+  repeated string addresses = 6;
+  repeated string gateways = 7;
+  repeated string dns_servers = 8;
+}
+message QualitySnapshot {
+  string status = 1;
+  string adapter_id = 2;
+  string target = 3;
+  optional double round_trip_ms = 4;
+  optional double jitter_ms = 5;
+  optional double timeout_percent = 6;
+  optional int64 outage_since_utc_ms = 7;
+  repeated QualityPoint samples = 8;
+}
+message QualityPoint {
+  int64 observed_utc_ms = 1;
+  optional double round_trip_ms = 2;
+}
+message NeighborSnapshot { repeated NeighborDevice neighbors = 1; }
+message NeighborDevice {
+  string id = 1;
+  string address = 2;
+  string hardware_address = 3;
+  string state = 4;
+  int64 first_seen_utc_ms = 5;
+  int64 last_seen_utc_ms = 6;
+}
 message HealthSnapshot {
   string state = 1;
   uint32 protocol_major = 2;

@@ -12,4 +12,4 @@ Bağımlılık: Phase 08 teslimi ve master plandaki teknik bağımlılıklar.
 
 Referans kota ve toplam hesabı, adaptör/ISP ayrımı.
 
-İlgili architecture, contract, migration, UI ve test belgelerini aynı görevde güncelle. Türkçe faz raporu ve ayrıntılı commiti push ettikten sonra sıradaki faza geç.
+İlgili teknik belgeleri güncelle. Türkçe faz raporu, ayrıntılı commit ve push sonrasında sıradaki faza geç.

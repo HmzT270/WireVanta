@@ -44,9 +44,12 @@ public static class ServiceHost
         builder.Services.AddHostedService<StartupWorker>();
         builder.Services.AddSingleton<TrafficState>();
         builder.Services.AddSingleton<ITrafficReader>(services => services.GetRequiredService<TrafficState>());
+        builder.Services.AddSingleton<NetworkWorker>();
+        builder.Services.AddSingleton<INetworkReader>(services => services.GetRequiredService<NetworkWorker>());
         if (!settings.CheckOnly)
         {
             builder.Services.AddHostedService<TrafficWorker>();
+            builder.Services.AddHostedService(services => services.GetRequiredService<NetworkWorker>());
         }
         var app = builder.Build();
         PipeTransport.Map(app);

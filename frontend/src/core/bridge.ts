@@ -11,7 +11,12 @@ const reply = z.object({
   version: z.literal(1),
   type: z.literal('response'),
   requestId: z.string(),
-  operation: z.enum(['health.get', 'telemetry.get']),
+  operation: z.enum([
+    'health.get',
+    'telemetry.get',
+    'network.get',
+    'network.neighbors',
+  ]),
   status: z.enum(['ok', 'error']),
   payload: z.unknown(),
   error: z.object({ code: z.string() }).nullish(),
@@ -33,6 +38,7 @@ export function requestNative<T>(
   operation: z.infer<typeof reply>['operation'],
   schema: z.ZodType<T>,
   signal?: AbortSignal,
+  payload: Record<string, unknown> = {},
 ): Promise<T> {
   const webview = (window as Window & { chrome?: { webview?: WebViewBridge } })
     .chrome?.webview;
@@ -47,7 +53,7 @@ export function requestNative<T>(
       requestId,
       operation,
       timestampUtcMs: Date.now(),
-      payload: {},
+      payload,
     };
     function clean() {
       clearTimeout(timer);

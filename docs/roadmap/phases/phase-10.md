@@ -12,4 +12,4 @@ Bağımlılık: Phase 09 teslimi ve master plandaki teknik bağımlılıklar.
 
 Gerçek ölçüm, parse edilebilir güvenli export ve üç dil.
 
-İlgili architecture, contract, migration, UI ve test belgelerini aynı görevde güncelle. Türkçe faz raporu ve ayrıntılı commiti push ettikten sonra sıradaki faza geç.
+İlgili teknik belgeleri güncelle. Türkçe faz raporu, ayrıntılı commit ve push sonrasında sıradaki faza geç.

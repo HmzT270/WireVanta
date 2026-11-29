@@ -180,6 +180,73 @@ public sealed class SqliteStore : IMachineSettingsStore, IDisposable
         await transaction.CommitAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<NeighborObservation>> RecordSightingsAsync(
+        IReadOnlyList<NeighborObservation> observations, long now, CancellationToken cancellationToken)
+    {
+        EnsureOpen();
+        if (observations.Count == 0)
+        {
+            return observations;
+        }
+        await using var db = new StoreDbContext(options);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var ids = observations.Select(row => row.Id).Distinct().ToArray();
+        foreach (var id in ids)
+        {
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO DeviceSightings (Id, FirstSeenUtcMs, LastSeenUtcMs) VALUES ({id}, {now}, {now})
+                ON CONFLICT(Id) DO UPDATE SET LastSeenUtcMs = max(DeviceSightings.LastSeenUtcMs, excluded.LastSeenUtcMs)
+                """, cancellationToken);
+        }
+        var seen = await db.DeviceSightings.AsNoTracking().Where(row => ids.Contains(row.Id))
+            .ToDictionaryAsync(row => row.Id, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return observations.Select(row => row with
+        {
+            FirstSeenUtcMs = seen[row.Id].FirstSeenUtcMs,
+            LastSeenUtcMs = seen[row.Id].LastSeenUtcMs
+        }).ToArray();
+    }
+
+    public async Task StoreQualityAsync(QualityState initial, QualityState next, long now, CancellationToken cancellationToken)
+    {
+        EnsureOpen();
+        await using var db = new StoreDbContext(options);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        if (next.Status == "ready")
+        {
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT OR IGNORE INTO QualitySamples (ObservedUtcMs, AdapterId, RoundTripMs)
+                VALUES ({now}, {next.AdapterId}, {next.RoundTripMs})
+                """, cancellationToken);
+        }
+        if (initial.OutageSinceUtcMs is { } ended && initial.OutageSinceUtcMs != next.OutageSinceUtcMs)
+        {
+            var reason = next.RecoveryConfirmed ? "recovered" : "interrupted";
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                UPDATE Outages SET ClosedUtcMs = {now}, CloseReason = {reason}
+                WHERE OpenedUtcMs = {ended} AND AdapterId = {initial.AdapterId} AND ClosedUtcMs IS NULL
+                """, cancellationToken);
+        }
+        if (next.OutageSinceUtcMs is { } opened && initial.OutageSinceUtcMs != next.OutageSinceUtcMs)
+        {
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT OR IGNORE INTO Outages (OpenedUtcMs, AdapterId) VALUES ({opened}, {next.AdapterId})
+                """, cancellationToken);
+        }
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    public async Task CloseInterruptedOutagesAsync(long now, CancellationToken cancellationToken)
+    {
+        EnsureOpen();
+        await using var db = new StoreDbContext(options);
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            UPDATE Outages SET ClosedUtcMs = max({now}, OpenedUtcMs), CloseReason = 'interrupted'
+            WHERE ClosedUtcMs IS NULL
+            """, cancellationToken);
+    }
+
     private static async Task VerifyAsync(SqliteConnection connection, CancellationToken cancellationToken)
     {
         if (!string.Equals(await ScalarAsync(connection, "PRAGMA quick_check", cancellationToken) as string,

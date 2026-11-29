@@ -12,4 +12,4 @@ Bağımlılık: Phase 10 teslimi ve master plandaki teknik bağımlılıklar.
 
 Açıklanabilir istatistik ve yeterli geçmiş kapısı.
 
-İlgili architecture, contract, migration, UI ve test belgelerini aynı görevde güncelle. Türkçe faz raporu ve ayrıntılı commiti push ettikten sonra sıradaki faza geç.
+İlgili teknik belgeleri güncelle. Türkçe faz raporu, ayrıntılı commit ve push sonrasında sıradaki faza geç.

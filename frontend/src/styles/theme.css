@@ -372,6 +372,25 @@ p {
 .data-table tbody tr:last-child td {
   border-bottom: 0;
 }
+.network-adapters {
+  display: grid;
+  gap: 10px;
+}
+.action-button,
+.device-label {
+  align-self: center;
+  color: var(--text);
+  border: 1px solid var(--line);
+  background: var(--base);
+  border-radius: 4px;
+  padding: 7px 10px;
+}
+.action-button:not(:disabled) {
+  cursor: pointer;
+}
+.action-button:disabled {
+  opacity: 0.55;
+}
 .setting-row {
   display: flex;
   justify-content: space-between;

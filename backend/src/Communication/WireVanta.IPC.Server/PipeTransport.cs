@@ -43,6 +43,7 @@ public static class PipeTransport
     {
         app.MapGrpcService<HealthEndpoint>();
         app.MapGrpcService<TelemetryEndpoint>();
+        app.MapGrpcService<NetworkEndpoint>();
     }
 
     private static PipeSecurity ProductionSecurity()

@@ -9,6 +9,7 @@ public sealed class StoreDbContext(DbContextOptions<StoreDbContext> options) : D
     internal DbSet<UserSettingsRow> UserSettings => Set<UserSettingsRow>();
     internal DbSet<MaintenanceRow> MaintenanceState => Set<MaintenanceRow>();
     internal DbSet<UsageBucketRow> UsageBuckets => Set<UsageBucketRow>();
+    internal DbSet<DeviceSightingRow> DeviceSightings => Set<DeviceSightingRow>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -33,6 +34,11 @@ public sealed class StoreDbContext(DbContextOptions<StoreDbContext> options) : D
         usage.ToTable("UsageBuckets");
         usage.HasKey(row => new { row.Category, row.Key, row.BucketStartUtcMs });
         usage.HasIndex(row => row.BucketStartUtcMs);
+
+        builder.Entity<DeviceSightingRow>().ToTable("DeviceSightings").HasKey(row => row.Id);
+        builder.Entity<DeviceSightingRow>().HasIndex(row => row.LastSeenUtcMs);
+        builder.Entity<QualitySampleRow>().ToTable("QualitySamples").HasKey(row => new { row.ObservedUtcMs, row.AdapterId });
+        builder.Entity<OutageRow>().ToTable("Outages").HasKey(row => new { row.OpenedUtcMs, row.AdapterId });
     }
 }
 

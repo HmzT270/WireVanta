@@ -9,15 +9,18 @@ export function DataTable<T>({
   data,
   columns,
   label,
+  getRowId,
 }: {
   data: T[];
   columns: ColumnDef<T>[];
   label: string;
+  getRowId?: (row: T) => string;
 }) {
   'use no memo';
   const table = useReactTable({
     data,
     columns,
+    getRowId,
     getCoreRowModel: getCoreRowModel(),
   });
   return (

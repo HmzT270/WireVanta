@@ -16,6 +16,24 @@ namespace WireVanta.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.15");
 
+            modelBuilder.Entity("WireVanta.Persistence.DeviceSightingRow", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("FirstSeenUtcMs")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("LastSeenUtcMs")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LastSeenUtcMs");
+
+                    b.ToTable("DeviceSightings", (string)null);
+                });
+
             modelBuilder.Entity("WireVanta.Persistence.MachineSettingsRow", b =>
                 {
                     b.Property<int>("Id")
@@ -67,6 +85,41 @@ namespace WireVanta.Persistence.Migrations
                         {
                             Id = 1
                         });
+                });
+
+            modelBuilder.Entity("WireVanta.Persistence.OutageRow", b =>
+                {
+                    b.Property<long>("OpenedUtcMs")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("AdapterId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CloseReason")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("ClosedUtcMs")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("OpenedUtcMs", "AdapterId");
+
+                    b.ToTable("Outages", (string)null);
+                });
+
+            modelBuilder.Entity("WireVanta.Persistence.QualitySampleRow", b =>
+                {
+                    b.Property<long>("ObservedUtcMs")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("AdapterId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<double?>("RoundTripMs")
+                        .HasColumnType("REAL");
+
+                    b.HasKey("ObservedUtcMs", "AdapterId");
+
+                    b.ToTable("QualitySamples", (string)null);
                 });
 
             modelBuilder.Entity("WireVanta.Persistence.UsageBucketRow", b =>

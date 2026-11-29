@@ -1,6 +1,6 @@
 # LocalService ve kurulum test VM’i
 
-Phase 01 gerçek LocalService ETW ve Named Pipes testini VM’de çalıştırır. Ana işletim sisteminde servis kaydı veya yükseltilmiş işlem yapılmaz. Phase 03 installer prototipi ve Phase 14 nihai kabul için geri alınabilir ayrı snapshot kullanılır.
+Phase 01 LocalService ETW ve Named Pipes VM koşusu kullanıcı kararıyla SKIPPED. Phase 13 kapsamlı Windows sistem entegrasyonunu, Phase 14 installer yaşam döngüsünü doğrular. Her ikisi için geri alınabilir ayrı snapshot kullanılır. Ana işletim sisteminde servis kaydı veya yükseltilmiş işlem yapılmaz.
 
 ## Donanım ve Windows
 
@@ -8,7 +8,7 @@ Phase 01 gerçek LocalService ETW ve Named Pipes testini VM’de çalıştırır
 - **WireVanta test önerisi:** 4 vCPU, 8 GB RAM ve en az 80 GB dinamik SSD disk. Phase 13 performans ölçümünde 16 GB RAM ve tanımlı referans yük. Snapshot alanına ek disk ayır.
 - Microsoft kaynağından lisanslı Windows 11 x64 Pro veya Enterprise 25H2/26H2 kurulum medyası kullan. Temiz kurulum, yeniden başlatma ve snapshot desteği. 24H2 Enterprise daha sonraki release matrisinde.
 - VM içinde biri standart, biri yerel yönetici iki ayrı test hesabı. Yönetici izinli geçici hizmeti kurup kaldırır, standart hesap pipe/UI davranışını sınar. GUI konsolu ve artefact/rapor aktarımı gerekir. Parolalar sohbet veya repo içinde paylaşılmaz.
-- Faz 01 için x64 self-contained spike veya bilgisayarla aynı proje kapsamlı SDK, build çıktısı ve sentetik test verisi. Runtime/WPF smoke için WebView2. Phase 03/14 için ayrıca gerektiğinde runtime olmayan temiz snapshot. Kurulum ve veri koruma senaryolarında snapshot öncesi referans kayıt alınır.
+- Faz 01 için x64 self-contained spike veya bilgisayarla aynı proje kapsamlı SDK, build çıktısı ve sentetik test verisi. Runtime/WPF smoke için WebView2. Phase 14 için gerektiğinde runtime olmayan temiz snapshot. Kurulum ve veri koruma senaryolarında snapshot öncesi referans kayıt alınır.
 
 ## Hyper-V veya Oracle VirtualBox
 
@@ -16,7 +16,7 @@ Phase 01 gerçek LocalService ETW ve Named Pipes testini VM’de çalıştırır
 - VM’i oluştur, Windows ve gerekli güncellemeleri kur, iki test hesabını hazırla. Temiz snapshot al. Build çıktısını kontrollü paylaşım veya ISO ile aktar. Sentetik trafik önce loopback ile üretilir. Ölçüm katmanı gerektirirse iki onaylı VM’i aynı host-only/internal ağa al. Offline installer testinde VM ağını ayır.
 - Servis işlemi, VM adı, test süresi ve geri alma yöntemi kullanıcı tarafından onaylandıktan sonra çalıştırılır. Etkileşimli GUI, VM içi yönetici erişimi ve standart kullanıcıyla ayrı oturum sağlanmalıdır. Kabul kanıtı Windows build, servis kimliği, IPC/ETW çıktısı ve cleanup durumunu içerir.
 
-## WireVanta-Test üzerinde Phase 01
+## WireVanta-Test üzerinde Phase 01 için hazırlanmış paket
 
 1. VirtualBox’ta çalışmakta olan `WireVanta-Test` penceresinin optik sürücüsüne `artifacts/feasibility/phase01-vm/WireVanta-Phase01-VM-win-x64.iso` dosyasını tak. ISO, self-contained `EtwProbe` ve `NamedPipeProbe` dizinleri ile `Run-Phase01Vm.ps1` testini içerir. Guest Additions, .NET kurulumu ve internet bağlantısı gerekmez.
 2. `WireVantaAdmin` ile **guest Windows içinde** yükseltilmiş Windows PowerShell aç. Ayrı bir etkin yerel standart hesap kullan. Böyle bir hesap henüz yoksa VM’nin Windows Ayarları’ndan bir standart test hesabı oluştur. Parolayı yalnız VM’de açılan Windows kimlik bilgisi penceresine gir.

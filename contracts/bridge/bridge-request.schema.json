@@ -5,10 +5,21 @@
     "version": { "const": 1 },
     "type": { "enum": ["request", "cancel"] },
     "requestId": { "type": "string", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" },
-    "operation": { "enum": ["health.get", "telemetry.get"] },
+    "operation": { "enum": ["health.get", "telemetry.get", "network.get", "network.neighbors"] },
     "timestampUtcMs": { "type": "integer", "minimum": 0 },
-    "payload": { "type": "object", "maxProperties": 0 }
+    "payload": { "type": "object" }
   },
   "required": ["version", "type", "requestId", "operation", "timestampUtcMs", "payload"],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "if": { "properties": { "operation": { "const": "network.neighbors" } } },
+  "then": {
+    "properties": {
+      "payload": {
+        "properties": { "adapterId": { "type": "string", "minLength": 1, "maxLength": 128 } },
+        "required": ["adapterId"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "else": { "properties": { "payload": { "maxProperties": 0 } } }
 }

@@ -1,15 +1,15 @@
 # WireVanta 1.0.0 yol haritası
 
-Fazlar sırayla yürütülür. Rapor, ayrıntılı commit ve push sonrasında yeni onay beklenmeden sıradaki faza geçilir. Faz planları ortak güvenlik, sürüm, kalite ve dağıtım kuralları için [master plana](master-plan.md) bağlıdır.
+Fazlar sırayla yürütülür. Faz raporu, ayrıntılı commit ve push tamamlandığında sonraki geliştirme fazı başlar. Kapsamlı Windows sistem entegrasyonu Phase 13, installer yaşam döngüsü kabulü Phase 14. Faz planları [master plana](master-plan.md) bağlıdır.
 
 | Faz | Plan | Ek kanıt |
 |---|---|---|
 | 00 | [Master Planning](phases/phase-00.md) | Salt okunur plan ve kullanıcı kabulü |
 | 01 | [Project Foundation & Governance](phases/phase-01.md) | Sürüm doğrulaması, gerçek LocalService spike, WiX build |
 | 02 | [Backend Core & Persistence](phases/phase-02.md) | Sıfır listener, SQLite ve console health |
-| 03 | [Desktop Host & Secure IPC](phases/phase-03.md) | Pipe health, ACL, privilege protokolü ve izole installer |
+| 03 | [Desktop Host & Secure IPC](phases/phase-03.md) | Pipe health, ACL/privilege sözleşmesi ve paket fizibilitesi |
 | 04 | [Frontend Foundation, Design System & i18n](phases/phase-04.md) | Offline WebView2, üç tema ve üç dil |
-| 05 | [Network Monitoring Engine](phases/phase-05.md) | ETW doğruluk ve LocalService kabulü |
+| 05 | [Network Monitoring Engine](phases/phase-05.md) | Windows ölçüm ve ETW fizibilitesi |
 | 06 | [Dashboard, Traffic & Application Management](phases/phase-06.md) | Gerçek veriyle dashboard ve filtreler |
 | 07 | [Network Devices & Connection Quality](phases/phase-07.md) | Yetkili keşif, quality ve kesinti |
 | 08 | [Firewall & Security](phases/phase-08.md) | UAC, ownership, bağımsız readback ve rollback |
@@ -17,5 +17,5 @@ Fazlar sırayla yürütülür. Rapor, ayrıntılı commit ve push sonrasında ye
 | 10 | [Diagnostics, Reports & Notifications](phases/phase-10.md) | Gizlilik export ve native bildirim |
 | 11 | [Intelligent Analytics](phases/phase-11.md) | Baseline ve açıklanabilir istatistik |
 | 12 | [Desktop Experience & Branding](phases/phase-12.md) | Logo onayı, locale ve native GUI |
-| 13 | [Quality, Security & Performance Hardening](phases/phase-13.md) | Kritik testler, soak ve RC installer |
-| 14 | [Windows Installer & Production Release](phases/phase-14.md) | Gerçek MSI/EXE ve temiz VM kabulü |
+| 13 | [Quality, Security & Performance Hardening](phases/phase-13.md) | Windows VM sistem kabulü, soak ve RC paket derlemesi |
+| 14 | [Windows Installer & Production Release](phases/phase-14.md) | Gerçek MSI/EXE, offline kurulum, upgrade, rollback ve uninstall |

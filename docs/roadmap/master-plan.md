@@ -1,6 +1,6 @@
 # WireVanta 1.0.0 — Onaylı Phase 00 Master Plan
 
-Kullanıcı 29 Kasım 2026 tarihinde revize planı kabul etti ve Phase 01 için açık onay verdi. Bu belge, roadmap, faz planları ve ADR'lerle birlikte uygulamanın bağlayıcı teknik şartnamesidir. Kullanıcı Phase 01 VM denemesini atladı ve tüm geliştirme fazlarının sırasıyla yürütülmesine, ayrıntılı Türkçe faz commitlerine ve HmzT270/WireVanta deposuna push yapılmasına izin verdi. Ayrıcalıklı sistem işlemleri ayrı yetkilendirilir.
+Kullanıcı 29 Kasım 2026 tarihinde revize planı kabul etti ve Phase 01 VM denemesini atladı. Bu belge, roadmap, faz planları ve ADR'lerle birlikte uygulamanın bağlayıcı teknik şartnamesidir. Faz sonu ayrıntılı Türkçe commit, HmzT270/WireVanta deposuna push ve sıradaki geliştirme fazına geçiş ek onay olmadan yapılır. Ayrıcalıklı sistem işlemleri için açık izin gerekir.
 
 ## Ürün ve erişim
 
@@ -125,11 +125,13 @@ P01 bootstrap baseline. Kritik domain/security/IPC/ölçüm ≥%85 line / ≥%75
 
 Hedef backend idle CPU ≤%1, normal ≤%3, private working set backend <150 MB, Desktop/WebView2 <350 MB, Dashboard yaklaşık 1 s ve p95 ≤1,5 sn. Windows 11 x64 4+ vCPU/16 GB/SSD Release, 10 dk idle, 30 dk normal, kontrollü burst ve 24 saat soak.
 
-Dağıtım P01-T05 lisans/build ön kontrolü, P03-T05 izinli izole Windows MSI/Burn VM, P12-T04 locale/marka, P13-T04 RC paketleme, P14 gerçek 1.0.0 build ve temiz Windows kabulü. WiX per-machine MSI sabit UpgradeCode, sürüme özel ProductCode, major upgrade, downgrade guard, English temel/de-tr gömülü transform. Burn WixStdBA üç dil, aynı MSI ve imzalı offline Evergreen Standalone x64, runtime yoksa MSI bundle'a yönlendirir. Repair veri/erişim korur. Upgrade SQLite pre-upgrade yedeği, service stop, dosya/migration/health, ardından commit. Hata önceki binary ve uyumlu DB/servis geri yükleme. Uninstall sahip olunan servis, kural, grup ve payload'ı kaldırır. Varsayılan veri koruma, açık purge, mevcut profil reset ayrı. Evergreen paylaşılır. İmza varsa app/service, MSI ve Burn sırasıyla imza ve doğrulama. Yoksa unsigned dürüst rapor. SmartScreen gözlem.
+Dağıtım P01-T05 ve P03-T05 proje kapsamlı lisans/build fizibilitesi, P12-T04 locale/marka, P13-T04 RC paketleme ve P14 gerçek 1.0.0 build ile temiz Windows kabulü. Installer, upgrade, rollback ve uninstall VM kabulü Phase 14'te yürütülür. WiX per-machine MSI sabit UpgradeCode, sürüme özel ProductCode, major upgrade, downgrade guard, English temel/de-tr gömülü transform. Burn WixStdBA üç dil, aynı MSI ve imzalı offline Evergreen Standalone x64, runtime yoksa MSI bundle'a yönlendirir. Repair veri/erişim korur. Upgrade SQLite pre-upgrade yedeği, service stop, dosya/migration/health, ardından commit. Hata önceki binary ve uyumlu DB/servis geri yükleme. Uninstall sahip olunan servis, kural, grup ve payload'ı kaldırır. Varsayılan veri koruma, açık purge, mevcut profil reset ayrı. Evergreen paylaşılır. İmza varsa app/service, MSI ve Burn sırasıyla imza ve doğrulama. Yoksa unsigned dürüst rapor. SmartScreen gözlem.
 
 P14 artifacts/releases/1.0.0 altında WireVanta-Setup-1.0.0-win-x64.exe, WireVanta-1.0.0-win-x64.msi, SHA256SUMS.txt, release-notes.md, THIRD-PARTY-NOTICES.md, sbom/. Kurulumda iki WireVanta EXE. Nihai hash son byte'lardan. Clean Windows offline, standard user/UAC, üç dil, runtime yok/mevcut, MSI ve EXE, repair, upgrade/rollback, uninstall keep/purge, pipe/gerçek trafik/SQLite, üç tema ve UI kapanınca service. Faz başına ayrıntılı Türkçe commit ve push yapılır. Attribution eklenmez. Tag, dış release ve geçmişi değiştirme ayrı yetki gerektirir.
 
-Faz planı ve progress kaydı zorunlu. Her faz raporlanır, commit ve push sonrasında yeni onay beklenmeden sonraki faza geçilir. Eksik zorunlu kanıt BLOCKED, kullanıcı tarafından atlanan kontrol SKIPPED olarak kaydedilir. Kapsam, test/build, güvenlik, localization, performans, kabul, açık riskler, repo ve doğrulama sonuçları Türkçe raporlanır. Doğrulama PASS, FAIL, BLOCKED, SKIPPED, NOT RUN. Dev start sırası console service → readiness → (P03 pipe/P04 Vite) → WPF. Unicode/boşluklu repo yolu, gerçek exit code, yalnız kendi süreçlerini durdurma. Hedef ağaç ve ayrıntılı faz planları ayrı dokümanlardadır.
+Faz planı ve progress kaydı zorunlu. Faz raporu, ayrıntılı commit ve push sonrasında sıradaki geliştirme fazı başlar. Her fazda ilgili unit ve integration testleri, build, lint, typecheck ve kalite kontrolleri çalıştırılır. Mimariyi etkileyen fizibilite ve kritik güvenlik engelleri geliştirme fazında çözülür. Kapsamlı Windows VM, UAC, LocalService, firewall ve sistem entegrasyonu kabulü Phase 13'tedir. Installer, upgrade, rollback ve uninstall kabulü Phase 14'tedir.
+
+Doğrulama durumları PASS, FAIL, BLOCKED, SKIPPED, NOT RUN ve DEFERRED. DEFERRED hedef fazıyla birlikte kaydedilir. Eksik zorunlu kanıt BLOCKED, kullanıcı tarafından atlanan kontrol SKIPPED olarak kaydedilir. Kapsam, test/build, güvenlik, localization, performans, kabul ve açık riskler Türkçe raporlanır. Dev start sırası console service → readiness → (P03 pipe/P04 Vite) → WPF. Unicode/boşluklu repo yolu, gerçek exit code, yalnız kendi süreçlerini durdurma.
 
 ## Bağlayıcı ekler
 
@@ -143,10 +145,10 @@ Faz planı ve progress kaydı zorunlu. Her faz raporlanır, commit ve push sonra
 | Risk | Kanıt ve sorumlu görev |
 |---|---|
 | Kurulu ve hedef araç farkı, uyumsuz peer/TFM | P01-T03 gerçek hedef restore/build/test |
-| LocalService ETW, atıf, loss ve byte semantiği | P01-T04 minimum kanıt, P05-T03 gerçek üretim doğruluğu |
+| LocalService ETW, atıf, loss ve byte semantiği | P01/P05 kritik fizibilite, P13-T02 kapsamlı üretim doğruluğu |
 | TCP fallback ve yanlış endpoint config | P02-T03 ve P03-T03 PID/socket kontrolü |
 | Başka admin UAC, replay, belirsiz sonuç | P03-T04, P08-T03 ve P12-T01 iki SID ve OS readback |
-| WiX lisansı ve offline Evergreen | P01-T05 onay/build, P03-T05 izole VM |
+| WiX lisansı ve offline Evergreen | P01-T05 onay/build, P13-T04 RC payload ve P14-T04 offline VM kurulumu |
 | MSI i18n, rollback ve paylaşılan runtime | P03-T05, P12-T04, P13-T04, P14-T04 |
 | İmzalama ve bağımlılık zinciri | Kaynak/imza/hash, P13-T04 RC, P14 son artifact ve SBOM |
 | SQLite kaybı, WAL, disk ve migration | P02 backup, P09 retention, P13 stres, P14 installer rollback |

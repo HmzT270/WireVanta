@@ -34,6 +34,21 @@ public sealed class StartupTests : IDisposable
             Assert.Equal("ready", sample.AdapterStatus);
             Assert.Equal("unavailable", sample.AttributionStatus);
             Assert.NotEmpty(sample.Adapters);
+            var network = await client.GetNetworkAsync(TestContextToken);
+            while (network.Quality.Status == "starting" && await timer.WaitForNextTickAsync(sampleTimeout.Token))
+            {
+                network = await client.GetNetworkAsync(sampleTimeout.Token);
+            }
+            Assert.NotEmpty(network.Adapters);
+            Assert.Contains(network.Quality.Status, new[] { "unavailable", "ready" });
+            if (network.Quality.Status == "ready")
+            {
+                Assert.Single(network.Quality.Samples);
+                Assert.True(network.Quality.HasTimeoutPercent);
+            }
+            var excluded = await Assert.ThrowsAsync<Grpc.Core.RpcException>(() =>
+                client.GetNeighborsAsync("missing-adapter", TestContextToken));
+            Assert.Equal(Grpc.Core.StatusCode.PermissionDenied, excluded.StatusCode);
             await using (var stream = client.WatchAsync(TestContextToken).GetAsyncEnumerator())
             {
                 Assert.True(await stream.MoveNextAsync());
@@ -71,7 +86,7 @@ public sealed class StartupTests : IDisposable
                 store.TryUpdateAsync(initial with { RetentionDays = int.MaxValue }, TestContextToken));
             Assert.Equal("wal", await ScalarAsync(store.DatabasePath, "PRAGMA journal_mode"));
             Assert.Equal("3.53.3", await ScalarAsync(store.DatabasePath, "SELECT sqlite_version()"));
-            Assert.Equal(2L, await ScalarAsync(store.DatabasePath, "SELECT count(*) FROM __EFMigrationsHistory"));
+            Assert.Equal(3L, await ScalarAsync(store.DatabasePath, "SELECT count(*) FROM __EFMigrationsHistory"));
         }
 
         using var reopened = new SqliteStore(root);
@@ -107,6 +122,30 @@ public sealed class StartupTests : IDisposable
         Assert.Equal(150L, await ScalarAsync(store.DatabasePath, "SELECT Download FROM UsageBuckets WHERE BucketStartUtcMs = 60000"));
         Assert.Equal(20L, await ScalarAsync(store.DatabasePath, "SELECT Upload FROM UsageBuckets WHERE BucketStartUtcMs = 60000"));
         Assert.Equal(2L, await ScalarAsync(store.DatabasePath, "SELECT count(*) FROM UsageBuckets"));
+    }
+
+    [Fact]
+    public async Task PersistsFirstAndLastSightingsAndClosesTheMatchingOutage()
+    {
+        using var store = new SqliteStore(root);
+        await store.InitializeAsync(TestContextToken);
+        var observed = new NeighborObservation("device", "192.0.2.1", "00:11:22:33:44:55", "Reachable");
+        await store.RecordSightingsAsync([observed], 100, TestContextToken);
+        var result = Assert.Single(await store.RecordSightingsAsync([observed], 200, TestContextToken));
+        Assert.Equal(100, result.FirstSeenUtcMs);
+        Assert.Equal(200, result.LastSeenUtcMs);
+
+        var outage = new QualityState("ready", "nic0", "192.0.2.1", null, null, 100, 90000, []);
+        await store.StoreQualityAsync(QualityState.Empty("starting"), outage, 90000, TestContextToken);
+        await store.StoreQualityAsync(outage, outage with
+        {
+            RoundTripMs = 4,
+            OutageSinceUtcMs = null,
+            RecoveryConfirmed = true
+        }, 150000, TestContextToken);
+        Assert.Equal("recovered", await ScalarAsync(store.DatabasePath, "SELECT CloseReason FROM Outages"));
+        Assert.Equal(150000L, await ScalarAsync(store.DatabasePath, "SELECT ClosedUtcMs FROM Outages"));
+        Assert.Equal(2L, await ScalarAsync(store.DatabasePath, "SELECT count(*) FROM QualitySamples"));
     }
 
     [Fact]

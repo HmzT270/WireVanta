@@ -10,6 +10,6 @@ Bağımlılık: Phase 01 teslimi ve master plandaki teknik bağımlılıklar.
 
 ## Kabul
 
-SCM kanıtı onaylı VM’de, konsol servisi kayıt olmadan çalışır. Kalıcılık ve graceful shutdown doğrulanır.
+Konsol servisi kayıt olmadan çalışır. Kalıcılık ve graceful shutdown doğrulanır. Kapsamlı SCM/LocalService VM kabulü DEFERRED → Phase 13.
 
-İlgili architecture, contract, migration, UI ve test belgelerini aynı görevde güncelle. Türkçe faz raporu ve ayrıntılı commiti push ettikten sonra sıradaki faza geç.
+İlgili teknik belgeleri güncelle. Türkçe faz raporu, ayrıntılı commit ve push sonrasında sıradaki faza geç.

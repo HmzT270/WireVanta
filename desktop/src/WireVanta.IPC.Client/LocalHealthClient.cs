@@ -11,6 +11,7 @@ public sealed class LocalHealthClient : IDisposable
     private readonly GrpcChannel channel;
     private readonly Health.HealthClient health;
     private readonly Telemetry.TelemetryClient telemetry;
+    private readonly Network.NetworkClient network;
 
     public LocalHealthClient(string pipeName)
     {
@@ -44,6 +45,7 @@ public sealed class LocalHealthClient : IDisposable
         });
         health = new Health.HealthClient(channel);
         telemetry = new Telemetry.TelemetryClient(channel);
+        network = new Network.NetworkClient(channel);
     }
 
     public async Task<HealthSnapshot> GetAsync(CancellationToken cancellationToken) =>
@@ -51,6 +53,13 @@ public sealed class LocalHealthClient : IDisposable
 
     public async Task<TelemetrySnapshot> GetTelemetryAsync(CancellationToken cancellationToken) =>
         await telemetry.GetAsync(new TelemetryRequest(), deadline: DateTime.UtcNow.AddSeconds(5), cancellationToken: cancellationToken);
+
+    public async Task<NetworkSnapshot> GetNetworkAsync(CancellationToken cancellationToken) =>
+        await network.GetAsync(new NetworkRequest(), deadline: DateTime.UtcNow.AddSeconds(5), cancellationToken: cancellationToken);
+
+    public async Task<NeighborSnapshot> GetNeighborsAsync(string adapterId, CancellationToken cancellationToken) =>
+        await network.NeighborsAsync(new NeighborRequest { AdapterId = adapterId },
+            deadline: DateTime.UtcNow.AddSeconds(5), cancellationToken: cancellationToken);
 
     public async IAsyncEnumerable<HealthSnapshot> WatchAsync(
         [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)

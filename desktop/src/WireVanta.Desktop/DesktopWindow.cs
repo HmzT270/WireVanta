@@ -116,6 +116,7 @@ internal sealed class DesktopWindow : Window
         Guid requestId;
         string? type;
         string operation;
+        string? adapterId = null;
         try
         {
             using var message = JsonDocument.Parse(args.WebMessageAsJson);
@@ -127,6 +128,10 @@ internal sealed class DesktopWindow : Window
             requestId = value.GetProperty("requestId").GetGuid();
             type = value.GetProperty("type").GetString();
             operation = value.GetProperty("operation").GetString()!;
+            if (operation == "network.neighbors")
+            {
+                adapterId = value.GetProperty("payload").GetProperty("adapterId").GetString();
+            }
         }
         catch (JsonException)
         {
@@ -151,12 +156,19 @@ internal sealed class DesktopWindow : Window
         pending.Add(requestId, cancellation);
         try
         {
-            if (operation == "telemetry.get")
+            IMessage? result = operation switch
             {
-                var telemetry = await client.GetTelemetryAsync(cancellation.Token);
-                using var payload = JsonDocument.Parse(ProtoJson.Format(telemetry));
+                "telemetry.get" => await client.GetTelemetryAsync(cancellation.Token),
+                "network.get" => await client.GetNetworkAsync(cancellation.Token),
+                "network.neighbors" => await client.GetNeighborsAsync(adapterId!, cancellation.Token),
+                _ => null
+            };
+            if (result is not null)
+            {
+                using var payload = JsonDocument.Parse(ProtoJson.Format(result));
                 Post(requestId, operation, "ok", payload.RootElement);
-                if (smokeReport is not null && smokeTelemetry && telemetry.ObservedUtcMs > 0 &&
+                if (smokeReport is not null && smokeTelemetry &&
+                    result is WireVanta.Contracts.V1.TelemetrySnapshot { ObservedUtcMs: > 0 } telemetry &&
                     telemetry.Adapters.Count > 0 && telemetry.Adapters.Any(adapter => adapter.HasDownloadPerSecond))
                 {
                     File.WriteAllText(smokeReport, "PASS WebView2 requested and received actual adapter rates over gRPC Named Pipes.");

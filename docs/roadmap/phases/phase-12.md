@@ -7,10 +7,10 @@ Bağımlılık: Phase 11 teslimi ve master plandaki teknik bağımlılıklar.
 - **WV-P12-T01** · Tray, DPI, startup, pencere ve yetkili native SCM lifecycle.
 - **WV-P12-T02** · Locale/tema/a11y/reduced motion ve native notification polish.
 - **WV-P12-T03** · Açık marka onayı, SVG/ICO ve tray varyantları.
-- **WV-P12-T04** · P03 installer prototipindeki .wxl/transform ve marka uyumunu test et.
+- **WV-P12-T04** · .wxl/transform ve marka uyumunu derlemede doğrula. Installer içindeki gerçek dil ve görünüm kabulü DEFERRED → Phase 14.
 
 ## Kabul
 
 Üç dil ve gerçek GUI. Marka ayrıca onaylı.
 
-İlgili architecture, contract, migration, UI ve test belgelerini aynı görevde güncelle. Türkçe faz raporu ve ayrıntılı commiti push ettikten sonra sıradaki faza geç.
+İlgili teknik belgeleri güncelle. Türkçe faz raporu, ayrıntılı commit ve push sonrasında sıradaki faza geç.

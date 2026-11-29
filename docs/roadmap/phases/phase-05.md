@@ -6,10 +6,10 @@ Bağımlılık: Phase 04 teslimi ve master plandaki teknik bağımlılıklar.
 
 - **WV-P05-T01** · Windows Platform, ETW, adapter, Applications/Traffic/Connections, PID reuse, unknown/event loss/VPN/sleep.
 - **WV-P05-T02** · Aggregation, bounded stream, batch, ölçüm migration’ı ve kaynak belgeleri.
-- **WV-P05-T03** · LocalService altında TCP/UDP v4/v6 doğruluğu. Adapter ≤%2, ETW ≤%10, unknown ≤%5, normal loss sıfır; burst ve performans.
+- **WV-P05-T03** · Kritik ETW/TraceEvent fizibilitesi ve gerçek adaptör/IP Helper erişimi. Üretim LocalService TCP/UDP v4/v6 kabulü, adapter ≤%2, ETW ≤%10, unknown ≤%5, sıfır normal loss, burst ve performans DEFERRED → Phase 13.
 
 ## Kabul
 
-P01 spike girdi. Başarısız ETW’de P06 durur, alternatif onaya sunulur.
+P01 spike çıktıları ve gerçek yerel ölçüm girdi. Mimariyi etkileyen ETW engeli aktif fazda çözülür ve alternatif kullanıcıya sunulur.
 
-İlgili architecture, contract, migration, UI ve test belgelerini aynı görevde güncelle. Türkçe faz raporu ve ayrıntılı commiti push ettikten sonra sıradaki faza geç.
+İlgili teknik belgeleri güncelle. Türkçe faz raporu, ayrıntılı commit ve push sonrasında sıradaki faza geç.

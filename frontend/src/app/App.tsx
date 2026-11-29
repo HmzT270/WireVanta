@@ -4,8 +4,11 @@ import {
   ArrowDownUp,
   AppWindow,
   CircleHelp,
+  Gauge,
   LayoutDashboard,
   Network,
+  Router,
+  Cable,
   Radio,
   RefreshCw,
   Settings2,
@@ -23,6 +26,11 @@ import {
 } from '../core/preferences';
 import { Tooltip } from '../shared/ui/Tooltip';
 import {
+  AdaptersPage,
+  DevicesPage,
+  QualityPage,
+} from '../features/network/NetworkPages';
+import {
   ApplicationsPage,
   ConnectionsPage,
   RatePanel,
@@ -34,6 +42,9 @@ const navigation = [
   { path: '/traffic', label: 'traffic', Icon: ArrowDownUp },
   { path: '/applications', label: 'applications', Icon: AppWindow },
   { path: '/connections', label: 'connections', Icon: Network },
+  { path: '/devices', label: 'devices', Icon: Router },
+  { path: '/adapters', label: 'adapters', Icon: Cable },
+  { path: '/quality', label: 'quality', Icon: Gauge },
   { path: '/settings', label: 'settings', Icon: Settings2 },
   { path: '/about', label: 'about', Icon: CircleHelp },
 ] as const;
@@ -198,6 +209,9 @@ export function App() {
             <Route path="/traffic" element={<TrafficPage />} />
             <Route path="/applications" element={<ApplicationsPage />} />
             <Route path="/connections" element={<ConnectionsPage />} />
+            <Route path="/devices" element={<DevicesPage />} />
+            <Route path="/adapters" element={<AdaptersPage />} />
+            <Route path="/quality" element={<QualityPage />} />
             <Route
               path="/settings"
               element={
