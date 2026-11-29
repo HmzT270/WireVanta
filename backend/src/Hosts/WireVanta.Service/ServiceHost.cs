@@ -41,6 +41,8 @@ public static class ServiceHost
         builder.Services.AddSingleton(_ => new SqliteStore(settings.DataRoot));
         builder.Services.AddSingleton<IMachineSettingsStore>(services => services.GetRequiredService<SqliteStore>());
         builder.Services.AddSingleton<IFirewallAuditStore>(services => services.GetRequiredService<SqliteStore>());
+        builder.Services.AddSingleton<IUsageStore>(services => services.GetRequiredService<SqliteStore>());
+        builder.Services.AddSingleton<IQuotaService, QuotaService>();
         builder.Services.AddSingleton<IFirewallOperations>(new FirewallPolicy(serviceMode));
         builder.Services.AddSingleton(new PrivilegeHandoffs(TimeProvider.System));
         builder.Services.AddSingleton<ServiceReadiness>();
@@ -54,6 +56,7 @@ public static class ServiceHost
         {
             builder.Services.AddHostedService<TrafficWorker>();
             builder.Services.AddHostedService(services => services.GetRequiredService<NetworkWorker>());
+            builder.Services.AddHostedService<UsageMaintenance>();
         }
         var app = builder.Build();
         PipeTransport.Map(app);

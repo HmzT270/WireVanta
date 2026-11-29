@@ -2,41 +2,290 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "version": { "const": 1 },
-    "type": { "enum": ["request", "cancel"] },
-    "requestId": { "type": "string", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" },
-    "operation": { "enum": ["health.get", "telemetry.get", "network.get", "network.neighbors", "firewall.get", "firewall.request", "security.get"] },
-    "timestampUtcMs": { "type": "integer", "minimum": 0 },
-    "payload": { "type": "object" }
-  },
-  "required": ["version", "type", "requestId", "operation", "timestampUtcMs", "payload"],
-  "additionalProperties": false,
-  "if": { "properties": { "operation": { "const": "network.neighbors" } } },
-  "then": {
-    "properties": {
-      "payload": {
-        "properties": { "adapterId": { "type": "string", "minLength": 1, "maxLength": 128 } },
-        "required": ["adapterId"],
-        "additionalProperties": false
-      }
+    "version": {
+      "const": 1
+    },
+    "type": {
+      "enum": [
+        "request",
+        "cancel"
+      ]
+    },
+    "requestId": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
+    "operation": {
+      "enum": [
+        "health.get",
+        "telemetry.get",
+        "network.get",
+        "network.neighbors",
+        "firewall.get",
+        "firewall.request",
+        "security.get",
+        "history.series",
+        "history.query",
+        "quota.get",
+        "quota.save"
+      ]
+    },
+    "timestampUtcMs": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "payload": {
+      "type": "object"
     }
   },
-  "else": {
-    "if": { "properties": { "operation": { "const": "firewall.request" } } },
-    "then": {
-      "properties": {
-        "payload": {
-          "properties": {
-            "enable": { "type": "boolean" },
-            "ruleId": { "type": "string", "pattern": "^[0-9a-fA-F]{32}$" },
-            "processId": { "type": "integer", "minimum": 1, "maximum": 2147483647 }
-          },
-          "required": ["enable"],
-          "oneOf": [{ "required": ["ruleId"] }, { "required": ["processId"] }],
-          "additionalProperties": false
+  "required": [
+    "version",
+    "type",
+    "requestId",
+    "operation",
+    "timestampUtcMs",
+    "payload"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "operation": {
+            "const": "network.neighbors"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "adapterId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              }
+            },
+            "required": [
+              "adapterId"
+            ],
+            "additionalProperties": false
+          }
         }
       }
     },
-    "else": { "properties": { "payload": { "maxProperties": 0 } } }
-  }
+    {
+      "if": {
+        "properties": {
+          "operation": {
+            "const": "firewall.request"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "enable": {
+                "type": "boolean"
+              },
+              "ruleId": {
+                "type": "string",
+                "pattern": "^[0-9a-fA-F]{32}$"
+              },
+              "processId": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              }
+            },
+            "required": [
+              "enable"
+            ],
+            "additionalProperties": false,
+            "oneOf": [
+              {
+                "required": [
+                  "ruleId"
+                ]
+              },
+              {
+                "required": [
+                  "processId"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "operation": {
+            "const": "history.series"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "category": {
+                "enum": [
+                  "adapter",
+                  "application"
+                ]
+              }
+            },
+            "required": [
+              "category"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "operation": {
+            "const": "history.query"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "category": {
+                "enum": [
+                  "adapter",
+                  "application"
+                ]
+              },
+              "key": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "fromUtcMs": {
+                "type": "string",
+                "pattern": "^[0-9]{1,19}$"
+              },
+              "toUtcMs": {
+                "type": "string",
+                "pattern": "^[0-9]{1,19}$"
+              },
+              "grainMinutes": {
+                "enum": [
+                  15,
+                  60,
+                  1440
+                ]
+              }
+            },
+            "required": [
+              "category",
+              "key",
+              "fromUtcMs",
+              "toUtcMs",
+              "grainMinutes"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "operation": {
+            "const": "quota.save"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "properties": {
+              "adapterId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "limitBytes": {
+                "type": "string",
+                "pattern": "^[0-9]{1,19}$"
+              },
+              "schedule": {
+                "enum": [
+                  "daily",
+                  "weekly",
+                  "monthly",
+                  "custom"
+                ]
+              },
+              "billDay": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 31
+              },
+              "timeZone": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "customStartUtcMs": {
+                "type": "string",
+                "pattern": "^[0-9]{1,19}$"
+              },
+              "customEndUtcMs": {
+                "type": "string",
+                "pattern": "^[0-9]{1,19}$"
+              },
+              "revision": {
+                "type": "string",
+                "pattern": "^[0-9]{1,19}$"
+              }
+            },
+            "required": [
+              "adapterId",
+              "limitBytes",
+              "schedule",
+              "billDay",
+              "timeZone",
+              "customStartUtcMs",
+              "customEndUtcMs",
+              "revision"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "operation": {
+            "enum": [
+              "health.get",
+              "telemetry.get",
+              "network.get",
+              "firewall.get",
+              "security.get",
+              "quota.get"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "maxProperties": 0
+          }
+        }
+      }
+    }
+  ]
 }

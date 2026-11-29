@@ -4,6 +4,8 @@ import {
   ArrowDownUp,
   AppWindow,
   CircleHelp,
+  ChartNoAxesCombined,
+  CalendarDays,
   Gauge,
   LayoutDashboard,
   Network,
@@ -14,6 +16,7 @@ import {
   Settings2,
   Shield,
   ShieldCheck,
+  Target,
 } from 'lucide-react';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -28,6 +31,8 @@ import {
 } from '../core/preferences';
 import { Tooltip } from '../shared/ui/Tooltip';
 import { FirewallPage, SecurityPage } from '../features/firewall/FirewallPages';
+import { HistoryPage } from '../features/history/HistoryPages';
+import { DashboardQuota, QuotasPage } from '../features/history/QuotaPage';
 import {
   AdaptersPage,
   DevicesPage,
@@ -50,6 +55,9 @@ const navigation = [
   { path: '/quality', label: 'quality', Icon: Gauge },
   { path: '/firewall', label: 'firewall', Icon: Shield },
   { path: '/security', label: 'security', Icon: ShieldCheck },
+  { path: '/history', label: 'history', Icon: CalendarDays },
+  { path: '/analytics', label: 'analytics', Icon: ChartNoAxesCombined },
+  { path: '/quotas', label: 'quotas', Icon: Target },
   { path: '/settings', label: 'settings', Icon: Settings2 },
   { path: '/about', label: 'about', Icon: CircleHelp },
 ] as const;
@@ -208,6 +216,7 @@ export function App() {
                     </dl>
                   </section>
                   <RatePanel overview />
+                  <DashboardQuota />
                 </>
               }
             />
@@ -219,6 +228,9 @@ export function App() {
             <Route path="/quality" element={<QualityPage />} />
             <Route path="/firewall" element={<FirewallPage />} />
             <Route path="/security" element={<SecurityPage />} />
+            <Route path="/history" element={<HistoryPage />} />
+            <Route path="/analytics" element={<HistoryPage analytics />} />
+            <Route path="/quotas" element={<QuotasPage />} />
             <Route
               path="/settings"
               element={

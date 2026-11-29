@@ -117,6 +117,7 @@ internal sealed class DesktopWindow : Window
         Guid requestId;
         string? type;
         string operation;
+        string requestPayload;
         string? adapterId = null;
         FirewallPrepare? firewallRequest = null;
         try
@@ -130,6 +131,7 @@ internal sealed class DesktopWindow : Window
             requestId = value.GetProperty("requestId").GetGuid();
             type = value.GetProperty("type").GetString();
             operation = value.GetProperty("operation").GetString()!;
+            requestPayload = value.GetProperty("payload").GetRawText();
             if (operation == "network.neighbors")
             {
                 adapterId = value.GetProperty("payload").GetProperty("adapterId").GetString();
@@ -168,6 +170,7 @@ internal sealed class DesktopWindow : Window
         pending.Add(requestId, cancellation);
         try
         {
+            var deadline = DateTime.UtcNow.AddSeconds(5);
             IMessage? result = operation switch
             {
                 "telemetry.get" => await client.GetTelemetryAsync(cancellation.Token),
@@ -178,6 +181,13 @@ internal sealed class DesktopWindow : Window
                 "security.get" => await client.FirewallCommands.SecurityAsync(new FirewallRequest(),
                     deadline: DateTime.UtcNow.AddSeconds(5), cancellationToken: cancellation.Token),
                 "firewall.request" => await FirewallElevation.RequestAsync(client, firewallRequest!, cancellation.Token),
+                "history.series" => await client.UsageQueries.ListAsync(JsonParser.Default.Parse<UsageSeriesRequest>(requestPayload),
+                    deadline: deadline, cancellationToken: cancellation.Token),
+                "history.query" => await client.UsageQueries.QueryAsync(JsonParser.Default.Parse<UsageWindowRequest>(requestPayload),
+                    deadline: deadline, cancellationToken: cancellation.Token),
+                "quota.get" => await client.UsageQueries.ReadQuotaAsync(new QuotaRequest(), deadline: deadline, cancellationToken: cancellation.Token),
+                "quota.save" => await client.UsageQueries.SaveQuotaAsync(JsonParser.Default.Parse<QuotaPolicyInput>(requestPayload),
+                    deadline: deadline, cancellationToken: cancellation.Token),
                 _ => null
             };
             if (result is not null)
@@ -223,6 +233,11 @@ internal sealed class DesktopWindow : Window
         catch (RpcException ex) when (ex.StatusCode == StatusCode.FailedPrecondition)
         {
             Post(requestId, operation, "error", null, new { code = "CONFLICT", messageKey = "firewallConflict" });
+        }
+        catch (Exception ex) when (ex is InvalidProtocolBufferException or FormatException or OverflowException ||
+            ex is RpcException { StatusCode: StatusCode.InvalidArgument })
+        {
+            Post(requestId, operation, "error", null, new { code = "INVALID_ARGUMENT", messageKey = "invalidInput" });
         }
         catch (Exception ex) when (ex is RpcException or IOException or OperationCanceledException or System.ComponentModel.Win32Exception)
         {

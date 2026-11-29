@@ -165,6 +165,95 @@ namespace WireVanta.Persistence.Migrations
                     b.ToTable("QualitySamples", (string)null);
                 });
 
+            modelBuilder.Entity("WireVanta.Persistence.QuotaPeriodRow", b =>
+                {
+                    b.Property<string>("RequesterSid")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("StartUtcMs")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("EndUtcMs")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("LimitBytes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("TimeZone")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("RequesterSid", "Revision", "StartUtcMs");
+
+                    b.ToTable("QuotaPeriods", (string)null);
+                });
+
+            modelBuilder.Entity("WireVanta.Persistence.QuotaPolicyRow", b =>
+                {
+                    b.Property<string>("RequesterSid")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("AdapterId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("BillDay")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("CustomEndUtcMs")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("CustomStartUtcMs")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("LimitBytes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Schedule")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TimeZone")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("RequesterSid");
+
+                    b.ToTable("QuotaPolicies", (string)null);
+                });
+
+            modelBuilder.Entity("WireVanta.Persistence.QuotaThresholdRow", b =>
+                {
+                    b.Property<string>("RequesterSid")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("PeriodStartUtcMs")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Percent")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("AdapterId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("ObservedUtcMs")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("RequesterSid", "Revision", "PeriodStartUtcMs", "Percent");
+
+                    b.ToTable("QuotaThresholds", (string)null);
+                });
+
             modelBuilder.Entity("WireVanta.Persistence.UsageBucketRow", b =>
                 {
                     b.Property<string>("Category")
@@ -191,6 +280,37 @@ namespace WireVanta.Persistence.Migrations
                     b.HasIndex("BucketStartUtcMs");
 
                     b.ToTable("UsageBuckets", (string)null);
+                });
+
+            modelBuilder.Entity("WireVanta.Persistence.UsageRollupRow", b =>
+                {
+                    b.Property<string>("Category")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Key")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("BucketStartUtcMs")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Download")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("RecordedMinutes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Upload")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Category", "Key", "BucketStartUtcMs");
+
+                    b.HasIndex("BucketStartUtcMs");
+
+                    b.ToTable("UsageRollups", (string)null);
                 });
 
             modelBuilder.Entity("WireVanta.Persistence.UserSettingsRow", b =>

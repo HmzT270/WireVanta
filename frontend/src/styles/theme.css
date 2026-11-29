@@ -397,6 +397,23 @@ p {
 .firewall-rules h2 {
   margin-bottom: 8px;
 }
+.quota-card {
+  margin: 12px 0;
+}
+.quota-card progress {
+  inline-size: 100%;
+  accent-color: var(--accent);
+  margin-block: 10px 4px;
+}
+.quota-field input {
+  width: min(220px, 58%);
+  min-width: 132px;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 7px;
+  background: var(--base);
+}
 .setting-row {
   display: flex;
   justify-content: space-between;

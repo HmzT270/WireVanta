@@ -393,6 +393,12 @@
           "WireVanta.Contracts": "[1.0.0, )"
         }
       },
+      "wirevanta.modules.history": {
+        "type": "Project",
+        "dependencies": {
+          "WireVanta.Abstractions": "[1.0.0, )"
+        }
+      },
       "wirevanta.modules.traffic": {
         "type": "Project",
         "dependencies": {

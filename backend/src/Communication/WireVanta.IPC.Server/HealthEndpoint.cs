@@ -32,8 +32,8 @@ internal sealed class HealthEndpoint(IServiceReadiness readiness) : Health.Healt
     {
         State = readiness.State,
         ProtocolMajor = 1,
-        ProtocolMinor = 2,
-        Capabilities = { "health", "telemetry", "network", "firewall" }
+        ProtocolMinor = 3,
+        Capabilities = { "health", "telemetry", "network", "firewall", "history", "quota" }
     };
 
     internal static void RequireLocalIdentity(ServerCallContext context) => _ = LocalCaller.Read(context);

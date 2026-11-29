@@ -11,6 +11,9 @@ public sealed class StoreDbContext(DbContextOptions<StoreDbContext> options) : D
     internal DbSet<UsageBucketRow> UsageBuckets => Set<UsageBucketRow>();
     internal DbSet<DeviceSightingRow> DeviceSightings => Set<DeviceSightingRow>();
     internal DbSet<FirewallAuditRow> FirewallAudits => Set<FirewallAuditRow>();
+    internal DbSet<QuotaPolicyRow> QuotaPolicies => Set<QuotaPolicyRow>();
+    internal DbSet<QuotaPeriodRow> QuotaPeriods => Set<QuotaPeriodRow>();
+    internal DbSet<QuotaThresholdRow> QuotaThresholds => Set<QuotaThresholdRow>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -42,6 +45,13 @@ public sealed class StoreDbContext(DbContextOptions<StoreDbContext> options) : D
         builder.Entity<OutageRow>().ToTable("Outages").HasKey(row => new { row.OpenedUtcMs, row.AdapterId });
         builder.Entity<FirewallAuditRow>().ToTable("FirewallAudits").HasKey(row => row.OperationId);
         builder.Entity<FirewallAuditRow>().HasIndex(row => row.Target);
+
+        var rollups = builder.Entity<UsageRollupRow>();
+        rollups.ToTable("UsageRollups").HasKey(row => new { row.Category, row.Key, row.BucketStartUtcMs });
+        rollups.HasIndex(row => row.BucketStartUtcMs);
+        builder.Entity<QuotaPolicyRow>().ToTable("QuotaPolicies").HasKey(row => row.RequesterSid);
+        builder.Entity<QuotaPeriodRow>().ToTable("QuotaPeriods").HasKey(row => new { row.RequesterSid, row.Revision, row.StartUtcMs });
+        builder.Entity<QuotaThresholdRow>().ToTable("QuotaThresholds").HasKey(row => new { row.RequesterSid, row.Revision, row.PeriodStartUtcMs, row.Percent });
     }
 }
 

@@ -628,6 +628,12 @@
           "WireVanta.Contracts": "[1.0.0, )"
         }
       },
+      "wirevanta.modules.history": {
+        "type": "Project",
+        "dependencies": {
+          "WireVanta.Abstractions": "[1.0.0, )"
+        }
+      },
       "wirevanta.modules.traffic": {
         "type": "Project",
         "dependencies": {
@@ -657,6 +663,7 @@
           "Serilog.Sinks.File": "[7.0.0, )",
           "WireVanta.Abstractions": "[1.0.0, )",
           "WireVanta.IPC.Server": "[1.0.0, )",
+          "WireVanta.Modules.History": "[1.0.0, )",
           "WireVanta.Modules.Traffic": "[1.0.0, )",
           "WireVanta.Persistence": "[1.0.0, )",
           "WireVanta.Platform.Windows": "[1.0.0, )"

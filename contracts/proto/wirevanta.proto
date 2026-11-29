@@ -151,6 +151,56 @@ message FirewallCompletion {
   string outcome = 2;
 }
 message FirewallResult { string outcome = 1; }
+service Usage {
+  rpc List (UsageSeriesRequest) returns (UsageSeriesList);
+  rpc Query (UsageWindowRequest) returns (UsageWindowSnapshot);
+  rpc ReadQuota (QuotaRequest) returns (QuotaInfo);
+  rpc SaveQuota (QuotaPolicyInput) returns (QuotaInfo);
+}
+message UsageSeriesRequest { string category = 1; }
+message UsageSeriesList { repeated UsageSeriesInfo series = 1; }
+message UsageSeriesInfo {
+  string key = 1;
+  string label = 2;
+}
+message UsageWindowRequest {
+  string category = 1;
+  string key = 2;
+  int64 from_utc_ms = 3;
+  int64 to_utc_ms = 4;
+  int32 grain_minutes = 5;
+}
+message UsageWindowSnapshot {
+  repeated UsageBucket points = 1;
+  int64 download = 2;
+  int64 upload = 3;
+  int32 recorded_minutes = 4;
+}
+message UsageBucket {
+  int64 start_utc_ms = 1;
+  int64 download = 2;
+  int64 upload = 3;
+  int32 recorded_minutes = 4;
+}
+message QuotaRequest {}
+message QuotaPolicyInput {
+  string adapter_id = 1;
+  int64 limit_bytes = 2;
+  string schedule = 3;
+  int32 bill_day = 4;
+  string time_zone = 5;
+  int64 custom_start_utc_ms = 6;
+  int64 custom_end_utc_ms = 7;
+  int64 revision = 8;
+}
+message QuotaInfo {
+  QuotaPolicyInput policy = 1;
+  optional int64 period_start_utc_ms = 2;
+  optional int64 period_end_utc_ms = 3;
+  optional int64 used_bytes = 4;
+  repeated int32 thresholds = 5;
+  optional int64 projected_bytes = 6;
+}
 message HealthSnapshot {
   string state = 1;
   uint32 protocol_major = 2;

@@ -4,7 +4,7 @@ using WireVanta.Abstractions;
 
 namespace WireVanta.Persistence;
 
-public sealed class SqliteStore : IMachineSettingsStore, IFirewallAuditStore, IDisposable
+public sealed partial class SqliteStore : IMachineSettingsStore, IFirewallAuditStore, IUsageStore, IDisposable
 {
     private readonly string root;
     private readonly string connectionString;
@@ -299,16 +299,22 @@ public sealed class SqliteStore : IMachineSettingsStore, IFirewallAuditStore, ID
     {
         EnsureOpen();
         await using var db = new StoreDbContext(options);
-        var apps = await db.UsageBuckets.Where(row => row.Category == "application" && row.Key != "Unknown")
-            .GroupBy(row => row.Key).Select(group => new { Name = group.Key, First = group.Min(row => row.BucketStartUtcMs) })
-            .Where(row => row.First >= since).OrderByDescending(row => row.First).Take(25).ToArrayAsync(cancellationToken);
+        var apps = await db.Database.SqlQuery<SecurityObservation>($"""
+            SELECT 'application' AS Kind, Key AS Label, min(BucketStartUtcMs) AS ObservedUtcMs
+            FROM (
+              SELECT Key, BucketStartUtcMs FROM UsageBuckets WHERE Category = 'application' AND Key != 'Unknown'
+              UNION ALL
+              SELECT Key, BucketStartUtcMs FROM UsageRollups WHERE Category = 'application' AND Key != 'Unknown'
+            )
+            GROUP BY Key HAVING min(BucketStartUtcMs) >= {since}
+            ORDER BY ObservedUtcMs DESC LIMIT 25
+            """).ToArrayAsync(cancellationToken);
         var devices = await db.DeviceSightings.Where(row => row.FirstSeenUtcMs >= since)
             .OrderByDescending(row => row.FirstSeenUtcMs).Take(25).Select(row => row.FirstSeenUtcMs).ToArrayAsync(cancellationToken);
         var operations = await db.FirewallAudits.Where(row => row.CreatedUtcMs >= since && row.RequesterSid == sid)
             .OrderByDescending(row => row.CreatedUtcMs).Take(25).Select(row => new { row.Outcome, row.CreatedUtcMs })
             .ToArrayAsync(cancellationToken);
-        return apps.Select(row => new SecurityObservation("application", row.Name, row.First))
-            .Concat(devices.Select(time => new SecurityObservation("device", "", time)))
+        return apps.Concat(devices.Select(time => new SecurityObservation("device", "", time)))
             .Concat(operations.Select(row => new SecurityObservation("firewall", row.Outcome, row.CreatedUtcMs)))
             .OrderByDescending(row => row.ObservedUtcMs).Take(50).ToArray();
     }

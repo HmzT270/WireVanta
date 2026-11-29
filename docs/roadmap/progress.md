@@ -11,7 +11,8 @@
 | 06 | DELIVERED | Canlı trafik, uygulama ve bağlantı ekranları. [Phase 06 raporu](reports/phase-06-report.md) |
 | 07 | DELIVERED | Adaptör, pasif cihaz gözlemi ve gerçek ağ geçidi RTT. [Phase 07 raporu](reports/phase-07-report.md) |
 | 08 | DELIVERED | Salt okunur gerçek firewall ve kimlik kontrolleri geçti. UAC/firewall sistem kabulü DEFERRED → Phase 13. [Phase 08 raporu](reports/phase-08-report.md) |
-| 09–14 | PLANNED | Fazlar rapor, ayrıntılı commit ve push sonrasında sırayla ilerler |
+| 09 | COMPLETED | Geçmiş, SQLite rollup, bağdaştırıcı kotası ve takvim doğrulandı. [Phase 09 raporu](reports/phase-09-report.md) |
+| 10–14 | PLANNED | Fazlar rapor, ayrıntılı commit ve push sonrasında sırayla ilerler |
 
 ## Yetki ve kabul kaydı
 

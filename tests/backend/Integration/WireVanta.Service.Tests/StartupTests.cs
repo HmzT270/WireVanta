@@ -97,7 +97,7 @@ public sealed class StartupTests : IDisposable
                 store.TryUpdateAsync(initial with { RetentionDays = int.MaxValue }, TestContextToken));
             Assert.Equal("wal", await ScalarAsync(store.DatabasePath, "PRAGMA journal_mode"));
             Assert.Equal("3.53.3", await ScalarAsync(store.DatabasePath, "SELECT sqlite_version()"));
-            Assert.Equal(4L, await ScalarAsync(store.DatabasePath, "SELECT count(*) FROM __EFMigrationsHistory"));
+            Assert.Equal(5L, await ScalarAsync(store.DatabasePath, "SELECT count(*) FROM __EFMigrationsHistory"));
         }
 
         using var reopened = new SqliteStore(root);
@@ -175,6 +175,51 @@ public sealed class StartupTests : IDisposable
         var authorized = Assert.Single(await store.ReadObservationsAsync("requester", 1, TestContextToken));
         Assert.Equal("verified", authorized.Label);
         Assert.Empty(await store.ReadObservationsAsync("other", 1, TestContextToken));
+    }
+
+    [Fact]
+    public async Task ReadsUsageAndStoresOnlyTheCurrentCallersQuotaOverTheNamedPipe()
+    {
+        using var host = ServiceHost.Build(["--data-dir", root]);
+        await host.StartAsync(TestContextToken);
+        using var client = new LocalHealthClient(PipeAddress.ForDevelopment(root));
+        var pipes = client.UsageQueries;
+        var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        var from = now / 900_000 * 900_000;
+        var store = host.Services.GetRequiredService<SqliteStore>();
+        await store.AddUsageAsync([(from, new UsageDelta("adapter", "history-test", "Fixture", 250, 50))], TestContextToken);
+        var window = await pipes.QueryAsync(new WireVanta.Contracts.V1.UsageWindowRequest
+        {
+            Category = "adapter",
+            Key = "history-test",
+            FromUtcMs = from,
+            ToUtcMs = from + 900_000,
+            GrainMinutes = 15
+        }, cancellationToken: TestContextToken);
+        Assert.Equal(250, window.Download);
+        Assert.Equal(50, window.Upload);
+        Assert.Equal(1, window.RecordedMinutes);
+        Assert.Null((await pipes.ReadQuotaAsync(new WireVanta.Contracts.V1.QuotaRequest(), cancellationToken: TestContextToken)).Policy);
+        var adapters = (await client.GetNetworkAsync(TestContextToken)).Adapters;
+        var adapter = adapters.FirstOrDefault(row => row.Kind != "Loopback");
+        if (adapter is not null)
+        {
+            var policy = new WireVanta.Contracts.V1.QuotaPolicyInput
+            {
+                AdapterId = adapter.Id,
+                BillDay = 1,
+                LimitBytes = 1024,
+                Schedule = "daily",
+                TimeZone = "UTC"
+            };
+            var saved = await pipes.SaveQuotaAsync(policy, cancellationToken: TestContextToken);
+            Assert.Equal(1, saved.Policy.Revision);
+            Assert.Equal(adapter.Id, saved.Policy.AdapterId);
+            var conflict = await Assert.ThrowsAsync<Grpc.Core.RpcException>(() =>
+                pipes.SaveQuotaAsync(policy, cancellationToken: TestContextToken).ResponseAsync);
+            Assert.Equal(Grpc.Core.StatusCode.FailedPrecondition, conflict.StatusCode);
+        }
+        await host.StopAsync(TestContextToken);
     }
 
     [Fact]

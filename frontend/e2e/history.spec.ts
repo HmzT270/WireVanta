@@ -1,0 +1,106 @@
+import { expect, test } from '@playwright/test';
+
+test('reads recorded usage and saves a quota for the selected adapter', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const events = new EventTarget();
+    const browser = window as Window & { chrome?: object };
+    let quota: object = { thresholds: [] };
+    const webview = Object.assign(events, {
+      postMessage(request: {
+        operation: string;
+        type: string;
+        payload: Record<string, unknown>;
+      }) {
+        if (request.type !== 'request') return;
+        const replies: Record<string, unknown> = {
+          'health.get': {
+            state: 'ready',
+            protocolMajor: 1,
+            protocolMinor: 3,
+            capabilities: ['history', 'quota'],
+          },
+          'telemetry.get': {
+            observedUtcMs: String(Date.now()),
+            adapterStatus: 'ready',
+            attributionStatus: 'unavailable',
+            connectionStatus: 'ready',
+            etwLostEvents: '0',
+            queueLostEvents: '0',
+            applications: [],
+            connections: [],
+            adapters: [
+              {
+                id: 'nic0',
+                name: 'Ethernet',
+                kind: 'Ethernet',
+                up: true,
+                downloadBytes: '4096',
+                uploadBytes: '1024',
+                linkBitsPerSecond: '1000000000',
+              },
+            ],
+          },
+          'history.series': { series: [{ key: 'nic0', label: 'Ethernet' }] },
+          'history.query': {
+            download: '4096',
+            upload: '1024',
+            recordedMinutes: 15,
+            points: [
+              {
+                startUtcMs: request.payload.fromUtcMs,
+                download: '4096',
+                upload: '1024',
+                recordedMinutes: 15,
+              },
+            ],
+          },
+          'quota.get': quota,
+        };
+        if (
+          request.operation === 'quota.save' &&
+          request.payload.adapterId === 'nic0'
+        ) {
+          quota = {
+            policy: { ...request.payload, revision: '1' },
+            usedBytes: '1024',
+            thresholds: [],
+            periodStartUtcMs: '1700000000000',
+            periodEndUtcMs: '1700086400000',
+          };
+          replies['quota.save'] = quota;
+        }
+        const payload = replies[request.operation];
+        queueMicrotask(() =>
+          events.dispatchEvent(
+            new MessageEvent('message', {
+              data: {
+                ...request,
+                version: 1,
+                type: 'response',
+                status: payload ? 'ok' : 'error',
+                payload,
+              },
+            }),
+          ),
+        );
+      },
+    });
+    Object.defineProperty(
+      browser.chrome ?? browser,
+      browser.chrome ? 'webview' : 'chrome',
+      { value: browser.chrome ? webview : { webview } },
+    );
+  });
+  await page.goto('/#/history');
+  await expect(page.getByText('4 KiB', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Quotas' }).click();
+  await page
+    .getByRole('combobox', { name: 'Network adapter' })
+    .selectOption('nic0');
+  await page.getByRole('spinbutton', { name: 'Limit (GiB)' }).fill('2');
+  await page.getByRole('button', { name: 'Save quota' }).click();
+  await expect(page.getByText('2 GiB', { exact: true })).toBeVisible();
+  await expect(page.getByText('1 KiB', { exact: true })).toBeVisible();
+});

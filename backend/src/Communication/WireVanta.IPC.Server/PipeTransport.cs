@@ -45,6 +45,7 @@ public static class PipeTransport
         app.MapGrpcService<TelemetryEndpoint>();
         app.MapGrpcService<NetworkEndpoint>();
         app.MapGrpcService<FirewallEndpoint>();
+        app.MapGrpcService<UsageEndpoint>();
     }
 
     private static PipeSecurity ProductionSecurity()

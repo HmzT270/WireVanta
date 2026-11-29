@@ -24,10 +24,7 @@ public sealed class AdapterRateTracker
                 var sent = adapter.Sent - last.Sent;
                 receiveRate = received / seconds;
                 sendRate = sent / seconds;
-                if (received != 0 || sent != 0)
-                {
-                    usage.Add(new UsageDelta("adapter", adapter.Id, adapter.Name, received, sent));
-                }
+                usage.Add(new UsageDelta("adapter", adapter.Id, adapter.Name, received, sent));
             }
             rates.Add(new AdapterTraffic(adapter, receiveRate, sendRate));
         }

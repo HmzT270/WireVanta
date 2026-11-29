@@ -13,7 +13,15 @@ import { formatBytes, type Point } from './telemetry';
 
 registerComponents([LineChart, GridComponent, SVGRenderer]);
 
-export default function RateChart({ points }: { points: Point[] }) {
+export default function RateChart({
+  points,
+  rate = true,
+  label,
+}: {
+  points: Point[];
+  rate?: boolean;
+  label?: string;
+}) {
   const { t, i18n } = useTranslation();
   const theme = usePreferences((state) => state.theme);
   const element = useRef<HTMLDivElement>(null);
@@ -37,11 +45,17 @@ export default function RateChart({ points }: { points: Point[] }) {
     const accent = style.getPropertyValue('--accent').trim();
     const muted = style.getPropertyValue('--muted').trim();
     const line = style.getPropertyValue('--line').trim();
-    const clock = new Intl.DateTimeFormat(i18n.language, {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-    });
+    const clock = new Intl.DateTimeFormat(
+      i18n.language,
+      rate
+        ? { hour: '2-digit', minute: '2-digit', second: '2-digit' }
+        : {
+            month: 'short',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+          },
+    );
     chart.current?.setOption({
       animation: false,
       grid: { left: 94, right: 20, top: 16, bottom: 30 },
@@ -58,7 +72,7 @@ export default function RateChart({ points }: { points: Point[] }) {
         min: 0,
         axisLabel: {
           color: muted,
-          formatter: (value: number) => formatBytes(value, i18n.language, true),
+          formatter: (value: number) => formatBytes(value, i18n.language, rate),
         },
         splitLine: { lineStyle: { color: line } },
       },
@@ -79,13 +93,13 @@ export default function RateChart({ points }: { points: Point[] }) {
         },
       ],
     });
-  }, [points, theme, t, i18n.language]);
+  }, [points, theme, t, i18n.language, rate]);
 
   return (
     <div
       className="rate-chart"
       role="img"
-      aria-label={t('rateChart')}
+      aria-label={label ?? t('rateChart')}
       ref={element}
     />
   );
