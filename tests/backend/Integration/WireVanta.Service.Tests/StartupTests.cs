@@ -24,6 +24,16 @@ public sealed class StartupTests : IDisposable
             Assert.Equal("ready", readiness.State);
             using var client = new LocalHealthClient(PipeAddress.ForDevelopment(root));
             Assert.Equal("ready", (await client.GetAsync(TestContextToken)).State);
+            using var sampleTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            var sample = await client.GetTelemetryAsync(sampleTimeout.Token);
+            using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(100));
+            while (sample.ObservedUtcMs == 0 && await timer.WaitForNextTickAsync(sampleTimeout.Token))
+            {
+                sample = await client.GetTelemetryAsync(sampleTimeout.Token);
+            }
+            Assert.Equal("ready", sample.AdapterStatus);
+            Assert.Equal("unavailable", sample.AttributionStatus);
+            Assert.NotEmpty(sample.Adapters);
             await using (var stream = client.WatchAsync(TestContextToken).GetAsyncEnumerator())
             {
                 Assert.True(await stream.MoveNextAsync());
@@ -61,7 +71,7 @@ public sealed class StartupTests : IDisposable
                 store.TryUpdateAsync(initial with { RetentionDays = int.MaxValue }, TestContextToken));
             Assert.Equal("wal", await ScalarAsync(store.DatabasePath, "PRAGMA journal_mode"));
             Assert.Equal("3.53.3", await ScalarAsync(store.DatabasePath, "SELECT sqlite_version()"));
-            Assert.Equal(1L, await ScalarAsync(store.DatabasePath, "SELECT count(*) FROM __EFMigrationsHistory"));
+            Assert.Equal(2L, await ScalarAsync(store.DatabasePath, "SELECT count(*) FROM __EFMigrationsHistory"));
         }
 
         using var reopened = new SqliteStore(root);
@@ -84,6 +94,19 @@ public sealed class StartupTests : IDisposable
         await store.BackupAsync(TestContextToken);
         Assert.Equal(3, Directory.GetFiles(Path.GetDirectoryName(first)!, "*.sqlite").Length);
         Assert.False(File.Exists(first));
+    }
+
+    [Fact]
+    public async Task AddsEachBucketDeltaWithoutOverwritingEarlierSamples()
+    {
+        using var store = new SqliteStore(root);
+        await store.InitializeAsync(TestContextToken);
+        var delta = new UsageDelta("adapter", "id", "Ethernet", 90, 10);
+        await store.AddUsageAsync([(60000, delta), (120000, delta)], TestContextToken);
+        await store.AddUsageAsync([(60000, delta with { Download = 60 })], TestContextToken);
+        Assert.Equal(150L, await ScalarAsync(store.DatabasePath, "SELECT Download FROM UsageBuckets WHERE BucketStartUtcMs = 60000"));
+        Assert.Equal(20L, await ScalarAsync(store.DatabasePath, "SELECT Upload FROM UsageBuckets WHERE BucketStartUtcMs = 60000"));
+        Assert.Equal(2L, await ScalarAsync(store.DatabasePath, "SELECT count(*) FROM UsageBuckets"));
     }
 
     [Fact]

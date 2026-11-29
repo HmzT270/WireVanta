@@ -35,10 +35,10 @@ internal sealed class HealthEndpoint(IServiceReadiness readiness) : Health.Healt
         State = readiness.State,
         ProtocolMajor = 1,
         ProtocolMinor = 0,
-        Capabilities = { "health" }
+        Capabilities = { "health", "telemetry" }
     };
 
-    private static void RequireLocalIdentity(ServerCallContext context)
+    internal static void RequireLocalIdentity(ServerCallContext context)
     {
         var pipe = context.GetHttpContext().Features.Get<IConnectionNamedPipeFeature>()?.NamedPipe;
         var authenticated = false;

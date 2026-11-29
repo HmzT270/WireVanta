@@ -3,6 +3,7 @@ using Serilog;
 using WireVanta.Abstractions;
 using WireVanta.Contracts;
 using WireVanta.IPC.Server;
+using WireVanta.Modules.Traffic;
 using WireVanta.Persistence;
 
 namespace WireVanta.Service;
@@ -41,6 +42,12 @@ public static class ServiceHost
         builder.Services.AddSingleton<ServiceReadiness>();
         builder.Services.AddSingleton<IServiceReadiness>(services => services.GetRequiredService<ServiceReadiness>());
         builder.Services.AddHostedService<StartupWorker>();
+        builder.Services.AddSingleton<TrafficState>();
+        builder.Services.AddSingleton<ITrafficReader>(services => services.GetRequiredService<TrafficState>());
+        if (!settings.CheckOnly)
+        {
+            builder.Services.AddHostedService<TrafficWorker>();
+        }
         var app = builder.Build();
         PipeTransport.Map(app);
         return app;

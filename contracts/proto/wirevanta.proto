@@ -9,6 +9,50 @@ service Health {
 }
 
 message HealthRequest {}
+service Telemetry {
+  rpc Get (TelemetryRequest) returns (TelemetrySnapshot);
+  rpc Watch (TelemetryRequest) returns (stream TelemetrySnapshot);
+}
+
+message TelemetryRequest {}
+message TelemetrySnapshot {
+  int64 observed_utc_ms = 1;
+  string adapter_status = 2;
+  string attribution_status = 3;
+  string connection_status = 4;
+  int64 lost_events = 5;
+  repeated AdapterSnapshot adapters = 6;
+  repeated ApplicationSnapshot applications = 7;
+  repeated ConnectionSnapshot connections = 8;
+  int64 etw_lost_events = 9;
+  int64 queue_lost_events = 10;
+}
+message AdapterSnapshot {
+  string id = 1;
+  string name = 2;
+  string kind = 3;
+  bool up = 4;
+  string download_bytes = 5;
+  string upload_bytes = 6;
+  int64 link_bits_per_second = 7;
+  optional double download_per_second = 8;
+  optional double upload_per_second = 9;
+}
+message ApplicationSnapshot {
+  int32 process_id = 1;
+  string name = 2;
+  string download_bytes = 3;
+  string upload_bytes = 4;
+}
+message ConnectionSnapshot {
+  int32 process_id = 1;
+  string protocol = 2;
+  string local_address = 3;
+  int32 local_port = 4;
+  optional string remote_address = 5;
+  optional int32 remote_port = 6;
+  optional string state = 7;
+}
 message HealthSnapshot {
   string state = 1;
   uint32 protocol_major = 2;

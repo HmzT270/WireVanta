@@ -5,6 +5,7 @@
 **/node_modules/
 **/dist/
 **/TestResults/
+**/test-results/
 **/coverage/
 **/playwright-report/
 **/.vite/

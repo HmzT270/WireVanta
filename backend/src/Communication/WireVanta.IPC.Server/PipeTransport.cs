@@ -39,7 +39,11 @@ public static class PipeTransport
         });
     }
 
-    public static void Map(WebApplication app) => app.MapGrpcService<HealthEndpoint>();
+    public static void Map(WebApplication app)
+    {
+        app.MapGrpcService<HealthEndpoint>();
+        app.MapGrpcService<TelemetryEndpoint>();
+    }
 
     private static PipeSecurity ProductionSecurity()
     {

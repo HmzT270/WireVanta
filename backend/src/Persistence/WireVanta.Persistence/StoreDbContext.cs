@@ -8,6 +8,7 @@ public sealed class StoreDbContext(DbContextOptions<StoreDbContext> options) : D
     internal DbSet<MachineSettingsRow> MachineSettings => Set<MachineSettingsRow>();
     internal DbSet<UserSettingsRow> UserSettings => Set<UserSettingsRow>();
     internal DbSet<MaintenanceRow> MaintenanceState => Set<MaintenanceRow>();
+    internal DbSet<UsageBucketRow> UsageBuckets => Set<UsageBucketRow>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -27,6 +28,11 @@ public sealed class StoreDbContext(DbContextOptions<StoreDbContext> options) : D
         maintenance.ToTable("MaintenanceState", table => table.HasCheckConstraint("CK_MaintenanceState_Singleton", "Id = 1"));
         maintenance.Property(row => row.Id).ValueGeneratedNever();
         maintenance.HasData(new MaintenanceRow { Id = 1 });
+
+        var usage = builder.Entity<UsageBucketRow>();
+        usage.ToTable("UsageBuckets");
+        usage.HasKey(row => new { row.Category, row.Key, row.BucketStartUtcMs });
+        usage.HasIndex(row => row.BucketStartUtcMs);
     }
 }
 

@@ -162,6 +162,24 @@ public sealed class SqliteStore : IMachineSettingsStore, IDisposable
         return path;
     }
 
+    public async Task AddUsageAsync(IReadOnlyList<(long Minute, UsageDelta Delta)> batch, CancellationToken cancellationToken)
+    {
+        EnsureOpen();
+        await using var db = new StoreDbContext(options);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        foreach (var (minute, delta) in batch)
+        {
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO UsageBuckets (Category, Key, BucketStartUtcMs, Label, Download, Upload)
+                VALUES ({delta.Category}, {delta.Key}, {minute}, {delta.Label}, {delta.Download}, {delta.Upload})
+                ON CONFLICT(Category, Key, BucketStartUtcMs) DO UPDATE SET
+                Label = excluded.Label, Download = UsageBuckets.Download + excluded.Download,
+                Upload = UsageBuckets.Upload + excluded.Upload
+                """, cancellationToken);
+        }
+        await transaction.CommitAsync(cancellationToken);
+    }
+
     private static async Task VerifyAsync(SqliteConnection connection, CancellationToken cancellationToken)
     {
         if (!string.Equals(await ScalarAsync(connection, "PRAGMA quick_check", cancellationToken) as string,

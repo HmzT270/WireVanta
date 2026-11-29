@@ -2,6 +2,7 @@ using System.IO;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using Google.Protobuf;
 using Grpc.Core;
 using Json.Schema;
 using Microsoft.Web.WebView2.Core;
@@ -18,6 +19,7 @@ internal sealed class DesktopWindow : Window
     private readonly WebView2 browser = new();
     private readonly Dictionary<Guid, CancellationTokenSource> pending = [];
     private readonly JsonSchema schema;
+    private static readonly JsonFormatter ProtoJson = new(new JsonFormatter.Settings(formatDefaultValues: true));
     private bool closed;
 
     public DesktopWindow(LocalHealthClient client, string? dataRoot, string? smokeReport)
@@ -111,6 +113,7 @@ internal sealed class DesktopWindow : Window
 
         Guid requestId;
         string? type;
+        string operation;
         try
         {
             using var message = JsonDocument.Parse(args.WebMessageAsJson);
@@ -121,6 +124,7 @@ internal sealed class DesktopWindow : Window
             }
             requestId = value.GetProperty("requestId").GetGuid();
             type = value.GetProperty("type").GetString();
+            operation = value.GetProperty("operation").GetString()!;
         }
         catch (JsonException)
         {
@@ -145,8 +149,16 @@ internal sealed class DesktopWindow : Window
         pending.Add(requestId, cancellation);
         try
         {
+            if (operation == "telemetry.get")
+            {
+                var telemetry = await client.GetTelemetryAsync(cancellation.Token);
+                using var payload = JsonDocument.Parse(ProtoJson.Format(telemetry));
+                Post(requestId, operation, "ok", payload.RootElement);
+                return;
+            }
+
             var health = await client.GetAsync(cancellation.Token);
-            Post(requestId, "ok", new
+            Post(requestId, operation, "ok", new
             {
                 state = health.State,
                 protocolMajor = health.ProtocolMajor,
@@ -161,15 +173,15 @@ internal sealed class DesktopWindow : Window
         }
         catch (RpcException ex) when (ex.StatusCode == StatusCode.PermissionDenied)
         {
-            Post(requestId, "error", null, new { code = "PERMISSION_REQUIRED", messageKey = "service.permissionRequired" });
+            Post(requestId, operation, "error", null, new { code = "PERMISSION_REQUIRED", messageKey = "service.permissionRequired" });
         }
         catch (InvalidDataException)
         {
-            Post(requestId, "error", null, new { code = "VERSION_MISMATCH", messageKey = "service.versionMismatch" });
+            Post(requestId, operation, "error", null, new { code = "VERSION_MISMATCH", messageKey = "service.versionMismatch" });
         }
         catch (Exception ex) when (ex is RpcException or IOException or OperationCanceledException)
         {
-            Post(requestId, "error", null, new { code = "UNAVAILABLE", messageKey = "service.unavailable" });
+            Post(requestId, operation, "error", null, new { code = "UNAVAILABLE", messageKey = "service.unavailable" });
         }
         finally
         {
@@ -177,7 +189,7 @@ internal sealed class DesktopWindow : Window
         }
     }
 
-    private void Post(Guid requestId, string status, object? payload, object? error = null)
+    private void Post(Guid requestId, string operation, string status, object? payload, object? error = null)
     {
         if (!closed && IsTrusted(browser.CoreWebView2.Source))
         {
@@ -186,7 +198,7 @@ internal sealed class DesktopWindow : Window
                 version = 1,
                 type = "response",
                 requestId,
-                operation = "health.get",
+                operation,
                 timestampUtcMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
                 status,
                 payload,

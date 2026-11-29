@@ -5,7 +5,7 @@
     "version": { "const": 1 },
     "type": { "enum": ["request", "cancel"] },
     "requestId": { "type": "string", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" },
-    "operation": { "const": "health.get" },
+    "operation": { "enum": ["health.get", "telemetry.get"] },
     "timestampUtcMs": { "type": "integer", "minimum": 0 },
     "payload": { "type": "object", "maxProperties": 0 }
   },

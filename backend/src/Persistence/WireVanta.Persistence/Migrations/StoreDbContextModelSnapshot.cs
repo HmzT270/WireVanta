@@ -69,6 +69,34 @@ namespace WireVanta.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("WireVanta.Persistence.UsageBucketRow", b =>
+                {
+                    b.Property<string>("Category")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Key")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("BucketStartUtcMs")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Download")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Upload")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Category", "Key", "BucketStartUtcMs");
+
+                    b.HasIndex("BucketStartUtcMs");
+
+                    b.ToTable("UsageBuckets", (string)null);
+                });
+
             modelBuilder.Entity("WireVanta.Persistence.UserSettingsRow", b =>
                 {
                     b.Property<string>("Sid")
