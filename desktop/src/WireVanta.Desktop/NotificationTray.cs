@@ -10,6 +10,35 @@ internal sealed class NotificationTray : IDisposable
 {
     private readonly HashSet<string> shown = new(StringComparer.Ordinal);
     private NotifyIcon? icon;
+    private Icon? brandIcon;
+    private ContextMenuStrip? menu;
+    private Action? openWindow;
+
+    public void Configure(bool visible, CultureInfo culture, Action open, Action exit, Action<ServiceAction>? serviceAction)
+    {
+        if (!visible && icon is null) return;
+        var tray = GetIcon();
+        openWindow = open;
+        if (menu is not null)
+        {
+            tray.ContextMenuStrip = null;
+            menu.Dispose();
+        }
+        menu = new ContextMenuStrip();
+        menu.Items.Add(NativeText.Get("TrayOpen", culture), null, (_, _) => open());
+        if (serviceAction is not null)
+        {
+            menu.Items.Add(new ToolStripSeparator());
+            foreach (var action in Enum.GetValues<ServiceAction>())
+            {
+                menu.Items.Add(NativeText.Get(ScmCommandRelay.ActionText(action), culture), null, (_, _) => serviceAction(action));
+            }
+            menu.Items.Add(new ToolStripSeparator());
+        }
+        menu.Items.Add(NativeText.Get("TrayExit", culture), null, (_, _) => exit());
+        tray.ContextMenuStrip = menu;
+        tray.Visible = visible;
+    }
 
     public async Task<OperationsResult> ShowAsync(LocalHealthClient client, NoticeRequest request, CancellationToken cancellationToken)
     {
@@ -21,7 +50,8 @@ internal sealed class NotificationTray : IDisposable
         if (message is null || shown.Contains(request.Id) || cancellationToken.IsCancellationRequested) return Result("ignored");
         if (shown.Count >= 256) shown.Clear();
         shown.Add(request.Id);
-        icon ??= new NotifyIcon { Icon = SystemIcons.Information, Text = "WireVanta", Visible = true };
+        var tray = GetIcon();
+        tray.Visible = true;
         var text = (CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, message.Kind) switch
         {
             ("de", "quota") => "Ein Kontingentschwellenwert wurde erreicht.",
@@ -37,10 +67,24 @@ internal sealed class NotificationTray : IDisposable
             (_, "anomaly") => "Adapter traffic is above its usual level.",
             _ => "A firewall event was recorded."
         };
-        icon.ShowBalloonTip(3000, "WireVanta", text, ToolTipIcon.Info);
+        tray.ShowBalloonTip(3000, "WireVanta", text, ToolTipIcon.Info);
         return Result("shown");
     }
 
     private static OperationsResult Result(string outcome) => new() { Outcome = outcome };
-    public void Dispose() => icon?.Dispose();
+    private NotifyIcon GetIcon()
+    {
+        if (icon is not null) return icon;
+        brandIcon = BrandIcons.Tray();
+        icon = new NotifyIcon { Icon = brandIcon, Text = "WireVanta" };
+        icon.DoubleClick += (_, _) => openWindow?.Invoke();
+        return icon;
+    }
+
+    public void Dispose()
+    {
+        icon?.Dispose();
+        brandIcon?.Dispose();
+        menu?.Dispose();
+    }
 }

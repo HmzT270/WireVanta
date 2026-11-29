@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="TrayOpen" xml:space="preserve"><value>WireVanta’yı aç</value></data>
+  <data name="TrayExit" xml:space="preserve"><value>WireVanta’dan çık</value></data>
+  <data name="RuntimeRequired" xml:space="preserve"><value>WireVanta, Microsoft Edge WebView2 Runtime gerektirir.</value></data>
+  <data name="TrayRestart" xml:space="preserve"><value>WireVanta hizmetini yeniden başlat</value></data>
+  <data name="TrayStart" xml:space="preserve"><value>WireVanta hizmetini başlat</value></data>
+  <data name="TrayStop" xml:space="preserve"><value>WireVanta hizmetini durdur</value></data>
+  <data name="ConfirmService" xml:space="preserve"><value>Kurulu WireVanta hizmetindeki bu değişikliğe izin verilsin mi?</value></data>
+  <data name="ServiceVerified" xml:space="preserve"><value>Windows istenen hizmet durumunu doğruladı.</value></data>
+  <data name="ServiceUnverified" xml:space="preserve"><value>Hizmet değişikliği doğrulanamadı.</value></data>
+</root>

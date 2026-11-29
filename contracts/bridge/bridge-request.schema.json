@@ -28,7 +28,8 @@
         "history.series", "history.query", "quota.get", "quota.save",
         "diagnostics.get", "diagnostics.run", "report.export",
         "notifications.get", "notifications.read", "notifications.popup",
-        "analytics.anomalies", "analytics.feedback"
+        "analytics.anomalies", "analytics.feedback",
+        "desktop.get", "desktop.save", "desktop.locale"
       ]
     },
     "timestampUtcMs": { "type": "integer", "minimum": 0 },
@@ -146,8 +147,27 @@
       } } }
     },
     {
+      "if": { "properties": { "operation": { "const": "desktop.save" } } },
+      "then": { "properties": { "payload": {
+        "properties": {
+          "closeToTray": { "type": "boolean" },
+          "startupEnabled": { "type": "boolean" }
+        },
+        "minProperties": 1,
+        "additionalProperties": false
+      } } }
+    },
+    {
+      "if": { "properties": { "operation": { "const": "desktop.locale" } } },
+      "then": { "properties": { "payload": {
+        "properties": { "locale": { "enum": ["en", "de", "tr"] } },
+        "required": ["locale"],
+        "additionalProperties": false
+      } } }
+    },
+    {
       "if": { "properties": { "operation": {
-        "enum": ["health.get", "telemetry.get", "network.get", "firewall.get", "security.get", "quota.get", "diagnostics.get", "notifications.get"]
+        "enum": ["health.get", "telemetry.get", "network.get", "firewall.get", "security.get", "quota.get", "diagnostics.get", "notifications.get", "desktop.get"]
       } } },
       "then": { "properties": { "payload": { "maxProperties": 0 } } }
     }

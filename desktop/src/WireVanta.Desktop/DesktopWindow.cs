@@ -17,28 +17,36 @@ internal sealed class DesktopWindow : Window
     internal const string LocalHost = "app.wirevanta.local";
     private readonly LocalHealthClient client;
     private readonly string? smokeReport;
-    private readonly bool smokeTelemetry;
+    private readonly string smokeMode;
     private readonly WebView2 browser = new();
     private readonly Dictionary<Guid, CancellationTokenSource> pending = [];
     private readonly JsonSchema schema;
     private readonly NotificationTray notifications = new();
+    private readonly DesktopProfile profile;
     private static readonly JsonFormatter ProtoJson = new(new JsonFormatter.Settings(formatDefaultValues: true));
     private bool closed;
+    private bool exiting;
+    private bool changingService;
+    private readonly CancellationTokenSource closingScope = new();
 
-    public DesktopWindow(LocalHealthClient client, string? dataRoot, string? smokeReport, bool smokeTelemetry)
+    public DesktopWindow(LocalHealthClient client, string? dataRoot, string? smokeReport, string smokeMode, bool autoStart)
     {
         this.client = client;
         this.smokeReport = smokeReport;
-        this.smokeTelemetry = smokeTelemetry;
+        this.smokeMode = smokeMode;
+        profile = new DesktopProfile(dataRoot);
         using var resource = typeof(DesktopWindow).Assembly.GetManifestResourceStream("WireVanta.BridgeRequest")
             ?? throw new InvalidOperationException("Bridge schema resource is missing.");
         using var reader = new StreamReader(resource);
         schema = JsonSchema.FromText(reader.ReadToEnd());
         Title = "WireVanta";
+        Icon = BrandIcons.Application();
         Width = 1120;
         Height = 720;
         MinWidth = 640;
         MinHeight = 420;
+        RestorePlacement(profile.Current.Window);
+        if (autoStart) WindowState = WindowState.Minimized;
         browser.CreationProperties = new CoreWebView2CreationProperties
         {
             UserDataFolder = dataRoot is null
@@ -47,9 +55,35 @@ internal sealed class DesktopWindow : Window
         };
         Content = browser;
         Loaded += InitializeAsync;
+        Loaded += (_, _) =>
+        {
+            ApplyTray();
+            if (profile.Current.CloseToTray && WindowState == WindowState.Minimized)
+            {
+                Hide();
+            }
+        };
+        StateChanged += (_, _) =>
+        {
+            if (smokeReport is null && !exiting && profile.Current.CloseToTray && WindowState == WindowState.Minimized)
+            {
+                Hide();
+            }
+        };
+        Closing += (_, eventArgs) =>
+        {
+            RememberPlacement();
+            if (smokeReport is null && !exiting && profile.Current.CloseToTray)
+            {
+                eventArgs.Cancel = true;
+                Hide();
+            }
+        };
         Closed += (_, _) =>
         {
             closed = true;
+            closingScope.Cancel();
+            closingScope.Dispose();
             foreach (var cancellation in pending.Values)
             {
                 cancellation.Cancel();
@@ -98,7 +132,11 @@ internal sealed class DesktopWindow : Window
         {
             if (!closed)
             {
-                Content = new TextBlock { Text = "WireVanta requires the Microsoft Edge WebView2 Runtime.", Margin = new Thickness(24) };
+                Content = new TextBlock
+                {
+                    Text = NativeText.Get("RuntimeRequired", DesktopProfile.Culture(profile.Current.Locale)),
+                    Margin = new Thickness(24)
+                };
             }
             if (smokeReport is not null)
             {
@@ -204,6 +242,9 @@ internal sealed class DesktopWindow : Window
                     deadline: deadline, cancellationToken: cancellation.Token),
                 "analytics.feedback" => await client.AnalyticsQueries.FeedbackAsync(JsonParser.Default.Parse<AnomalyFeedback>(requestPayload),
                     deadline: deadline, cancellationToken: cancellation.Token),
+                "desktop.get" => ReadDesktop("ok"),
+                "desktop.save" => SaveDesktop(JsonParser.Default.Parse<DesktopOptionsRequest>(requestPayload)),
+                "desktop.locale" => SetLocale(JsonParser.Default.Parse<DesktopLocaleRequest>(requestPayload).Locale),
                 _ => null
             };
             if (result is not null)
@@ -214,7 +255,7 @@ internal sealed class DesktopWindow : Window
                 }
                 using var payload = JsonDocument.Parse(ProtoJson.Format(result));
                 Post(requestId, operation, "ok", payload.RootElement);
-                if (smokeReport is not null && smokeTelemetry &&
+                if (smokeReport is not null && smokeMode == "--smoke-telemetry" &&
                     result is WireVanta.Contracts.V1.TelemetrySnapshot { ObservedUtcMs: > 0 } telemetry &&
                     telemetry.Adapters.Count > 0 && telemetry.Adapters.Any(adapter => adapter.HasDownloadPerSecond))
                 {
@@ -232,7 +273,7 @@ internal sealed class DesktopWindow : Window
                 protocolMinor = health.ProtocolMinor,
                 capabilities = health.Capabilities.ToArray()
             });
-            if (smokeReport is not null && !smokeTelemetry && health.State == "ready")
+            if (smokeReport is not null && smokeMode == "--smoke" && health.State == "ready")
             {
                 File.WriteAllText(smokeReport, "PASS WebView2 JSON bridge received ready over gRPC Named Pipes.");
                 Application.Current.Shutdown();
@@ -267,6 +308,116 @@ internal sealed class DesktopWindow : Window
         {
             pending.Remove(requestId);
         }
+    }
+
+    internal void AllowExit() => exiting = true;
+
+    internal void ShowFromTray()
+    {
+        if (closed) return;
+        if (!IsVisible) Show();
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        Activate();
+        if (smokeReport is not null && smokeMode == "--smoke-shell")
+        {
+            File.WriteAllText(smokeReport, "PASS Existing WPF window handled a second-launch activation.");
+            Application.Current.Shutdown();
+        }
+    }
+
+    private void ApplyTray() => notifications.Configure(profile.Current.CloseToTray,
+        DesktopProfile.Culture(profile.Current.Locale), ShowFromTray, () =>
+        {
+            AllowExit();
+            Close();
+        }, FirewallElevation.IsInstalledImage() && WireVantaServiceControl.IsTrustedService() ? ChangeServiceAsync : null);
+
+    private async void ChangeServiceAsync(ServiceAction action)
+    {
+        if (changingService || closed) return;
+        var culture = DesktopProfile.Culture(profile.Current.Locale);
+        var label = NativeText.Get(ScmCommandRelay.ActionText(action), culture);
+        if (MessageBox.Show(label + "?", "WireVanta", MessageBoxButton.YesNo, MessageBoxImage.Question,
+            MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        changingService = true;
+        var result = false;
+        try
+        {
+            result = await ScmCommandRelay.RequestAsync(action, closingScope.Token);
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or IOException or UnauthorizedAccessException)
+        {
+            // The native UI below reports an unverified outcome.
+        }
+        finally
+        {
+            changingService = false;
+        }
+        if (!closed)
+        {
+            MessageBox.Show(NativeText.Get(result ? "ServiceVerified" : "ServiceUnverified", culture), "WireVanta",
+                MessageBoxButton.OK, result ? MessageBoxImage.Information : MessageBoxImage.Warning);
+        }
+    }
+
+    private DesktopOptionsState ReadDesktop(string outcome)
+    {
+        var startup = DesktopProfile.ReadStartup();
+        return new DesktopOptionsState
+        {
+            CloseToTray = profile.Current.CloseToTray,
+            StartupAvailable = startup.Available,
+            StartupEnabled = startup.Enabled,
+            Outcome = outcome
+        };
+    }
+
+    private DesktopOptionsState SaveDesktop(DesktopOptionsRequest request)
+    {
+        if (request.HasStartupEnabled && !DesktopProfile.TrySetStartup(request.StartupEnabled))
+            return ReadDesktop("startup-unavailable");
+        if (request.HasCloseToTray && request.CloseToTray != profile.Current.CloseToTray)
+        {
+            if (!profile.TrySave(profile.Current with { CloseToTray = request.CloseToTray })) return ReadDesktop("file-error");
+            ApplyTray();
+        }
+        return ReadDesktop("ok");
+    }
+
+    private OperationsResult SetLocale(string locale)
+    {
+        if (locale == profile.Current.Locale) return new OperationsResult { Outcome = "ok" };
+        if (!profile.TrySave(profile.Current with { Locale = locale })) return new OperationsResult { Outcome = "file-error" };
+        ApplyTray();
+        return new OperationsResult { Outcome = "ok" };
+    }
+
+    private void RestorePlacement(WindowPlacement? placement)
+    {
+        if (placement is null || !double.IsFinite(placement.Left) || !double.IsFinite(placement.Top) ||
+            !double.IsFinite(placement.Width) || !double.IsFinite(placement.Height))
+        {
+            WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            return;
+        }
+        var viewport = new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop,
+            SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight);
+        Width = Math.Clamp(placement.Width, MinWidth, Math.Max(MinWidth, viewport.Width));
+        Height = Math.Clamp(placement.Height, MinHeight, Math.Max(MinHeight, viewport.Height));
+        Left = Math.Clamp(placement.Left, viewport.Left - Width + 64, viewport.Right - 64);
+        Top = Math.Clamp(placement.Top, viewport.Top, Math.Max(viewport.Top, viewport.Bottom - 64));
+        WindowStartupLocation = WindowStartupLocation.Manual;
+        if (placement.Maximized) WindowState = WindowState.Maximized;
+    }
+
+    private void RememberPlacement()
+    {
+        var bounds = RestoreBounds;
+        if (bounds.IsEmpty || bounds.Width < MinWidth || bounds.Height < MinHeight) return;
+        _ = profile.TrySave(profile.Current with
+        {
+            Window = new WindowPlacement(bounds.Left, bounds.Top, bounds.Width, bounds.Height, WindowState == WindowState.Maximized)
+        });
     }
 
     private void Post(Guid requestId, string operation, string status, object? payload, object? error = null)

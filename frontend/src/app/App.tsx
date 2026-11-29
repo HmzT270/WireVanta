@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
 import {
-  Activity,
   ArrowDownUp,
   Bell,
   AppWindow,
@@ -12,6 +11,8 @@ import {
   Stethoscope,
   LayoutDashboard,
   Network,
+  PanelLeftClose,
+  PanelLeftOpen,
   Router,
   Cable,
   Radio,
@@ -21,9 +22,11 @@ import {
   ShieldCheck,
   Target,
 } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, NavLink, Route, Routes } from 'react-router';
+import brandDark from '../assets/brand/wirevanta-dark.svg?no-inline';
+import brandLight from '../assets/brand/wirevanta-light.svg?no-inline';
 import { getHealth } from '../core/bridge';
 import {
   isLanguage,
@@ -33,6 +36,10 @@ import {
   usePreferences,
 } from '../core/preferences';
 import { Tooltip } from '../shared/ui/Tooltip';
+import {
+  DesktopSettings,
+  setNativeLocale,
+} from '../features/settings/DesktopSettings';
 import { FirewallPage, SecurityPage } from '../features/firewall/FirewallPages';
 import {
   DiagnosticsPage,
@@ -55,28 +62,90 @@ import {
 } from '../features/traffic/TrafficPages';
 
 const navigation = [
-  { path: '/', label: 'overview', Icon: LayoutDashboard },
-  { path: '/traffic', label: 'traffic', Icon: ArrowDownUp },
-  { path: '/applications', label: 'applications', Icon: AppWindow },
-  { path: '/connections', label: 'connections', Icon: Network },
-  { path: '/devices', label: 'devices', Icon: Router },
-  { path: '/adapters', label: 'adapters', Icon: Cable },
-  { path: '/quality', label: 'quality', Icon: Gauge },
-  { path: '/firewall', label: 'firewall', Icon: Shield },
-  { path: '/security', label: 'security', Icon: ShieldCheck },
-  { path: '/history', label: 'history', Icon: CalendarDays },
-  { path: '/analytics', label: 'analytics', Icon: ChartNoAxesCombined },
-  { path: '/quotas', label: 'quotas', Icon: Target },
-  { path: '/reports', label: 'reports', Icon: FileDown },
-  { path: '/diagnostics', label: 'diagnostics', Icon: Stethoscope },
-  { path: '/notifications', label: 'notifications', Icon: Bell },
-  { path: '/settings', label: 'settings', Icon: Settings2 },
-  { path: '/about', label: 'about', Icon: CircleHelp },
+  {
+    group: 'monitoringGroup',
+    path: '/',
+    label: 'overview',
+    Icon: LayoutDashboard,
+  },
+  {
+    group: 'monitoringGroup',
+    path: '/traffic',
+    label: 'traffic',
+    Icon: ArrowDownUp,
+  },
+  {
+    group: 'monitoringGroup',
+    path: '/applications',
+    label: 'applications',
+    Icon: AppWindow,
+  },
+  {
+    group: 'networkGroup',
+    path: '/connections',
+    label: 'connections',
+    Icon: Network,
+  },
+  { group: 'networkGroup', path: '/devices', label: 'devices', Icon: Router },
+  { group: 'networkGroup', path: '/adapters', label: 'adapters', Icon: Cable },
+  { group: 'networkGroup', path: '/quality', label: 'quality', Icon: Gauge },
+  {
+    group: 'protectionGroup',
+    path: '/firewall',
+    label: 'firewall',
+    Icon: Shield,
+  },
+  {
+    group: 'protectionGroup',
+    path: '/security',
+    label: 'security',
+    Icon: ShieldCheck,
+  },
+  {
+    group: 'insightsGroup',
+    path: '/history',
+    label: 'history',
+    Icon: CalendarDays,
+  },
+  {
+    group: 'insightsGroup',
+    path: '/analytics',
+    label: 'analytics',
+    Icon: ChartNoAxesCombined,
+  },
+  { group: 'insightsGroup', path: '/quotas', label: 'quotas', Icon: Target },
+  {
+    group: 'insightsGroup',
+    path: '/reports',
+    label: 'reports',
+    Icon: FileDown,
+  },
+  {
+    group: 'systemGroup',
+    path: '/diagnostics',
+    label: 'diagnostics',
+    Icon: Stethoscope,
+  },
+  {
+    group: 'systemGroup',
+    path: '/notifications',
+    label: 'notifications',
+    Icon: Bell,
+  },
+  {
+    group: 'systemGroup',
+    path: '/settings',
+    label: 'settings',
+    Icon: Settings2,
+  },
+  { group: 'systemGroup', path: '/about', label: 'about', Icon: CircleHelp },
 ] as const;
+const groups = Array.from(new Set(navigation.map((item) => item.group)));
 
 export function App() {
   const { t, i18n } = useTranslation();
   const { theme, language, patch } = usePreferences();
+  const [compact, setCompact] = useState(false);
   const query = useQuery({
     queryKey: ['health'],
     queryFn: ({ signal }) => getHealth(signal),
@@ -98,6 +167,7 @@ export function App() {
   useEffect(() => {
     document.documentElement.lang = language;
     void i18n.changeLanguage(language);
+    void setNativeLocale(language).catch(() => undefined);
   }, [language, i18n]);
 
   const state = query.isError
@@ -118,7 +188,7 @@ export function App() {
     : t('noResponse');
 
   return (
-    <div className="workspace">
+    <div className="workspace" data-compact={compact}>
       <NotificationPump />
       <a
         className="skip-link"
@@ -132,21 +202,61 @@ export function App() {
       </a>
       <aside className="rail">
         <div className="brand">
-          <Activity size={23} strokeWidth={2.1} />
+          <img
+            src={brandDark}
+            className="brand-icon brand-icon-dark"
+            alt=""
+            width={24}
+            height={24}
+          />
+          <img
+            src={brandLight}
+            className="brand-icon brand-icon-light"
+            alt=""
+            width={24}
+            height={24}
+          />
           <span>WireVanta</span>
         </div>
+        <button
+          type="button"
+          className="icon-button rail-toggle"
+          aria-label={t(compact ? 'expandNavigation' : 'collapseNavigation')}
+          onClick={() => setCompact(!compact)}
+        >
+          {compact ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
+        </button>
         <nav aria-label={t('navigation')}>
-          {navigation.map(({ path, label, Icon }) => (
-            <NavLink
-              key={path}
-              to={path}
-              end={path === '/'}
-              title={t(label)}
-              aria-label={t(label)}
+          {groups.map((group) => (
+            <div
+              className="rail-group"
+              key={group}
+              role="group"
+              aria-label={t(group)}
             >
-              <Icon size={18} strokeWidth={1.75} />
-              <span>{t(label)}</span>
-            </NavLink>
+              <span className="rail-section" aria-hidden="true">
+                {t(group)}
+              </span>
+              {navigation
+                .filter((item) => item.group === group)
+                .map(({ path, label, Icon }) => (
+                  <NavLink
+                    key={path}
+                    to={path}
+                    end={path === '/'}
+                    title={t(label)}
+                    aria-label={t(label)}
+                    onClick={() =>
+                      requestAnimationFrame(() =>
+                        document.getElementById('page-content')?.focus(),
+                      )
+                    }
+                  >
+                    <Icon size={18} strokeWidth={1.75} />
+                    <span>{t(label)}</span>
+                  </NavLink>
+                ))}
+            </div>
           ))}
         </nav>
         <div className="rail-bottom">
@@ -295,6 +405,7 @@ export function App() {
                       </select>
                     </label>
                   </section>
+                  <DesktopSettings />
                 </>
               }
             />

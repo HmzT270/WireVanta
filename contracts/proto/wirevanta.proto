@@ -259,6 +259,17 @@ message AnomalyFeedback {
   string id = 1;
   bool dismissed = 2;
 }
+message DesktopOptionsRequest {
+  optional bool close_to_tray = 1;
+  optional bool startup_enabled = 2;
+}
+message DesktopOptionsState {
+  bool close_to_tray = 1;
+  bool startup_enabled = 2;
+  bool startup_available = 3;
+  string outcome = 4;
+}
+message DesktopLocaleRequest { string locale = 1; }
 message HealthSnapshot {
   string state = 1;
   uint32 protocol_major = 2;

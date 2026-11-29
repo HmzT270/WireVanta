@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WixLocalization xmlns="http://wixtoolset.org/schemas/v4/wxl" Culture="en-us">
+  <String Id="StartShortcut" Value="Open WireVanta" />
+  <String Id="ServiceDescription" Value="Local network measurement for WireVanta" />
+  <String Id="BundleRequired" Value="Use the WireVanta setup executable to install the required WebView2 Runtime." />
+  <String Id="DowngradeBlocked" Value="A newer version of WireVanta is already installed." />
+</WixLocalization>

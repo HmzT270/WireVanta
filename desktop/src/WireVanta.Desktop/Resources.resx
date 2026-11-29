@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="TrayOpen" xml:space="preserve"><value>Open WireVanta</value></data>
+  <data name="TrayExit" xml:space="preserve"><value>Exit WireVanta</value></data>
+  <data name="RuntimeRequired" xml:space="preserve"><value>WireVanta requires the Microsoft Edge WebView2 Runtime.</value></data>
+  <data name="TrayRestart" xml:space="preserve"><value>Restart WireVanta service</value></data>
+  <data name="TrayStart" xml:space="preserve"><value>Start WireVanta service</value></data>
+  <data name="TrayStop" xml:space="preserve"><value>Stop WireVanta service</value></data>
+  <data name="ConfirmService" xml:space="preserve"><value>Allow this change to the installed WireVanta service?</value></data>
+  <data name="ServiceVerified" xml:space="preserve"><value>Windows confirmed the requested service state.</value></data>
+  <data name="ServiceUnverified" xml:space="preserve"><value>The service change could not be confirmed.</value></data>
+</root>
