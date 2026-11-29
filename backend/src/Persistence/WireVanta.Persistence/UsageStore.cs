@@ -68,6 +68,7 @@ public sealed partial class SqliteStore
         await db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM DiagnosticRuns WHERE ObservedUtcMs < {now - 30 * day}", cancellationToken);
         await db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM NotificationReads WHERE ReadUtcMs < {now - 30 * day}", cancellationToken);
         await db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM Outages WHERE ClosedUtcMs < {now - 30 * day}", cancellationToken);
+        await db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM UsageAnomalies WHERE StartUtcMs < {now - 30 * day}", cancellationToken);
         await db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM QuotaPeriods WHERE EndUtcMs < {archiveCutoff}", cancellationToken);
         await db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM QuotaThresholds WHERE ObservedUtcMs < {archiveCutoff}", cancellationToken);
         await transaction.CommitAsync(cancellationToken);

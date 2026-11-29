@@ -7,6 +7,7 @@
         <ProjectReference Include="../../Communication/WireVanta.IPC.Server/WireVanta.IPC.Server.csproj" />
         <ProjectReference Include="../../Modules/Traffic/WireVanta.Modules.Traffic.csproj" />
         <ProjectReference Include="../../Modules/History/WireVanta.Modules.History.csproj" />
+        <ProjectReference Include="../../Modules/Analytics/WireVanta.Modules.Analytics.csproj" />
         <ProjectReference Include="../../Platform/WireVanta.Platform.Windows/WireVanta.Platform.Windows.csproj" />
         <ProjectReference Include="../../Persistence/WireVanta.Persistence/WireVanta.Persistence.csproj" />
         <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" />

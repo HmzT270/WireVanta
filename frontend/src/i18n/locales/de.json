@@ -1,4 +1,20 @@
 {
+  "usageAnomalies": "Ungewöhnlicher Verbrauch",
+  "alertSensitivity": "Empfindlichkeit der Ansicht",
+  "anomalyScope": "Vergleicht jede gemessene Minute mit bis zu 60 früheren Minuten. Mindestens 30 gemessene Minuten sind erforderlich.",
+  "observedUsage": "Gemessener Verbrauch",
+  "baselineAverage": "Referenzmittelwert",
+  "baselineSamples": "{{count}} gemessene Minuten",
+  "deviationScore": "Abweichungswert",
+  "dismissAnomaly": "Als Fehlalarm markieren",
+  "restoreAnomaly": "Ereignis wiederherstellen",
+  "noAnomalies": "Keine Abweichungen für diese Empfindlichkeit.",
+  "anomalyNotice": "Der Adapterverbrauch liegt über dem üblichen Wert.",
+  "sensitivity": {
+    "low": "Niedrige Empfindlichkeit",
+    "normal": "Normale Empfindlichkeit",
+    "high": "Hohe Empfindlichkeit"
+  },
   "diagnostics": "Diagnose",
   "reports": "Berichte",
   "notifications": "Benachrichtigungen",

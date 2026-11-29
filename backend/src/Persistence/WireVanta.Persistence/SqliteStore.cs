@@ -4,7 +4,7 @@ using WireVanta.Abstractions;
 
 namespace WireVanta.Persistence;
 
-public sealed partial class SqliteStore : IMachineSettingsStore, IFirewallAuditStore, IUsageStore, IUserOperationsStore, IDisposable
+public sealed partial class SqliteStore : IMachineSettingsStore, IFirewallAuditStore, IUsageStore, IUserOperationsStore, IAnomalyStore, IDisposable
 {
     private readonly string root;
     private readonly string connectionString;
@@ -314,8 +314,14 @@ public sealed partial class SqliteStore : IMachineSettingsStore, IFirewallAuditS
         var operations = await db.FirewallAudits.Where(row => row.CreatedUtcMs >= since && row.RequesterSid == sid)
             .OrderByDescending(row => row.CreatedUtcMs).Take(25).Select(row => new { row.Outcome, row.CreatedUtcMs })
             .ToArrayAsync(cancellationToken);
+        var anomalies = await db.Anomalies.Where(row => row.StartUtcMs >= since && row.Score >= 4 &&
+                !db.AnomalyFeedback.Any(feedback => feedback.RequesterSid == sid && feedback.Id == row.Id))
+            .OrderByDescending(row => row.StartUtcMs).Take(25)
+            .Select(row => new SecurityObservation("anomaly", row.AdapterName, row.StartUtcMs))
+            .ToArrayAsync(cancellationToken);
         return apps.Concat(devices.Select(time => new SecurityObservation("device", "", time)))
             .Concat(operations.Select(row => new SecurityObservation("firewall", row.Outcome, row.CreatedUtcMs)))
+            .Concat(anomalies)
             .OrderByDescending(row => row.ObservedUtcMs).Take(50).ToArray();
     }
 

@@ -1,4 +1,20 @@
 {
+  "usageAnomalies": "Unusual usage",
+  "alertSensitivity": "View sensitivity",
+  "anomalyScope": "Compares each measured minute with up to 60 earlier minutes. At least 30 measured minutes are required.",
+  "observedUsage": "Measured usage",
+  "baselineAverage": "Baseline average",
+  "baselineSamples": "{{count}} measured minutes",
+  "deviationScore": "Deviation score",
+  "dismissAnomaly": "Mark as false positive",
+  "restoreAnomaly": "Restore event",
+  "noAnomalies": "No deviations match this sensitivity.",
+  "anomalyNotice": "Adapter traffic is above its usual level.",
+  "sensitivity": {
+    "low": "Low sensitivity",
+    "normal": "Normal sensitivity",
+    "high": "High sensitivity"
+  },
   "diagnostics": "Diagnostics",
   "reports": "Reports",
   "notifications": "Notifications",

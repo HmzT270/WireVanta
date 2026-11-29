@@ -13,7 +13,8 @@
 | 08 | DELIVERED | Salt okunur gerçek firewall ve kimlik kontrolleri geçti. UAC/firewall sistem kabulü DEFERRED → Phase 13. [Phase 08 raporu](reports/phase-08-report.md) |
 | 09 | COMPLETED | Geçmiş, SQLite rollup, bağdaştırıcı kotası ve takvim doğrulandı. [Phase 09 raporu](reports/phase-09-report.md) |
 | 10 | DELIVERED | Yerel tanılama, maskeli rapor akışı, dosya yazımı ve bildirim geçmişi. [Phase 10 raporu](reports/phase-10-report.md) |
-| 11–14 | PLANNED | Fazlar rapor, ayrıntılı commit ve push sonrasında sırayla ilerler |
+| 11 | COMPLETED | Yerel sapma hesapları, açıklama ve kullanıcı geri bildirimi. [Phase 11 raporu](reports/phase-11-report.md) |
+| 12–14 | PLANNED | Fazlar rapor, ayrıntılı commit ve push sonrasında sırayla ilerler |
 
 ## Yetki ve kabul kaydı
 

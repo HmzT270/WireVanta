@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatBytes } from '../traffic/telemetry';
+import { AnomalyPanel } from '../analytics/AnomalyPanel';
 import {
   usageChart,
   useUsageSeries,
@@ -208,6 +209,7 @@ export function HistoryPage({ analytics = false }: { analytics?: boolean }) {
           </>
         ) : null}
       </section>
+      {analytics && <AnomalyPanel />}
     </>
   );
 }

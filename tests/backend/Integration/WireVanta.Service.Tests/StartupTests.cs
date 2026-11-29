@@ -97,7 +97,7 @@ public sealed class StartupTests : IDisposable
                 store.TryUpdateAsync(initial with { RetentionDays = int.MaxValue }, TestContextToken));
             Assert.Equal("wal", await ScalarAsync(store.DatabasePath, "PRAGMA journal_mode"));
             Assert.Equal("3.53.3", await ScalarAsync(store.DatabasePath, "SELECT sqlite_version()"));
-            Assert.Equal(6L, await ScalarAsync(store.DatabasePath, "SELECT count(*) FROM __EFMigrationsHistory"));
+            Assert.Equal(7L, await ScalarAsync(store.DatabasePath, "SELECT count(*) FROM __EFMigrationsHistory"));
         }
 
         using var reopened = new SqliteStore(root);
@@ -257,6 +257,28 @@ public sealed class StartupTests : IDisposable
         Assert.Equal("adapter", result.RootElement.GetProperty("source").GetString());
         Assert.Equal("3", result.RootElement.GetProperty("points")[0].GetProperty("downloadBytes").GetString());
         Assert.DoesNotContain("Private label", result.RootElement.GetRawText());
+        await host.StopAsync(TestContextToken);
+    }
+
+    [Fact]
+    public async Task ReportsAnomalyExplanationsAndAppliesFeedbackOverTheNamedPipe()
+    {
+        using var host = ServiceHost.Build(["--data-dir", root]);
+        await host.StartAsync(TestContextToken);
+        using var client = new LocalHealthClient(PipeAddress.ForDevelopment(root));
+        var now = DateTimeOffset.UtcNow.AddMinutes(-2).ToUnixTimeMilliseconds();
+        var anomaly = new UsageAnomaly(new string('B', 64), "nic", "Ethernet", now, 512_000, 56_000, 2000, 50, 5);
+        await host.Services.GetRequiredService<IAnomalyStore>().RecordAnomalyAsync(anomaly, TestContextToken);
+        var request = new WireVanta.Contracts.V1.AnomalyRequest { Sensitivity = "normal" };
+        var list = await client.AnalyticsQueries.AnomaliesAsync(request, cancellationToken: TestContextToken);
+        var item = Assert.Single(list.Events);
+        Assert.Equal(50, item.BaselineMinutes);
+        Assert.Equal(56_000, item.AverageBytes);
+        Assert.Equal("dismissed", (await client.AnalyticsQueries.FeedbackAsync(
+            new WireVanta.Contracts.V1.AnomalyFeedback { Id = item.Id, Dismissed = true },
+            cancellationToken: TestContextToken)).Outcome);
+        var updated = await client.AnalyticsQueries.AnomaliesAsync(request, cancellationToken: TestContextToken);
+        Assert.True(Assert.Single(updated.Events).Dismissed);
         await host.StopAsync(TestContextToken);
     }
 

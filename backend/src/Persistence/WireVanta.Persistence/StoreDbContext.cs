@@ -17,6 +17,8 @@ public sealed class StoreDbContext(DbContextOptions<StoreDbContext> options) : D
     internal DbSet<DiagnosticRunRow> DiagnosticRuns => Set<DiagnosticRunRow>();
     internal DbSet<NotificationReadRow> NotificationReads => Set<NotificationReadRow>();
     internal DbSet<OutageRow> Outages => Set<OutageRow>();
+    internal DbSet<AnomalyRow> Anomalies => Set<AnomalyRow>();
+    internal DbSet<AnomalyFeedbackRow> AnomalyFeedback => Set<AnomalyFeedbackRow>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -59,6 +61,11 @@ public sealed class StoreDbContext(DbContextOptions<StoreDbContext> options) : D
         builder.Entity<DiagnosticRunRow>().ToTable("DiagnosticRuns").HasKey(row => row.Id);
         builder.Entity<DiagnosticRunRow>().HasIndex(row => new { row.RequesterSid, row.ObservedUtcMs });
         builder.Entity<NotificationReadRow>().ToTable("NotificationReads").HasKey(row => new { row.RequesterSid, row.Id });
+
+        builder.Entity<AnomalyRow>().ToTable("UsageAnomalies").HasKey(row => row.Id);
+        builder.Entity<AnomalyRow>().HasIndex(row => row.StartUtcMs);
+        builder.Entity<AnomalyFeedbackRow>().ToTable("AnomalyFeedback").HasKey(row => new { row.RequesterSid, row.Id });
+        builder.Entity<AnomalyFeedbackRow>().HasOne<AnomalyRow>().WithMany().HasForeignKey(row => row.Id).OnDelete(DeleteBehavior.Cascade);
     }
 }
 

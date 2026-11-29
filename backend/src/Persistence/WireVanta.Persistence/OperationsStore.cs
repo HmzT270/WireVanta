@@ -46,11 +46,15 @@ public sealed partial class SqliteStore
             .OrderByDescending(row => row.OpenedUtcMs).Take(50).ToArrayAsync(cancellationToken);
         var audit = await db.FirewallAudits.Where(row => row.RequesterSid == sid && row.CreatedUtcMs >= cutoff)
             .OrderByDescending(row => row.CreatedUtcMs).Take(50).ToArrayAsync(cancellationToken);
+        var anomalies = await db.Anomalies.Where(row => row.StartUtcMs >= cutoff && row.Score >= 4 &&
+                !db.AnomalyFeedback.Any(feedback => feedback.RequesterSid == sid && feedback.Id == row.Id))
+            .OrderByDescending(row => row.StartUtcMs).Take(50).ToArrayAsync(cancellationToken);
         var latest = thresholds.Select(row => new NotificationRecord(Id($"quota:{row.Revision}:{row.PeriodStartUtcMs}:{row.Percent}"),
                 "quota", row.Percent.ToString(System.Globalization.CultureInfo.InvariantCulture), row.ObservedUtcMs))
             .Concat(outages.Select(row => new NotificationRecord(Id($"outage:{row.AdapterId}:{row.OpenedUtcMs}"),
                 "outage", "", row.OpenedUtcMs)))
             .Concat(audit.Select(row => new NotificationRecord(Id($"firewall:{row.OperationId}"), "firewall", row.Outcome, row.CreatedUtcMs)))
+            .Concat(anomalies.Select(row => new NotificationRecord(Id($"anomaly:{row.Id}"), "anomaly", "", row.StartUtcMs + 60_000)))
             .OrderByDescending(row => row.ObservedUtcMs).ThenBy(row => row.Id, StringComparer.Ordinal).Take(50).ToArray();
         var ids = latest.Select(row => row.Id).ToArray();
         var read = (await db.NotificationReads.Where(row => row.RequesterSid == sid && ids.Contains(row.Id))

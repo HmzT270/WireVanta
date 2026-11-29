@@ -200,6 +200,10 @@ internal sealed class DesktopWindow : Window
                 "notifications.read" => await client.OperationCommands.MarkReadAsync(JsonParser.Default.Parse<NoticeRequest>(requestPayload),
                     deadline: deadline, cancellationToken: cancellation.Token),
                 "notifications.popup" => await notifications.ShowAsync(client, JsonParser.Default.Parse<NoticeRequest>(requestPayload), cancellation.Token),
+                "analytics.anomalies" => await client.AnalyticsQueries.AnomaliesAsync(JsonParser.Default.Parse<AnomalyRequest>(requestPayload),
+                    deadline: deadline, cancellationToken: cancellation.Token),
+                "analytics.feedback" => await client.AnalyticsQueries.FeedbackAsync(JsonParser.Default.Parse<AnomalyFeedback>(requestPayload),
+                    deadline: deadline, cancellationToken: cancellation.Token),
                 _ => null
             };
             if (result is not null)

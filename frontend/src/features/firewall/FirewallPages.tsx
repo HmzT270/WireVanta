@@ -42,7 +42,7 @@ const securityView = z.object({
   events: z
     .array(
       z.object({
-        kind: z.enum(['application', 'device', 'firewall']),
+        kind: z.enum(['application', 'device', 'firewall', 'anomaly']),
         label: z.string(),
         observedUtcMs: z.string().regex(/^\d{1,14}$/),
       }),
@@ -271,7 +271,9 @@ export function SecurityPage() {
                       ? 'firstApplication'
                       : row.original.kind === 'device'
                         ? 'firstDevice'
-                        : 'firewall',
+                        : row.original.kind === 'anomaly'
+                          ? 'usageAnomalies'
+                          : 'firewall',
                   ),
               },
               {

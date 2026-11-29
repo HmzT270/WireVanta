@@ -238,6 +238,27 @@ message ReportInput {
   bool include_label = 3;
 }
 message ReportChunk { bytes content = 1; }
+service Analytics {
+  rpc Anomalies (AnomalyRequest) returns (AnomalyList);
+  rpc Feedback (AnomalyFeedback) returns (OperationsResult);
+}
+message AnomalyRequest { string sensitivity = 1; }
+message AnomalyList { repeated AnomalyEvent events = 1; }
+message AnomalyEvent {
+  string id = 1;
+  string adapter_name = 2;
+  int64 start_utc_ms = 3;
+  int64 measured_bytes = 4;
+  double average_bytes = 5;
+  double deviation_bytes = 6;
+  int32 baseline_minutes = 7;
+  double score = 8;
+  bool dismissed = 9;
+}
+message AnomalyFeedback {
+  string id = 1;
+  bool dismissed = 2;
+}
 message HealthSnapshot {
   string state = 1;
   uint32 protocol_major = 2;

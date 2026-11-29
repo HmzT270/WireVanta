@@ -400,6 +400,9 @@ p {
 .quota-card {
   margin: 12px 0;
 }
+.anomaly-panel {
+  margin-block: 16px;
+}
 .checkbox-row {
   display: flex;
   align-items: center;

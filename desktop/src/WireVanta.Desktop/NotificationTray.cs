@@ -14,7 +14,7 @@ internal sealed class NotificationTray : IDisposable
     public async Task<OperationsResult> ShowAsync(LocalHealthClient client, NoticeRequest request, CancellationToken cancellationToken)
     {
         if (shown.Contains(request.Id)) return Result("ignored");
-        var cutoff = DateTimeOffset.UtcNow.AddMinutes(-1).ToUnixTimeMilliseconds();
+        var cutoff = DateTimeOffset.UtcNow.AddMinutes(-2).ToUnixTimeMilliseconds();
         var inbox = await client.OperationCommands.NotificationsAsync(new OperationsRequest(), deadline: DateTime.UtcNow.AddSeconds(5),
             cancellationToken: cancellationToken);
         var message = inbox.Events.FirstOrDefault(row => row.Id == request.Id && !row.Read && row.ObservedUtcMs >= cutoff);
@@ -26,12 +26,15 @@ internal sealed class NotificationTray : IDisposable
         {
             ("de", "quota") => "Ein Kontingentschwellenwert wurde erreicht.",
             ("de", "outage") => "Das lokale Gateway antwortet nicht.",
+            ("de", "anomaly") => "Der Adapterverbrauch ist über dem üblichen Wert.",
             ("de", _) => "Ein Firewall-Ereignis wurde erfasst.",
             ("tr", "quota") => "Bir kota eşiğine ulaşıldı.",
             ("tr", "outage") => "Yerel ağ geçidi yanıt vermiyor.",
+            ("tr", "anomaly") => "Bağdaştırıcı kullanımı olağan düzeyin üzerinde.",
             ("tr", _) => "Bir güvenlik duvarı olayı kaydedildi.",
             (_, "quota") => "An adapter quota threshold was reached.",
             (_, "outage") => "The local gateway stopped responding.",
+            (_, "anomaly") => "Adapter traffic is above its usual level.",
             _ => "A firewall event was recorded."
         };
         icon.ShowBalloonTip(3000, "WireVanta", text, ToolTipIcon.Info);

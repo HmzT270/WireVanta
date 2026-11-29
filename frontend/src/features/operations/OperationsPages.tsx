@@ -34,7 +34,7 @@ const notice = z.object({
   id: z.string().regex(/^[0-9A-F]{64}$/),
   observedUtcMs: z.string(),
   code: z.string(),
-  kind: z.enum(['quota', 'outage', 'firewall']),
+  kind: z.enum(['quota', 'outage', 'firewall', 'anomaly']),
   read: z.boolean(),
 });
 const inbox = z.object({ events: z.array(notice).max(50) });
@@ -312,7 +312,7 @@ export function NotificationPump() {
       !enabled ||
       !latest ||
       handled.current === latest.id ||
-      Date.now() - Number(latest.observedUtcMs) > 60000
+      Date.now() - Number(latest.observedUtcMs) > 120000
     )
       return;
     handled.current = latest.id;
@@ -370,7 +370,11 @@ export function NotificationsPage() {
                   ? t('quotaThreshold', { percent: row.original.code })
                   : row.original.kind === 'outage'
                     ? t('gatewayNotice')
-                    : t('firewallNotice'),
+                    : t(
+                        row.original.kind === 'anomaly'
+                          ? 'anomalyNotice'
+                          : 'firewallNotice',
+                      ),
             },
             {
               id: 'read',

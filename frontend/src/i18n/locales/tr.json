@@ -1,4 +1,20 @@
 {
+  "usageAnomalies": "Olağan dışı kullanım",
+  "alertSensitivity": "Görünüm hassasiyeti",
+  "anomalyScope": "Ölçülen her dakikayı önceki en fazla 60 dakikayla karşılaştırır. En az 30 ölçümlü dakika gerekir.",
+  "observedUsage": "Ölçülen kullanım",
+  "baselineAverage": "Referans ortalaması",
+  "baselineSamples": "{{count}} ölçümlü dakika",
+  "deviationScore": "Sapma puanı",
+  "dismissAnomaly": "Yanlış alarm olarak işaretle",
+  "restoreAnomaly": "Olayı geri yükle",
+  "noAnomalies": "Bu hassasiyetle eşleşen sapma yok.",
+  "anomalyNotice": "Bağdaştırıcı trafiği olağan düzeyin üzerinde.",
+  "sensitivity": {
+    "low": "Düşük hassasiyet",
+    "normal": "Normal hassasiyet",
+    "high": "Yüksek hassasiyet"
+  },
   "diagnostics": "Tanılama",
   "reports": "Raporlar",
   "notifications": "Bildirimler",

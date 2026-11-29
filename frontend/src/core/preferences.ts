@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 export const themes = ['dark', 'light', 'system'] as const;
 export const languages = ['en', 'de', 'tr'] as const;
+export const sensitivities = ['low', 'normal', 'high'] as const;
 type Theme = (typeof themes)[number];
 type Language = (typeof languages)[number];
 
@@ -11,11 +12,13 @@ const schema = z.object({
   theme: z.enum(themes),
   language: z.enum(languages),
   nativeAlerts: z.boolean().default(false),
+  anomalySensitivity: z.enum(sensitivities).default('normal'),
 });
 const defaults: z.infer<typeof schema> = {
   theme: 'dark',
   language: 'en',
   nativeAlerts: false,
+  anomalySensitivity: 'normal',
 };
 
 function readPreferences() {
@@ -39,6 +42,8 @@ export const usePreferences = create<Preferences>((set) => ({
         theme: changes.theme ?? state.theme,
         language: changes.language ?? state.language,
         nativeAlerts: changes.nativeAlerts ?? state.nativeAlerts,
+        anomalySensitivity:
+          changes.anomalySensitivity ?? state.anomalySensitivity,
       };
       try {
         localStorage.setItem(storageKey, JSON.stringify(preferences));

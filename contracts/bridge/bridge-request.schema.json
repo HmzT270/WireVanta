@@ -27,7 +27,8 @@
         "firewall.get", "firewall.request", "security.get",
         "history.series", "history.query", "quota.get", "quota.save",
         "diagnostics.get", "diagnostics.run", "report.export",
-        "notifications.get", "notifications.read", "notifications.popup"
+        "notifications.get", "notifications.read", "notifications.popup",
+        "analytics.anomalies", "analytics.feedback"
       ]
     },
     "timestampUtcMs": { "type": "integer", "minimum": 0 },
@@ -122,6 +123,25 @@
       "then": { "properties": { "payload": {
         "properties": { "id": { "type": "string", "pattern": "^[0-9A-F]{64}$" } },
         "required": ["id"],
+        "additionalProperties": false
+      } } }
+    },
+    {
+      "if": { "properties": { "operation": { "const": "analytics.anomalies" } } },
+      "then": { "properties": { "payload": {
+        "properties": { "sensitivity": { "enum": ["low", "normal", "high"] } },
+        "required": ["sensitivity"],
+        "additionalProperties": false
+      } } }
+    },
+    {
+      "if": { "properties": { "operation": { "const": "analytics.feedback" } } },
+      "then": { "properties": { "payload": {
+        "properties": {
+          "id": { "type": "string", "pattern": "^[0-9A-F]{64}$" },
+          "dismissed": { "type": "boolean" }
+        },
+        "required": ["id", "dismissed"],
         "additionalProperties": false
       } } }
     },

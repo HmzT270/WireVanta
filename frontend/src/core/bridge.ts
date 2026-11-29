@@ -29,6 +29,8 @@ const reply = z.object({
     'notifications.get',
     'notifications.read',
     'notifications.popup',
+    'analytics.anomalies',
+    'analytics.feedback',
   ]),
   status: z.enum(['ok', 'error']),
   payload: z.unknown(),

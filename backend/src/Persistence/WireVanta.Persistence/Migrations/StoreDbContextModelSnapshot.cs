@@ -17,6 +17,62 @@ namespace WireVanta.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.15");
 
+            modelBuilder.Entity("WireVanta.Persistence.AnomalyFeedbackRow", b =>
+                {
+                    b.Property<string>("RequesterSid")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("RecordedUtcMs")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("RequesterSid", "Id");
+
+                    b.HasIndex("Id");
+
+                    b.ToTable("AnomalyFeedback", (string)null);
+                });
+
+            modelBuilder.Entity("WireVanta.Persistence.AnomalyRow", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("AdapterId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("AdapterName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<double>("AverageBytes")
+                        .HasColumnType("REAL");
+
+                    b.Property<int>("BaselineMinutes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("MeasuredBytes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<double>("Score")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("StandardDeviationBytes")
+                        .HasColumnType("REAL");
+
+                    b.Property<long>("StartUtcMs")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StartUtcMs");
+
+                    b.ToTable("UsageAnomalies", (string)null);
+                });
+
             modelBuilder.Entity("WireVanta.Persistence.DeviceSightingRow", b =>
                 {
                     b.Property<string>("Id")
@@ -382,6 +438,15 @@ namespace WireVanta.Persistence.Migrations
                     b.HasKey("Sid");
 
                     b.ToTable("UserSettings", (string)null);
+                });
+
+            modelBuilder.Entity("WireVanta.Persistence.AnomalyFeedbackRow", b =>
+                {
+                    b.HasOne("WireVanta.Persistence.AnomalyRow", null)
+                        .WithMany()
+                        .HasForeignKey("Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }
