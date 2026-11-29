@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="Google.Protobuf" />
+        <PackageReference Include="Grpc.Core.Api" />
+        <PackageReference Include="Grpc.Tools" PrivateAssets="all" />
+        <Protobuf Include="../proto/wirevanta.proto" GrpcServices="Both" />
+    </ItemGroup>
+</Project>

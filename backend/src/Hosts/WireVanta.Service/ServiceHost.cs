@@ -1,6 +1,8 @@
 using Microsoft.Extensions.Hosting.WindowsServices;
 using Serilog;
 using WireVanta.Abstractions;
+using WireVanta.Contracts;
+using WireVanta.IPC.Server;
 using WireVanta.Persistence;
 
 namespace WireVanta.Service;
@@ -13,11 +15,12 @@ public static class ServiceHost
     {
         var serviceMode = WindowsServiceHelpers.IsWindowsService();
         var settings = ServiceArguments.Parse(args, serviceMode, Environment.GetEnvironmentVariables());
-        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
+        var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions
         {
-            DisableDefaults = true,
+            Args = [],
             ContentRootPath = AppContext.BaseDirectory
         });
+        PipeTransport.Configure(builder, serviceMode ? PipeAddress.Production : PipeAddress.ForDevelopment(settings.DataRoot), serviceMode);
 
         builder.Services.AddWindowsService(options => options.ServiceName = ServiceName);
         builder.Logging.ClearProviders();
@@ -36,12 +39,15 @@ public static class ServiceHost
         builder.Services.AddSingleton(_ => new SqliteStore(settings.DataRoot));
         builder.Services.AddSingleton<IMachineSettingsStore>(services => services.GetRequiredService<SqliteStore>());
         builder.Services.AddSingleton<ServiceReadiness>();
+        builder.Services.AddSingleton<IServiceReadiness>(services => services.GetRequiredService<ServiceReadiness>());
         builder.Services.AddHostedService<StartupWorker>();
-        return builder.Build();
+        var app = builder.Build();
+        PipeTransport.Map(app);
+        return app;
     }
 }
 
-public sealed class ServiceReadiness
+public sealed class ServiceReadiness : IServiceReadiness
 {
     private volatile string state = "starting";
 

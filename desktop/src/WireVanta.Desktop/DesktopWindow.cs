@@ -1,0 +1,201 @@
+using System.IO;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using Grpc.Core;
+using Json.Schema;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.Wpf;
+using WireVanta.IPC.Client;
+
+namespace WireVanta.Desktop;
+
+internal sealed class DesktopWindow : Window
+{
+    internal const string LocalHost = "app.wirevanta.local";
+    private readonly LocalHealthClient client;
+    private readonly string? smokeReport;
+    private readonly WebView2 browser = new();
+    private readonly Dictionary<Guid, CancellationTokenSource> pending = [];
+    private readonly JsonSchema schema;
+    private bool closed;
+
+    public DesktopWindow(LocalHealthClient client, string? dataRoot, string? smokeReport)
+    {
+        this.client = client;
+        this.smokeReport = smokeReport;
+        using var resource = typeof(DesktopWindow).Assembly.GetManifestResourceStream("WireVanta.BridgeRequest")
+            ?? throw new InvalidOperationException("Bridge schema resource is missing.");
+        using var reader = new StreamReader(resource);
+        schema = JsonSchema.FromText(reader.ReadToEnd());
+        Title = "WireVanta";
+        Width = 1120;
+        Height = 720;
+        MinWidth = 640;
+        MinHeight = 420;
+        browser.CreationProperties = new CoreWebView2CreationProperties
+        {
+            UserDataFolder = dataRoot is null
+                ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WireVanta", "WebView2")
+                : Path.Combine(dataRoot, "WebView2")
+        };
+        Content = browser;
+        Loaded += InitializeAsync;
+        Closed += (_, _) =>
+        {
+            closed = true;
+            foreach (var cancellation in pending.Values)
+            {
+                cancellation.Cancel();
+            }
+            browser.Dispose();
+        };
+    }
+
+    private async void InitializeAsync(object sender, RoutedEventArgs args)
+    {
+        Loaded -= InitializeAsync;
+        try
+        {
+            await browser.EnsureCoreWebView2Async();
+            if (closed)
+            {
+                return;
+            }
+
+            var core = browser.CoreWebView2;
+            core.Settings.AreDevToolsEnabled = false;
+            core.Settings.AreHostObjectsAllowed = false;
+            core.Settings.AreDefaultContextMenusEnabled = false;
+            core.Settings.AreDefaultScriptDialogsEnabled = false;
+            core.Settings.IsWebMessageEnabled = true;
+            core.NewWindowRequested += (_, eventArgs) => eventArgs.Handled = true;
+            core.NavigationStarting += (_, eventArgs) => eventArgs.Cancel = !IsTrusted(eventArgs.Uri);
+            core.FrameNavigationStarting += (_, eventArgs) => eventArgs.Cancel = true;
+            core.PermissionRequested += (_, eventArgs) => eventArgs.State = CoreWebView2PermissionState.Deny;
+            core.DownloadStarting += (_, eventArgs) => { eventArgs.Cancel = true; eventArgs.Handled = true; };
+            core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All);
+            core.WebResourceRequested += (_, eventArgs) =>
+            {
+                if (!IsTrusted(eventArgs.Request.Uri))
+                {
+                    eventArgs.Response = core.Environment.CreateWebResourceResponse(null, 403, "Forbidden", "");
+                }
+            };
+            core.SetVirtualHostNameToFolderMapping(LocalHost, Path.Combine(AppContext.BaseDirectory, "Assets"),
+                CoreWebView2HostResourceAccessKind.Deny);
+            core.WebMessageReceived += HandleMessageAsync;
+            core.Navigate($"https://{LocalHost}/index.html");
+        }
+        catch (Exception ex)
+        {
+            if (!closed)
+            {
+                Content = new TextBlock { Text = "WireVanta requires the Microsoft Edge WebView2 Runtime.", Margin = new Thickness(24) };
+            }
+            if (smokeReport is not null)
+            {
+                File.WriteAllText(smokeReport, $"FAIL {ex.GetType().Name}");
+                Application.Current.Shutdown(1);
+            }
+        }
+    }
+
+    private async void HandleMessageAsync(object? sender, CoreWebView2WebMessageReceivedEventArgs args)
+    {
+        if (!IsTrusted(args.Source) || !IsTrusted(browser.CoreWebView2.Source) ||
+            System.Text.Encoding.UTF8.GetByteCount(args.WebMessageAsJson) > 256 * 1024)
+        {
+            return;
+        }
+
+        Guid requestId;
+        string? type;
+        try
+        {
+            using var message = JsonDocument.Parse(args.WebMessageAsJson);
+            var value = message.RootElement;
+            if (!schema.Evaluate(value).IsValid)
+            {
+                return;
+            }
+            requestId = value.GetProperty("requestId").GetGuid();
+            type = value.GetProperty("type").GetString();
+        }
+        catch (JsonException)
+        {
+            return;
+        }
+
+        if (type == "cancel")
+        {
+            if (pending.TryGetValue(requestId, out var existing))
+            {
+                existing.Cancel();
+            }
+            return;
+        }
+
+        if (pending.Count >= 32 || pending.ContainsKey(requestId))
+        {
+            return;
+        }
+
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        pending.Add(requestId, cancellation);
+        try
+        {
+            var health = await client.GetAsync(cancellation.Token);
+            Post(requestId, "ok", new
+            {
+                state = health.State,
+                protocolMajor = health.ProtocolMajor,
+                protocolMinor = health.ProtocolMinor,
+                capabilities = health.Capabilities.ToArray()
+            });
+            if (smokeReport is not null && health.State == "ready")
+            {
+                File.WriteAllText(smokeReport, "PASS WebView2 JSON bridge received ready over gRPC Named Pipes.");
+                Application.Current.Shutdown();
+            }
+        }
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.PermissionDenied)
+        {
+            Post(requestId, "error", null, new { code = "PERMISSION_REQUIRED", messageKey = "service.permissionRequired" });
+        }
+        catch (InvalidDataException)
+        {
+            Post(requestId, "error", null, new { code = "VERSION_MISMATCH", messageKey = "service.versionMismatch" });
+        }
+        catch (Exception ex) when (ex is RpcException or IOException or OperationCanceledException)
+        {
+            Post(requestId, "error", null, new { code = "UNAVAILABLE", messageKey = "service.unavailable" });
+        }
+        finally
+        {
+            pending.Remove(requestId);
+        }
+    }
+
+    private void Post(Guid requestId, string status, object? payload, object? error = null)
+    {
+        if (!closed && IsTrusted(browser.CoreWebView2.Source))
+        {
+            browser.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(new
+            {
+                version = 1,
+                type = "response",
+                requestId,
+                operation = "health.get",
+                timestampUtcMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+                status,
+                payload,
+                error
+            }));
+        }
+    }
+
+    private static bool IsTrusted(string? text) =>
+        Uri.TryCreate(text, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps &&
+        uri.Host == LocalHost && uri.IsDefaultPort && uri.UserInfo.Length == 0;
+}

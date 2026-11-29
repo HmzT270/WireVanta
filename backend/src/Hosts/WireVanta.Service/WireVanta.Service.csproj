@@ -4,6 +4,7 @@
     </PropertyGroup>
     <ItemGroup>
         <ProjectReference Include="../../BuildingBlocks/WireVanta.Abstractions/WireVanta.Abstractions.csproj" />
+        <ProjectReference Include="../../Communication/WireVanta.IPC.Server/WireVanta.IPC.Server.csproj" />
         <ProjectReference Include="../../Persistence/WireVanta.Persistence/WireVanta.Persistence.csproj" />
         <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" />
         <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />

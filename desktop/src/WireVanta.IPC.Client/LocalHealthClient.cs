@@ -1,0 +1,64 @@
+using System.IO.Pipes;
+using System.Security.Principal;
+using Grpc.Net.Client;
+using WireVanta.Contracts;
+using WireVanta.Contracts.V1;
+
+namespace WireVanta.IPC.Client;
+
+public sealed class LocalHealthClient : IDisposable
+{
+    private readonly GrpcChannel channel;
+    private readonly Health.HealthClient health;
+
+    public LocalHealthClient(string pipeName)
+    {
+        var production = string.Equals(pipeName, PipeAddress.Production, StringComparison.Ordinal);
+        channel = GrpcChannel.ForAddress("http://localhost", new GrpcChannelOptions
+        {
+            MaxReceiveMessageSize = 1024 * 1024,
+            MaxSendMessageSize = 1024 * 1024,
+            HttpHandler = new SocketsHttpHandler
+            {
+                ConnectCallback = async (_, token) =>
+                {
+                    var pipe = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut,
+                        PipeOptions.Asynchronous, TokenImpersonationLevel.Identification);
+                    try
+                    {
+                        await pipe.ConnectAsync(token);
+                        if (production)
+                        {
+                            ServiceProcessIdentity.Verify(pipe.SafePipeHandle);
+                        }
+                        return pipe;
+                    }
+                    catch
+                    {
+                        await pipe.DisposeAsync();
+                        throw;
+                    }
+                }
+            }
+        });
+        health = new Health.HealthClient(channel);
+    }
+
+    public async Task<HealthSnapshot> GetAsync(CancellationToken cancellationToken) =>
+        Verify(await health.GetAsync(new HealthRequest(), deadline: DateTime.UtcNow.AddSeconds(5), cancellationToken: cancellationToken));
+
+    public async IAsyncEnumerable<HealthSnapshot> WatchAsync(
+        [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        using var stream = health.Watch(new HealthRequest(), cancellationToken: cancellationToken);
+        while (await stream.ResponseStream.MoveNext(cancellationToken))
+        {
+            yield return Verify(stream.ResponseStream.Current);
+        }
+    }
+
+    private static HealthSnapshot Verify(HealthSnapshot result) =>
+        result.ProtocolMajor == 1 ? result : throw new InvalidDataException("VERSION_MISMATCH");
+
+    public void Dispose() => channel.Dispose();
+}

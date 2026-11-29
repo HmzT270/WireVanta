@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package wirevanta.health.v1;
+option csharp_namespace = "WireVanta.Contracts.V1";
+
+service Health {
+  rpc Get (HealthRequest) returns (HealthSnapshot);
+  rpc Watch (HealthRequest) returns (stream HealthSnapshot);
+}
+
+message HealthRequest {}
+message HealthSnapshot {
+  string state = 1;
+  uint32 protocol_major = 2;
+  uint32 protocol_minor = 3;
+  repeated string capabilities = 4;
+}

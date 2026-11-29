@@ -5,7 +5,8 @@
 | 00 | ACCEPTED | Revize master plan kullanıcı tarafından açıkça onaylandı. [Phase 00 raporu](reports/phase-00-report.md) |
 | 01 | ACCEPTED | T01, T02, T03 ve T05 tamamlandı. T04 gerçek VM ölçümü kullanıcı kararıyla SKIPPED. [Phase 01 raporu](reports/phase-01-report.md) |
 | 02 | COMPLETED | Generic Host, SQLite WAL, ilk migration ve 12 yerel test. [Phase 02 raporu](reports/phase-02-report.md) |
-| 03–14 | PLANNED | Her faz rapor, ayrıntılı commit ve push sonrası otomatik ilerler |
+| 03 | DELIVERED | WPF WebView2 ve Named Pipe zinciri yerelde geçti. Ayrıcalıklı VM doğrulaması açık. [Phase 03 raporu](reports/phase-03-report.md) |
+| 04–14 | PLANNED | Her faz rapor, ayrıntılı commit ve push sonrası otomatik ilerler |
 
 ## Phase 01 yetki kaydı
 

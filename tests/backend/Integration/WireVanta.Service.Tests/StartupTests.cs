@@ -1,7 +1,8 @@
-using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using WireVanta.Abstractions;
+using WireVanta.Contracts;
+using WireVanta.IPC.Client;
 using WireVanta.Persistence;
 using WireVanta.Service;
 using Xunit;
@@ -13,15 +14,21 @@ public sealed class StartupTests : IDisposable
     private readonly string root = Path.Combine(Path.GetTempPath(), "WireVanta test " + Guid.NewGuid().ToString("N"));
 
     [Fact]
-    public async Task GenericHostStartsWithoutHttpAndReleasesTheDatabaseOnShutdown()
+    public async Task HealthWorksOverTheNamedPipeAndTheDatabaseClosesOnShutdown()
     {
         using (var host = ServiceHost.Build(["--data-dir", root]))
         {
-            Assert.Null(host.Services.GetService<IServer>());
             var readiness = host.Services.GetRequiredService<ServiceReadiness>();
             Assert.Equal("starting", readiness.State);
             await host.StartAsync(TestContextToken);
             Assert.Equal("ready", readiness.State);
+            using var client = new LocalHealthClient(PipeAddress.ForDevelopment(root));
+            Assert.Equal("ready", (await client.GetAsync(TestContextToken)).State);
+            await using (var stream = client.WatchAsync(TestContextToken).GetAsyncEnumerator())
+            {
+                Assert.True(await stream.MoveNextAsync());
+                Assert.Equal(1u, stream.Current.ProtocolMajor);
+            }
             Assert.Equal(30, (await host.Services.GetRequiredService<IMachineSettingsStore>().ReadAsync(TestContextToken)).RetentionDays);
             await host.StopAsync(TestContextToken);
             Assert.Equal("stopped", readiness.State);

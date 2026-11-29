@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFramework>net10.0-windows</TargetFramework>
+    </PropertyGroup>
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+        <ProjectReference Include="../../../../contracts/WireVanta.Contracts/WireVanta.Contracts.csproj" />
+        <ProjectReference Include="../../BuildingBlocks/WireVanta.Abstractions/WireVanta.Abstractions.csproj" />
+        <PackageReference Include="Grpc.AspNetCore" />
+    </ItemGroup>
+</Project>
