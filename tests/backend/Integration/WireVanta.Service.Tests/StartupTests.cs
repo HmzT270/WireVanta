@@ -1,0 +1,158 @@
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.DependencyInjection;
+using WireVanta.Abstractions;
+using WireVanta.Persistence;
+using WireVanta.Service;
+using Xunit;
+
+namespace WireVanta.Service.Tests;
+
+public sealed class StartupTests : IDisposable
+{
+    private readonly string root = Path.Combine(Path.GetTempPath(), "WireVanta test " + Guid.NewGuid().ToString("N"));
+
+    [Fact]
+    public async Task GenericHostStartsWithoutHttpAndReleasesTheDatabaseOnShutdown()
+    {
+        using (var host = ServiceHost.Build(["--data-dir", root]))
+        {
+            Assert.Null(host.Services.GetService<IServer>());
+            var readiness = host.Services.GetRequiredService<ServiceReadiness>();
+            Assert.Equal("starting", readiness.State);
+            await host.StartAsync(TestContextToken);
+            Assert.Equal("ready", readiness.State);
+            Assert.Equal(30, (await host.Services.GetRequiredService<IMachineSettingsStore>().ReadAsync(TestContextToken)).RetentionDays);
+            await host.StopAsync(TestContextToken);
+            Assert.Equal("stopped", readiness.State);
+        }
+
+        using var reopened = new SqliteStore(root);
+        await reopened.InitializeAsync(TestContextToken);
+        Assert.True(File.Exists(reopened.DatabasePath));
+    }
+
+    [Theory]
+    [InlineData("--urls")]
+    [InlineData("--http-port")]
+    public void UnsupportedArgumentsAreRejectedBeforeWriting(string flag)
+    {
+        Assert.Throws<ArgumentException>(() => ServiceHost.Build(["--data-dir", root, flag, "http://localhost:5000"]));
+        Assert.False(Directory.Exists(root));
+    }
+
+    [Fact]
+    public async Task StartsWithWalAndPersistsOnlyTheWinningRevision()
+    {
+        using (var store = new SqliteStore(root))
+        {
+            await store.InitializeAsync(TestContextToken);
+            var initial = await store.ReadAsync(TestContextToken);
+            Assert.True(await store.TryUpdateAsync(initial with { RetentionDays = 14 }, TestContextToken));
+            Assert.False(await store.TryUpdateAsync(initial with { CaptureEnabled = false }, TestContextToken));
+            await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
+                store.TryUpdateAsync(initial with { RetentionDays = int.MaxValue }, TestContextToken));
+            Assert.Equal("wal", await ScalarAsync(store.DatabasePath, "PRAGMA journal_mode"));
+            Assert.Equal("3.53.3", await ScalarAsync(store.DatabasePath, "SELECT sqlite_version()"));
+            Assert.Equal(1L, await ScalarAsync(store.DatabasePath, "SELECT count(*) FROM __EFMigrationsHistory"));
+        }
+
+        using var reopened = new SqliteStore(root);
+        await reopened.InitializeAsync(TestContextToken);
+        Assert.Equal(new MachineSettings(true, 14, 1), await reopened.ReadAsync(TestContextToken));
+    }
+
+    [Fact]
+    public async Task OnlineBackupIsReadableAndRetainsOnlyThreeBackups()
+    {
+        using var store = new SqliteStore(root);
+        await store.InitializeAsync(TestContextToken);
+        var initial = await store.ReadAsync(TestContextToken);
+        Assert.True(await store.TryUpdateAsync(initial with { RetentionDays = 7 }, TestContextToken));
+
+        var first = await store.BackupAsync(TestContextToken);
+        Assert.Equal(7L, await ScalarAsync(first, "SELECT RetentionDays FROM MachineSettings"));
+        await store.BackupAsync(TestContextToken);
+        await store.BackupAsync(TestContextToken);
+        await store.BackupAsync(TestContextToken);
+        Assert.Equal(3, Directory.GetFiles(Path.GetDirectoryName(first)!, "*.sqlite").Length);
+        Assert.False(File.Exists(first));
+    }
+
+    [Fact]
+    public async Task RejectsASecondOwnerAndReleasesAFailedLease()
+    {
+        using (var store = new SqliteStore(root))
+        {
+            await store.InitializeAsync(TestContextToken);
+            using var other = new SqliteStore(root);
+            await Assert.ThrowsAsync<IOException>(() => other.InitializeAsync(TestContextToken));
+        }
+
+        using var reopened = new SqliteStore(root);
+        await reopened.InitializeAsync(TestContextToken);
+    }
+
+    [Fact]
+    public async Task MigrationBacksUpExistingDataBeforeChangingTheSchema()
+    {
+        using var store = new SqliteStore(root);
+        Directory.CreateDirectory(Path.GetDirectoryName(store.DatabasePath)!);
+        await using (var legacy = new SqliteConnection(new SqliteConnectionStringBuilder
+        {
+            DataSource = store.DatabasePath,
+            Pooling = false
+        }.ToString()))
+        {
+            await legacy.OpenAsync();
+            await using var command = legacy.CreateCommand();
+            command.CommandText = "CREATE TABLE LegacyMarker (Value INTEGER NOT NULL); INSERT INTO LegacyMarker VALUES (42);";
+            await command.ExecuteNonQueryAsync();
+        }
+
+        await store.InitializeAsync(TestContextToken);
+        var backup = Assert.Single(Directory.EnumerateFiles(Path.Combine(root, "Backups"), "*.sqlite"));
+        Assert.Equal(42L, await ScalarAsync(backup, "SELECT Value FROM LegacyMarker"));
+        Assert.Equal(0L, await ScalarAsync(backup, "SELECT count(*) FROM sqlite_schema WHERE name = 'MachineSettings'"));
+        Assert.Equal(42L, await ScalarAsync(store.DatabasePath, "SELECT Value FROM LegacyMarker"));
+    }
+
+    [Fact]
+    public async Task InvalidDatabaseDoesNotBecomeReady()
+    {
+        using var store = new SqliteStore(root);
+        Directory.CreateDirectory(Path.GetDirectoryName(store.DatabasePath)!);
+        await File.WriteAllTextAsync(store.DatabasePath, "Not a SQLite database.");
+        using (var host = ServiceHost.Build(["--data-dir", root]))
+        {
+            await Assert.ThrowsAsync<SqliteException>(() => host.StartAsync(TestContextToken));
+            Assert.Equal("degraded", host.Services.GetRequiredService<ServiceReadiness>().State);
+        }
+
+        Assert.Equal("Not a SQLite database.", await File.ReadAllTextAsync(store.DatabasePath));
+    }
+
+    private static CancellationToken TestContextToken => CancellationToken.None;
+
+    private static async Task<object?> ScalarAsync(string database, string sql)
+    {
+        await using var connection = new SqliteConnection(new SqliteConnectionStringBuilder
+        {
+            DataSource = database,
+            Mode = SqliteOpenMode.ReadOnly,
+            Pooling = false
+        }.ToString());
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        return await command.ExecuteScalarAsync();
+    }
+
+    public void Dispose()
+    {
+        if (Directory.Exists(root))
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+}

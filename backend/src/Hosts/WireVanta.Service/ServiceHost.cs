@@ -1,0 +1,83 @@
+using Microsoft.Extensions.Hosting.WindowsServices;
+using Serilog;
+using WireVanta.Abstractions;
+using WireVanta.Persistence;
+
+namespace WireVanta.Service;
+
+public static class ServiceHost
+{
+    public const string ServiceName = "WireVanta";
+
+    public static IHost Build(string[] args)
+    {
+        var serviceMode = WindowsServiceHelpers.IsWindowsService();
+        var settings = ServiceArguments.Parse(args, serviceMode, Environment.GetEnvironmentVariables());
+        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
+        {
+            DisableDefaults = true,
+            ContentRootPath = AppContext.BaseDirectory
+        });
+
+        builder.Services.AddWindowsService(options => options.ServiceName = ServiceName);
+        builder.Logging.ClearProviders();
+        Directory.CreateDirectory(Path.Combine(settings.DataRoot, "Logs"));
+        builder.Services.AddSerilog((_, logger) =>
+        {
+            logger.WriteTo.File(Path.Combine(settings.DataRoot, "Logs", "wirevanta-.log"),
+                rollingInterval: RollingInterval.Day, fileSizeLimitBytes: 10 * 1024 * 1024,
+                rollOnFileSizeLimit: true, retainedFileCountLimit: 10);
+            if (!serviceMode)
+            {
+                logger.WriteTo.Console(standardErrorFromLevel: Serilog.Events.LogEventLevel.Warning);
+            }
+        });
+        builder.Services.AddSingleton(settings);
+        builder.Services.AddSingleton(_ => new SqliteStore(settings.DataRoot));
+        builder.Services.AddSingleton<IMachineSettingsStore>(services => services.GetRequiredService<SqliteStore>());
+        builder.Services.AddSingleton<ServiceReadiness>();
+        builder.Services.AddHostedService<StartupWorker>();
+        return builder.Build();
+    }
+}
+
+public sealed class ServiceReadiness
+{
+    private volatile string state = "starting";
+
+    public string State => state;
+
+    internal void Update(string value) => state = value;
+}
+
+internal sealed class StartupWorker(
+    SqliteStore store, ServiceReadiness readiness, ServiceArguments arguments,
+    IHostApplicationLifetime lifetime, ILogger<StartupWorker> logger) : IHostedService
+{
+    public async Task StartAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await store.InitializeAsync(cancellationToken);
+            readiness.Update("ready");
+            logger.LogInformation("WIREVANTA_READY");
+            if (arguments.CheckOnly)
+            {
+                lifetime.ApplicationStarted.Register(lifetime.StopApplication);
+            }
+        }
+        catch (Exception ex)
+        {
+            readiness.Update("degraded");
+            logger.LogError("Database startup failed ({Failure}).", ex.GetType().Name);
+            throw;
+        }
+    }
+
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        readiness.Update("stopped");
+        logger.LogInformation("WIREVANTA_STOPPED");
+        return Task.CompletedTask;
+    }
+}

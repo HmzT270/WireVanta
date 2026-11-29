@@ -13,6 +13,11 @@
 **/*.db
 **/*.db-wal
 **/*.db-shm
+**/*.sqlite
+**/*.sqlite-wal
+**/*.sqlite-shm
+**/*.sqlite.pending
+**/writer.lock
 **/*.log
 **/.env
 **/.env.*

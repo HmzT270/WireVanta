@@ -1,0 +1,201 @@
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using WireVanta.Abstractions;
+
+namespace WireVanta.Persistence;
+
+public sealed class SqliteStore : IMachineSettingsStore, IDisposable
+{
+    private readonly string root;
+    private readonly string connectionString;
+    private readonly DbContextOptions<StoreDbContext> options;
+    private readonly SemaphoreSlim maintenance = new(1);
+    private FileStream? owner;
+    private bool disposed;
+
+    public SqliteStore(string root)
+    {
+        this.root = Path.GetFullPath(root);
+        DatabasePath = Path.Combine(this.root, "Data", "wirevanta.sqlite");
+        connectionString = new SqliteConnectionStringBuilder
+        {
+            DataSource = DatabasePath,
+            ForeignKeys = true,
+            DefaultTimeout = 5,
+            Pooling = false
+        }.ToString();
+        options = new DbContextOptionsBuilder<StoreDbContext>()
+            .UseSqlite(connectionString)
+            .UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking)
+            .Options;
+    }
+
+    public string DatabasePath { get; }
+
+    public async Task InitializeAsync(CancellationToken cancellationToken)
+    {
+        await maintenance.WaitAsync(cancellationToken);
+        try
+        {
+            ObjectDisposedException.ThrowIf(disposed, this);
+            if (owner is not null)
+            {
+                return;
+            }
+
+            Directory.CreateDirectory(Path.GetDirectoryName(DatabasePath)!);
+            var priorDatabase = File.Exists(DatabasePath);
+            var lease = new FileStream(Path.Combine(root, "Data", "writer.lock"),
+                FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+            try
+            {
+                await using var connection = new SqliteConnection(connectionString);
+                await connection.OpenAsync(cancellationToken);
+                if (!string.Equals(await ScalarAsync(connection, "PRAGMA journal_mode=WAL", cancellationToken) as string,
+                    "wal", StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new InvalidOperationException("SQLite WAL is unavailable.");
+                }
+
+                var staleLockTable = await ScalarAsync(connection,
+                    "SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = '__EFMigrationsLock'", cancellationToken);
+                if (staleLockTable is not null &&
+                    await ScalarAsync(connection, "SELECT 1 FROM __EFMigrationsLock LIMIT 1", cancellationToken) is not null)
+                {
+                    throw new InvalidOperationException("An incomplete database migration requires recovery.");
+                }
+
+                await VerifyAsync(connection, cancellationToken);
+                await using var db = new StoreDbContext(options);
+                if ((await db.Database.GetPendingMigrationsAsync(cancellationToken)).Any())
+                {
+                    if (priorDatabase)
+                    {
+                        await CreateBackupAsync(connection, cancellationToken);
+                    }
+                    await db.Database.MigrateAsync(cancellationToken);
+                }
+                await VerifyAsync(connection, cancellationToken);
+                owner = lease;
+            }
+            catch
+            {
+                await lease.DisposeAsync();
+                throw;
+            }
+        }
+        finally
+        {
+            maintenance.Release();
+        }
+    }
+
+    public async Task<MachineSettings> ReadAsync(CancellationToken cancellationToken)
+    {
+        EnsureOpen();
+        await using var db = new StoreDbContext(options);
+        return await db.MachineSettings.Select(row => new MachineSettings(row.CaptureEnabled, row.RetentionDays, row.Revision))
+            .SingleAsync(cancellationToken);
+    }
+
+    public async Task<bool> TryUpdateAsync(MachineSettings settings, CancellationToken cancellationToken)
+    {
+        EnsureOpen();
+        settings.EnsureValid();
+        var revision = checked(settings.Revision + 1);
+        await using var db = new StoreDbContext(options);
+        var changed = await db.MachineSettings.Where(row => row.Id == 1 && row.Revision == settings.Revision)
+            .ExecuteUpdateAsync(update => update
+                .SetProperty(row => row.CaptureEnabled, settings.CaptureEnabled)
+                .SetProperty(row => row.RetentionDays, settings.RetentionDays)
+                .SetProperty(row => row.Revision, revision), cancellationToken);
+        return changed == 1;
+    }
+
+    public async Task<string> BackupAsync(CancellationToken cancellationToken)
+    {
+        await maintenance.WaitAsync(cancellationToken);
+        try
+        {
+            EnsureOpen();
+            await using var source = new SqliteConnection(connectionString);
+            await source.OpenAsync(cancellationToken);
+            var backup = await CreateBackupAsync(source, cancellationToken);
+            var backupUtcMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            await using var db = new StoreDbContext(options);
+            await db.MaintenanceState.ExecuteUpdateAsync(update => update
+                .SetProperty(row => row.LastBackupUtcMs, backupUtcMs), cancellationToken);
+            return backup;
+        }
+        finally
+        {
+            maintenance.Release();
+        }
+    }
+
+    private async Task<string> CreateBackupAsync(SqliteConnection source, CancellationToken cancellationToken)
+    {
+        var folder = Path.Combine(root, "Backups");
+        Directory.CreateDirectory(folder);
+        var path = Path.Combine(folder, FormattableString.Invariant($"wirevanta-{DateTimeOffset.UtcNow:yyyyMMddTHHmmssfffffff}-{Guid.NewGuid():N}.sqlite"));
+        var pending = path + ".pending";
+        try
+        {
+            var destinationString = new SqliteConnectionStringBuilder { DataSource = pending, Pooling = false }.ToString();
+            await using (var destination = new SqliteConnection(destinationString))
+            {
+                await destination.OpenAsync(cancellationToken);
+                source.BackupDatabase(destination);
+                await VerifyAsync(destination, cancellationToken);
+            }
+            File.Move(pending, path);
+        }
+        finally
+        {
+            File.Delete(pending);
+        }
+
+        foreach (var prior in Directory.EnumerateFiles(folder, "wirevanta-*.sqlite").OrderDescending(StringComparer.Ordinal).Skip(3))
+        {
+            File.Delete(prior);
+        }
+        return path;
+    }
+
+    private static async Task VerifyAsync(SqliteConnection connection, CancellationToken cancellationToken)
+    {
+        if (!string.Equals(await ScalarAsync(connection, "PRAGMA quick_check", cancellationToken) as string,
+            "ok", StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException("SQLite failed its integrity check.");
+        }
+    }
+
+    private static async Task<object?> ScalarAsync(SqliteConnection connection, string sql, CancellationToken cancellationToken)
+    {
+        await using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        return await command.ExecuteScalarAsync(cancellationToken);
+    }
+
+    private void EnsureOpen()
+    {
+        if (owner is null)
+        {
+            throw new InvalidOperationException("SQLite store has not started.");
+        }
+    }
+
+    public void Dispose()
+    {
+        if (disposed)
+        {
+            return;
+        }
+
+        disposed = true;
+        owner?.Dispose();
+        owner = null;
+        maintenance.Dispose();
+    }
+}

@@ -1,0 +1,62 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Design;
+
+namespace WireVanta.Persistence;
+
+public sealed class StoreDbContext(DbContextOptions<StoreDbContext> options) : DbContext(options)
+{
+    internal DbSet<MachineSettingsRow> MachineSettings => Set<MachineSettingsRow>();
+    internal DbSet<UserSettingsRow> UserSettings => Set<UserSettingsRow>();
+    internal DbSet<MaintenanceRow> MaintenanceState => Set<MaintenanceRow>();
+
+    protected override void OnModelCreating(ModelBuilder builder)
+    {
+        var machine = builder.Entity<MachineSettingsRow>();
+        machine.ToTable("MachineSettings", table => table.HasCheckConstraint("CK_MachineSettings_Singleton", "Id = 1 AND RetentionDays BETWEEN 1 AND 400 AND Revision >= 0"));
+        machine.Property(row => row.Id).ValueGeneratedNever();
+        machine.HasData(new MachineSettingsRow { Id = 1, CaptureEnabled = true, RetentionDays = 30, Revision = 0 });
+
+        var user = builder.Entity<UserSettingsRow>();
+        user.ToTable("UserSettings");
+        user.HasKey(row => row.Sid);
+        user.Property(row => row.Sid).HasMaxLength(184);
+        user.Property(row => row.Locale).HasMaxLength(8);
+        user.Property(row => row.Theme).HasMaxLength(8);
+
+        var maintenance = builder.Entity<MaintenanceRow>();
+        maintenance.ToTable("MaintenanceState", table => table.HasCheckConstraint("CK_MaintenanceState_Singleton", "Id = 1"));
+        maintenance.Property(row => row.Id).ValueGeneratedNever();
+        maintenance.HasData(new MaintenanceRow { Id = 1 });
+    }
+}
+
+internal sealed class MachineSettingsRow
+{
+    public int Id { get; set; }
+    public bool CaptureEnabled { get; set; }
+    public int RetentionDays { get; set; }
+    public long Revision { get; set; }
+}
+
+internal sealed class UserSettingsRow
+{
+    public string Sid { get; set; } = string.Empty;
+    public string Locale { get; set; } = "en";
+    public string Theme { get; set; } = "dark";
+}
+
+internal sealed class MaintenanceRow
+{
+    public int Id { get; set; }
+    public long? LastBackupUtcMs { get; set; }
+}
+
+internal sealed class StoreDesignFactory : IDesignTimeDbContextFactory<StoreDbContext>
+{
+    public StoreDbContext CreateDbContext(string[] args)
+    {
+        return new StoreDbContext(new DbContextOptionsBuilder<StoreDbContext>()
+            .UseSqlite("Data Source=:memory:")
+            .Options);
+    }
+}
