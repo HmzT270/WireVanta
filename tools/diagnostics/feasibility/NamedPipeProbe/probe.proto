@@ -1,0 +1,14 @@
+syntax = "proto3";
+
+option csharp_namespace = "WireVanta.Feasibility.Pipes";
+package wirevanta.feasibility.v1;
+
+service Probe {
+  rpc Check (ProbeRequest) returns (ProbeReply);
+}
+
+message ProbeRequest {}
+message ProbeReply {
+  int32 server_pid = 1;
+  bool local_service = 2;
+}

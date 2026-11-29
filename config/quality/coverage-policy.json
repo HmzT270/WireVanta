@@ -1,0 +1,7 @@
+{
+  "bootstrap": { "phase": 1, "collectBaseline": true },
+  "backendCritical": { "linePercent": 85, "branchPercent": 75 },
+  "frontendCritical": { "linePercent": 80, "branchPercent": 70 },
+  "release": { "phase": 13, "applicationLinePercent": 80 },
+  "exclusions": ["generated-protobuf", "entry-points-without-behavior", "migration-scaffolding"]
+}

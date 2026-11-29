@@ -1,0 +1,1 @@
+WireVanta Phase 01 build-only packaging fixture. No application or Windows Service is contained in this MSI.

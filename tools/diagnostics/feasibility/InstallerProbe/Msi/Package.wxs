@@ -1,0 +1,17 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+    <Package Name="WireVanta Phase 01 Feasibility Probe" Manufacturer="WireVanta"
+             Version="0.0.1" UpgradeCode="4657BC8F-3BA2-425C-A6F0-388741872589" Scope="perMachine">
+        <MajorUpgrade DowngradeErrorMessage="A newer feasibility probe is already installed." />
+        <MediaTemplate EmbedCab="yes" />
+        <StandardDirectory Id="ProgramFiles64Folder">
+            <Directory Id="INSTALLFOLDER" Name="WireVanta-Phase01-Probe">
+                <Component Id="ProbePayload" Guid="4EEA13CA-6829-4BF1-82C4-12616A9F1C74">
+                    <File Source="probe.txt" KeyPath="yes" />
+                </Component>
+            </Directory>
+        </StandardDirectory>
+        <Feature Id="Feasibility">
+            <ComponentRef Id="ProbePayload" />
+        </Feature>
+    </Package>
+</Wix>

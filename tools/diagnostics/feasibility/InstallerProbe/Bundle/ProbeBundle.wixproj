@@ -1,0 +1,13 @@
+<Project Sdk="WixToolset.Sdk/7.0.1">
+    <PropertyGroup>
+        <AcceptEula>wix7</AcceptEula>
+        <OutputName>WireVanta-Phase01-Bundle-Probe</OutputName>
+        <OutputType>Bundle</OutputType>
+        <InstallerPlatform>x64</InstallerPlatform>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="WixToolset.Bal.wixext" />
+        <PackageReference Include="WixToolset.Util.wixext" />
+        <ProjectReference Include="../Msi/ProbeMsi.wixproj" />
+    </ItemGroup>
+</Project>

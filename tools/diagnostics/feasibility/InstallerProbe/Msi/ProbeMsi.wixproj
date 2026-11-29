@@ -1,0 +1,7 @@
+<Project Sdk="WixToolset.Sdk/7.0.1">
+    <PropertyGroup>
+        <AcceptEula>wix7</AcceptEula>
+        <OutputName>WireVanta-Phase01-Probe</OutputName>
+        <InstallerPlatform>x64</InstallerPlatform>
+    </PropertyGroup>
+</Project>

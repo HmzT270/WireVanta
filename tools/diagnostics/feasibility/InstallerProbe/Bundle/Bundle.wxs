@@ -1,0 +1,11 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:bal="http://wixtoolset.org/schemas/v4/wxs/bal">
+    <Bundle Name="WireVanta Phase 01 Bundle Probe" Manufacturer="WireVanta" Version="0.0.1"
+            UpgradeCode="51C034EA-AAD4-4C07-B79B-FFDB8C0106B2">
+        <BootstrapperApplication>
+            <bal:WixStandardBootstrapperApplication Theme="hyperlinkLicense" LicenseUrl="" />
+        </BootstrapperApplication>
+        <Chain>
+            <MsiPackage SourceFile="$(var.ProbeMsi.TargetPath)" />
+        </Chain>
+    </Bundle>
+</Wix>

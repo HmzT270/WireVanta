@@ -1,0 +1,24 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 18
+VisualStudioVersion = 18.9.0.0
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WireVanta.SharedKernel", "backend\src\BuildingBlocks\WireVanta.SharedKernel\WireVanta.SharedKernel.csproj", "{379C3D5B-894A-42C2-B669-A84B4CC008E3}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WireVanta.SharedKernel.Tests", "tests\backend\Unit\WireVanta.SharedKernel.Tests\WireVanta.SharedKernel.Tests.csproj", "{67EE5929-7622-4DEB-B89B-0CFB7F8AB358}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{379C3D5B-894A-42C2-B669-A84B4CC008E3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{379C3D5B-894A-42C2-B669-A84B4CC008E3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{379C3D5B-894A-42C2-B669-A84B4CC008E3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{379C3D5B-894A-42C2-B669-A84B4CC008E3}.Release|Any CPU.Build.0 = Release|Any CPU
+		{67EE5929-7622-4DEB-B89B-0CFB7F8AB358}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{67EE5929-7622-4DEB-B89B-0CFB7F8AB358}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{67EE5929-7622-4DEB-B89B-0CFB7F8AB358}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{67EE5929-7622-4DEB-B89B-0CFB7F8AB358}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal
