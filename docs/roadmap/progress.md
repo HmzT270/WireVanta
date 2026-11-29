@@ -10,7 +10,8 @@
 | 05 | DELIVERED | Standart Windows hesabında gerçek adaptör ve bağlantı ölçümü geçti. LocalService ETW kabulü DEFERRED → Phase 13. [Phase 05 raporu](reports/phase-05-report.md) |
 | 06 | DELIVERED | Canlı trafik, uygulama ve bağlantı ekranları. [Phase 06 raporu](reports/phase-06-report.md) |
 | 07 | DELIVERED | Adaptör, pasif cihaz gözlemi ve gerçek ağ geçidi RTT. [Phase 07 raporu](reports/phase-07-report.md) |
-| 08–14 | PLANNED | Fazlar rapor, ayrıntılı commit ve push sonrasında sırayla ilerler |
+| 08 | DELIVERED | Salt okunur gerçek firewall ve kimlik kontrolleri geçti. UAC/firewall sistem kabulü DEFERRED → Phase 13. [Phase 08 raporu](reports/phase-08-report.md) |
+| 09–14 | PLANNED | Fazlar rapor, ayrıntılı commit ve push sonrasında sırayla ilerler |
 
 ## Yetki ve kabul kaydı
 

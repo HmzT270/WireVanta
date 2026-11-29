@@ -12,19 +12,33 @@ public sealed class PrivilegeHandoffTests
     public void RequiresIndependentSameSessionApprovalAndOneTimeUse()
     {
         var approvals = new PrivilegeHandoffs(TimeProvider.System);
-        var request = new NativeOperationRequest(NativeOperation.DisableOwnedFirewallRule, Guid.NewGuid(), 17);
+        var request = new NativeOperationRequest(NativeOperation.DisableOwnedFirewallRule, Guid.NewGuid(), 17,
+            @"C:\Test\fixture.exe", true, true);
         var prepared = approvals.Prepare(Requester, request);
+        Assert.Equal(32, prepared.Id.Length);
+        Assert.Equal(64, prepared.Token.Length);
         Assert.Null(approvals.Approve(prepared.Id, Admin));
         Assert.False(approvals.Authorize(prepared.Id, prepared.Token, Admin));
         Assert.False(approvals.Authorize(prepared.Id, new string('0', 64), Requester));
         Assert.True(approvals.Authorize(prepared.Id, prepared.Token, Requester));
         Assert.False(approvals.Authorize(prepared.Id, prepared.Token, Requester));
         Assert.Null(approvals.Approve(prepared.Id, Admin with { SessionId = 4 }));
+        Assert.Null(approvals.Describe(prepared.Id, Admin with { SessionId = 4 }));
         Assert.Null(approvals.Approve(prepared.Id, Admin with { ElevatedAdministrator = false }));
+        Assert.Equal(request, approvals.Describe(prepared.Id, Admin)?.Request);
         var approved = Assert.IsType<OperationTicket>(approvals.Approve(prepared.Id, Admin));
         Assert.Null(approvals.Claim(approved, Admin with { Sid = "S-1-5-21-1234" }));
         Assert.Equal(request, approvals.Claim(approved, Admin));
         Assert.Null(approvals.Claim(approved, Admin));
+    }
+
+    [Fact]
+    public void RejectsNonInteractiveCallersAndUndefinedActions()
+    {
+        var approvals = new PrivilegeHandoffs(TimeProvider.System);
+        var request = new NativeOperationRequest(NativeOperation.EnableOwnedFirewallRule, Guid.NewGuid(), 0);
+        Assert.Throws<ArgumentException>(() => approvals.Prepare(Requester with { SessionId = 0 }, request));
+        Assert.Throws<ArgumentException>(() => approvals.Prepare(Requester, request with { Operation = (NativeOperation)99 }));
     }
 
     [Fact]

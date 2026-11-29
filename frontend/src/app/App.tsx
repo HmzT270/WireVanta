@@ -12,6 +12,8 @@ import {
   Radio,
   RefreshCw,
   Settings2,
+  Shield,
+  ShieldCheck,
 } from 'lucide-react';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -25,6 +27,7 @@ import {
   usePreferences,
 } from '../core/preferences';
 import { Tooltip } from '../shared/ui/Tooltip';
+import { FirewallPage, SecurityPage } from '../features/firewall/FirewallPages';
 import {
   AdaptersPage,
   DevicesPage,
@@ -45,6 +48,8 @@ const navigation = [
   { path: '/devices', label: 'devices', Icon: Router },
   { path: '/adapters', label: 'adapters', Icon: Cable },
   { path: '/quality', label: 'quality', Icon: Gauge },
+  { path: '/firewall', label: 'firewall', Icon: Shield },
+  { path: '/security', label: 'security', Icon: ShieldCheck },
   { path: '/settings', label: 'settings', Icon: Settings2 },
   { path: '/about', label: 'about', Icon: CircleHelp },
 ] as const;
@@ -212,6 +217,8 @@ export function App() {
             <Route path="/devices" element={<DevicesPage />} />
             <Route path="/adapters" element={<AdaptersPage />} />
             <Route path="/quality" element={<QualityPage />} />
+            <Route path="/firewall" element={<FirewallPage />} />
+            <Route path="/security" element={<SecurityPage />} />
             <Route
               path="/settings"
               element={

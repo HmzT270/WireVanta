@@ -16,6 +16,9 @@ const reply = z.object({
     'telemetry.get',
     'network.get',
     'network.neighbors',
+    'firewall.get',
+    'firewall.request',
+    'security.get',
   ]),
   status: z.enum(['ok', 'error']),
   payload: z.unknown(),
@@ -83,10 +86,14 @@ export function requestNative<T>(
       reject(signal?.reason ?? new DOMException('Aborted', 'AbortError'));
     }
 
-    const timer = setTimeout(() => {
-      clean();
-      reject(new Error('UNAVAILABLE'));
-    }, 5500);
+    const timer = setTimeout(
+      () => {
+        clean();
+        webview.postMessage({ ...message, type: 'cancel' });
+        reject(new Error('UNAVAILABLE'));
+      },
+      operation === 'firewall.request' ? 123000 : 5500,
+    );
     webview.addEventListener('message', receive);
     signal?.addEventListener('abort', abort, { once: true });
     webview.postMessage(message);

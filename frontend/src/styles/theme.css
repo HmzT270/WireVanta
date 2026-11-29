@@ -391,6 +391,12 @@ p {
 .action-button:disabled {
   opacity: 0.55;
 }
+.firewall-rules {
+  margin-top: 16px;
+}
+.firewall-rules h2 {
+  margin-bottom: 8px;
+}
 .setting-row {
   display: flex;
   justify-content: space-between;

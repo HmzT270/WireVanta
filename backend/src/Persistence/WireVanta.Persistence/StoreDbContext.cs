@@ -10,6 +10,7 @@ public sealed class StoreDbContext(DbContextOptions<StoreDbContext> options) : D
     internal DbSet<MaintenanceRow> MaintenanceState => Set<MaintenanceRow>();
     internal DbSet<UsageBucketRow> UsageBuckets => Set<UsageBucketRow>();
     internal DbSet<DeviceSightingRow> DeviceSightings => Set<DeviceSightingRow>();
+    internal DbSet<FirewallAuditRow> FirewallAudits => Set<FirewallAuditRow>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -39,6 +40,8 @@ public sealed class StoreDbContext(DbContextOptions<StoreDbContext> options) : D
         builder.Entity<DeviceSightingRow>().HasIndex(row => row.LastSeenUtcMs);
         builder.Entity<QualitySampleRow>().ToTable("QualitySamples").HasKey(row => new { row.ObservedUtcMs, row.AdapterId });
         builder.Entity<OutageRow>().ToTable("Outages").HasKey(row => new { row.OpenedUtcMs, row.AdapterId });
+        builder.Entity<FirewallAuditRow>().ToTable("FirewallAudits").HasKey(row => row.OperationId);
+        builder.Entity<FirewallAuditRow>().HasIndex(row => row.Target);
     }
 }
 

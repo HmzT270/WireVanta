@@ -49,6 +49,17 @@ public sealed class StartupTests : IDisposable
             var excluded = await Assert.ThrowsAsync<Grpc.Core.RpcException>(() =>
                 client.GetNeighborsAsync("missing-adapter", TestContextToken));
             Assert.Equal(Grpc.Core.StatusCode.PermissionDenied, excluded.StatusCode);
+            var firewall = await client.FirewallCommands.GetAsync(new WireVanta.Contracts.V1.FirewallRequest(),
+                cancellationToken: TestContextToken);
+            Assert.False(firewall.CanModify);
+            Assert.Contains(firewall.Status, new[] { "ready", "policy-restricted" });
+            var timeline = await client.FirewallCommands.SecurityAsync(new WireVanta.Contracts.V1.FirewallRequest(),
+                cancellationToken: TestContextToken);
+            Assert.Empty(timeline.Events);
+            var deniedApproval = await Assert.ThrowsAsync<Grpc.Core.RpcException>(() =>
+                client.FirewallCommands.ApproveAsync(new WireVanta.Contracts.V1.FirewallId { Id = Guid.NewGuid().ToString("N") },
+                    cancellationToken: TestContextToken).ResponseAsync);
+            Assert.Equal(Grpc.Core.StatusCode.PermissionDenied, deniedApproval.StatusCode);
             await using (var stream = client.WatchAsync(TestContextToken).GetAsyncEnumerator())
             {
                 Assert.True(await stream.MoveNextAsync());
@@ -86,7 +97,7 @@ public sealed class StartupTests : IDisposable
                 store.TryUpdateAsync(initial with { RetentionDays = int.MaxValue }, TestContextToken));
             Assert.Equal("wal", await ScalarAsync(store.DatabasePath, "PRAGMA journal_mode"));
             Assert.Equal("3.53.3", await ScalarAsync(store.DatabasePath, "SELECT sqlite_version()"));
-            Assert.Equal(3L, await ScalarAsync(store.DatabasePath, "SELECT count(*) FROM __EFMigrationsHistory"));
+            Assert.Equal(4L, await ScalarAsync(store.DatabasePath, "SELECT count(*) FROM __EFMigrationsHistory"));
         }
 
         using var reopened = new SqliteStore(root);
@@ -146,6 +157,24 @@ public sealed class StartupTests : IDisposable
         Assert.Equal("recovered", await ScalarAsync(store.DatabasePath, "SELECT CloseReason FROM Outages"));
         Assert.Equal(150000L, await ScalarAsync(store.DatabasePath, "SELECT ClosedUtcMs FROM Outages"));
         Assert.Equal(2L, await ScalarAsync(store.DatabasePath, "SELECT count(*) FROM QualitySamples"));
+    }
+
+    [Fact]
+    public async Task RecordsFirewallOutcomeOnceAndScopesAuditByRequester()
+    {
+        using var store = new SqliteStore(root);
+        await store.InitializeAsync(TestContextToken);
+        var record = new FirewallAuditRecord("op", "requester", "approver", 3, Guid.NewGuid(),
+            true, false, false, 150000, "needs-reconciliation");
+        await store.RecordClaimAsync(record, TestContextToken);
+        Assert.Equal(record, await store.FindAsync(record.OperationId, TestContextToken));
+        Assert.False(await store.KnowsTargetAsync(record.Target, TestContextToken));
+        Assert.True(await store.CompleteAsync(record.OperationId, "verified", TestContextToken));
+        Assert.False(await store.CompleteAsync(record.OperationId, "conflict", TestContextToken));
+        Assert.True(await store.KnowsTargetAsync(record.Target, TestContextToken));
+        var authorized = Assert.Single(await store.ReadObservationsAsync("requester", 1, TestContextToken));
+        Assert.Equal("verified", authorized.Label);
+        Assert.Empty(await store.ReadObservationsAsync("other", 1, TestContextToken));
     }
 
     [Fact]

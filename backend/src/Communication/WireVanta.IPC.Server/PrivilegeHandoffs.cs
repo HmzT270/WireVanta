@@ -9,9 +9,11 @@ public enum NativeOperation
     DisableOwnedFirewallRule
 }
 
-public sealed record NativeOperationRequest(NativeOperation Operation, Guid TargetId, long Revision);
+public sealed record NativeOperationRequest(NativeOperation Operation, Guid TargetId, long Revision,
+    string TargetPath = "", bool OriginalEnabled = false, bool OriginallyExists = false);
 public sealed record WindowsCaller(string Sid, uint SessionId, bool ElevatedAdministrator);
 public sealed record OperationTicket(string Id, string Token);
+public sealed record OperationApproval(NativeOperationRequest Request, WindowsCaller Requester, WindowsCaller Approver);
 
 public sealed class PrivilegeHandoffs(TimeProvider clock)
 {
@@ -20,7 +22,8 @@ public sealed class PrivilegeHandoffs(TimeProvider clock)
 
     public OperationTicket Prepare(WindowsCaller requester, NativeOperationRequest request)
     {
-        if (request.TargetId == Guid.Empty || request.Revision < 0 || !Enum.IsDefined(request.Operation))
+        if (string.IsNullOrWhiteSpace(requester.Sid) || requester.SessionId == 0 || request.TargetId == Guid.Empty ||
+            request.Revision < 0 || !Enum.IsDefined(request.Operation))
         {
             throw new ArgumentException("INVALID_ARGUMENT", nameof(request));
         }
@@ -65,8 +68,7 @@ public sealed class PrivilegeHandoffs(TimeProvider clock)
         lock (gate)
         {
             var entry = GetActive(id);
-            if (entry is null || !entry.Authorized || entry.Approver is not null ||
-                !administrator.ElevatedAdministrator || administrator.SessionId != entry.Requester.SessionId)
+            if (entry is null || !CanApprove(entry, administrator) || entry.Approver is not null)
             {
                 return null;
             }
@@ -79,7 +81,20 @@ public sealed class PrivilegeHandoffs(TimeProvider clock)
         }
     }
 
-    public NativeOperationRequest? Claim(OperationTicket ticket, WindowsCaller administrator)
+    public OperationApproval? Describe(string id, WindowsCaller administrator)
+    {
+        lock (gate)
+        {
+            var entry = GetActive(id);
+            return entry is not null && CanApprove(entry, administrator)
+                ? new OperationApproval(entry.Request, entry.Requester, administrator) : null;
+        }
+    }
+
+    public NativeOperationRequest? Claim(OperationTicket ticket, WindowsCaller administrator) =>
+        ClaimAuthenticated(ticket, administrator)?.Request;
+
+    public OperationApproval? ClaimAuthenticated(OperationTicket ticket, WindowsCaller administrator)
     {
         lock (gate)
         {
@@ -91,7 +106,7 @@ public sealed class PrivilegeHandoffs(TimeProvider clock)
             }
 
             entries.Remove(ticket.Id);
-            return entry.Request;
+            return new OperationApproval(entry.Request, entry.Requester, administrator);
         }
     }
 
@@ -106,6 +121,10 @@ public sealed class PrivilegeHandoffs(TimeProvider clock)
     private Entry? GetActive(string id) => entries.TryGetValue(id, out var entry) && clock.GetUtcNow() < entry.Expires
         ? entry
         : null;
+
+    private static bool CanApprove(Entry entry, WindowsCaller admin) =>
+        entry.Authorized && admin.ElevatedAdministrator && !string.IsNullOrWhiteSpace(admin.Sid) &&
+        admin.SessionId == entry.Requester.SessionId;
 
     private static bool Verify(byte[] digest, string token) =>
         token.Length == 64 && CryptographicOperations.FixedTimeEquals(digest, Digest(token));

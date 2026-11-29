@@ -11,6 +11,11 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
+        if (args is ["--privileged-firewall", var operationId])
+        {
+            return FirewallElevation.Execute(operationId);
+        }
+
         string? dataRoot = null;
         string? smokeReport = null;
         if (args is ["--data-dir", _] or ["--data-dir", _, "--smoke" or "--smoke-telemetry", _])

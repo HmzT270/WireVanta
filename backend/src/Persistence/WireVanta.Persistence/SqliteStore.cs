@@ -4,7 +4,7 @@ using WireVanta.Abstractions;
 
 namespace WireVanta.Persistence;
 
-public sealed class SqliteStore : IMachineSettingsStore, IDisposable
+public sealed class SqliteStore : IMachineSettingsStore, IFirewallAuditStore, IDisposable
 {
     private readonly string root;
     private readonly string connectionString;
@@ -245,6 +245,72 @@ public sealed class SqliteStore : IMachineSettingsStore, IDisposable
             UPDATE Outages SET ClosedUtcMs = max({now}, OpenedUtcMs), CloseReason = 'interrupted'
             WHERE ClosedUtcMs IS NULL
             """, cancellationToken);
+    }
+
+    public async Task RecordClaimAsync(FirewallAuditRecord record, CancellationToken cancellationToken)
+    {
+        EnsureOpen();
+        await using var db = new StoreDbContext(options);
+        db.FirewallAudits.Add(new FirewallAuditRow
+        {
+            OperationId = record.OperationId,
+            RequesterSid = record.RequesterSid,
+            ApproverSid = record.ApproverSid,
+            SessionId = record.SessionId,
+            Target = record.Target,
+            RequestedEnabled = record.RequestedEnabled,
+            OriginalEnabled = record.OriginalEnabled,
+            OriginalExists = record.OriginalExists,
+            CreatedUtcMs = record.CreatedUtcMs,
+            Outcome = record.Outcome
+        });
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<FirewallAuditRecord?> FindAsync(string operationId, CancellationToken cancellationToken)
+    {
+        EnsureOpen();
+        await using var db = new StoreDbContext(options);
+        return await db.FirewallAudits.Where(row => row.OperationId == operationId)
+            .Select(row => new FirewallAuditRecord(row.OperationId, row.RequesterSid, row.ApproverSid, row.SessionId,
+                row.Target, row.RequestedEnabled, row.OriginalEnabled, row.OriginalExists, row.CreatedUtcMs, row.Outcome))
+            .SingleOrDefaultAsync(cancellationToken);
+    }
+
+    public async Task<bool> KnowsTargetAsync(Guid ruleId, CancellationToken cancellationToken)
+    {
+        EnsureOpen();
+        await using var db = new StoreDbContext(options);
+        return await db.FirewallAudits.AnyAsync(row => row.Target == ruleId &&
+            row.RequestedEnabled && row.Outcome == "verified", cancellationToken);
+    }
+
+    public async Task<bool> CompleteAsync(string operationId, string result, CancellationToken cancellationToken)
+    {
+        EnsureOpen();
+        await using var db = new StoreDbContext(options);
+        var affected = await db.FirewallAudits.Where(row => row.OperationId == operationId &&
+                row.Outcome == "needs-reconciliation")
+            .ExecuteUpdateAsync(update => update.SetProperty(row => row.Outcome, result), cancellationToken);
+        return affected == 1;
+    }
+
+    public async Task<IReadOnlyList<SecurityObservation>> ReadObservationsAsync(string sid, long since, CancellationToken cancellationToken)
+    {
+        EnsureOpen();
+        await using var db = new StoreDbContext(options);
+        var apps = await db.UsageBuckets.Where(row => row.Category == "application" && row.Key != "Unknown")
+            .GroupBy(row => row.Key).Select(group => new { Name = group.Key, First = group.Min(row => row.BucketStartUtcMs) })
+            .Where(row => row.First >= since).OrderByDescending(row => row.First).Take(25).ToArrayAsync(cancellationToken);
+        var devices = await db.DeviceSightings.Where(row => row.FirstSeenUtcMs >= since)
+            .OrderByDescending(row => row.FirstSeenUtcMs).Take(25).Select(row => row.FirstSeenUtcMs).ToArrayAsync(cancellationToken);
+        var operations = await db.FirewallAudits.Where(row => row.CreatedUtcMs >= since && row.RequesterSid == sid)
+            .OrderByDescending(row => row.CreatedUtcMs).Take(25).Select(row => new { row.Outcome, row.CreatedUtcMs })
+            .ToArrayAsync(cancellationToken);
+        return apps.Select(row => new SecurityObservation("application", row.Name, row.First))
+            .Concat(devices.Select(time => new SecurityObservation("device", "", time)))
+            .Concat(operations.Select(row => new SecurityObservation("firewall", row.Outcome, row.CreatedUtcMs)))
+            .OrderByDescending(row => row.ObservedUtcMs).Take(50).ToArray();
     }
 
     private static async Task VerifyAsync(SqliteConnection connection, CancellationToken cancellationToken)

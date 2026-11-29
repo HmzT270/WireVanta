@@ -5,6 +5,7 @@ using WireVanta.Contracts;
 using WireVanta.IPC.Server;
 using WireVanta.Modules.Traffic;
 using WireVanta.Persistence;
+using WireVanta.Platform.Windows;
 
 namespace WireVanta.Service;
 
@@ -39,6 +40,9 @@ public static class ServiceHost
         builder.Services.AddSingleton(settings);
         builder.Services.AddSingleton(_ => new SqliteStore(settings.DataRoot));
         builder.Services.AddSingleton<IMachineSettingsStore>(services => services.GetRequiredService<SqliteStore>());
+        builder.Services.AddSingleton<IFirewallAuditStore>(services => services.GetRequiredService<SqliteStore>());
+        builder.Services.AddSingleton<IFirewallOperations>(new FirewallPolicy(serviceMode));
+        builder.Services.AddSingleton(new PrivilegeHandoffs(TimeProvider.System));
         builder.Services.AddSingleton<ServiceReadiness>();
         builder.Services.AddSingleton<IServiceReadiness>(services => services.GetRequiredService<ServiceReadiness>());
         builder.Services.AddHostedService<StartupWorker>();

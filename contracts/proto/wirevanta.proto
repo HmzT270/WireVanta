@@ -96,6 +96,61 @@ message NeighborDevice {
   int64 first_seen_utc_ms = 5;
   int64 last_seen_utc_ms = 6;
 }
+service Firewall {
+  rpc Get (FirewallRequest) returns (FirewallSnapshot);
+  rpc Security (FirewallRequest) returns (SecurityTimeline);
+  rpc Prepare (FirewallPrepare) returns (FirewallTicket);
+  rpc Authorize (FirewallTicket) returns (FirewallResult);
+  rpc Describe (FirewallId) returns (FirewallParameters);
+  rpc Approve (FirewallId) returns (FirewallTicket);
+  rpc Claim (FirewallTicket) returns (FirewallParameters);
+  rpc Complete (FirewallCompletion) returns (FirewallResult);
+  rpc Status (FirewallId) returns (FirewallResult);
+  rpc Cancel (FirewallId) returns (FirewallResult);
+}
+message FirewallRequest {}
+message SecurityTimeline {
+  repeated SecurityEvent events = 1;
+}
+message SecurityEvent {
+  string kind = 1;
+  string label = 2;
+  int64 observed_utc_ms = 3;
+}
+message FirewallSnapshot {
+  string status = 1;
+  bool can_modify = 2;
+  repeated OwnedFirewallRule rules = 3;
+}
+message OwnedFirewallRule {
+  string id = 1;
+  string name = 2;
+  bool enabled = 3;
+}
+message FirewallPrepare {
+  int32 process_id = 1;
+  string rule_id = 2;
+  bool enable = 3;
+}
+message FirewallTicket {
+  string id = 1;
+  string token = 2;
+  string display_name = 3;
+}
+message FirewallId { string id = 1; }
+message FirewallParameters {
+  string rule_id = 1;
+  string target = 2;
+  string requester_sid = 3;
+  bool enable = 4;
+  bool originally_enabled = 5;
+  bool originally_exists = 6;
+}
+message FirewallCompletion {
+  string id = 1;
+  string outcome = 2;
+}
+message FirewallResult { string outcome = 1; }
 message HealthSnapshot {
   string state = 1;
   uint32 protocol_major = 2;

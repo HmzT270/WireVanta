@@ -7,6 +7,7 @@
     </PropertyGroup>
     <ItemGroup>
         <ProjectReference Include="../WireVanta.IPC.Client/WireVanta.IPC.Client.csproj" />
+        <ProjectReference Include="../../../backend/src/Platform/WireVanta.Platform.Windows/WireVanta.Platform.Windows.csproj" />
         <PackageReference Include="Microsoft.Web.WebView2" />
         <PackageReference Include="JsonSchema.Net" />
         <EmbeddedResource Include="../../../contracts/bridge/bridge-request.schema.json" LogicalName="WireVanta.BridgeRequest" />

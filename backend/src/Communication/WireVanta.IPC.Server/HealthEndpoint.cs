@@ -1,6 +1,4 @@
-using System.Security.Principal;
 using Grpc.Core;
-using Microsoft.AspNetCore.Connections.Features;
 using WireVanta.Abstractions;
 using WireVanta.Contracts.V1;
 
@@ -34,30 +32,9 @@ internal sealed class HealthEndpoint(IServiceReadiness readiness) : Health.Healt
     {
         State = readiness.State,
         ProtocolMajor = 1,
-        ProtocolMinor = 1,
-        Capabilities = { "health", "telemetry", "network" }
+        ProtocolMinor = 2,
+        Capabilities = { "health", "telemetry", "network", "firewall" }
     };
 
-    internal static void RequireLocalIdentity(ServerCallContext context)
-    {
-        var pipe = context.GetHttpContext().Features.Get<IConnectionNamedPipeFeature>()?.NamedPipe;
-        var authenticated = false;
-        try
-        {
-            pipe?.RunAsClient(() =>
-            {
-                using var identity = WindowsIdentity.GetCurrent(true);
-                authenticated = identity?.User is { } sid && !sid.IsWellKnown(WellKnownSidType.AnonymousSid);
-            });
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
-        {
-            throw new RpcException(new Status(StatusCode.PermissionDenied, "PERMISSION_REQUIRED"));
-        }
-
-        if (!authenticated)
-        {
-            throw new RpcException(new Status(StatusCode.PermissionDenied, "PERMISSION_REQUIRED"));
-        }
-    }
+    internal static void RequireLocalIdentity(ServerCallContext context) => _ = LocalCaller.Read(context);
 }

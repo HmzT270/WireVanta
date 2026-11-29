@@ -7,6 +7,7 @@ using Grpc.Core;
 using Json.Schema;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
+using WireVanta.Contracts.V1;
 using WireVanta.IPC.Client;
 
 namespace WireVanta.Desktop;
@@ -117,6 +118,7 @@ internal sealed class DesktopWindow : Window
         string? type;
         string operation;
         string? adapterId = null;
+        FirewallPrepare? firewallRequest = null;
         try
         {
             using var message = JsonDocument.Parse(args.WebMessageAsJson);
@@ -131,6 +133,16 @@ internal sealed class DesktopWindow : Window
             if (operation == "network.neighbors")
             {
                 adapterId = value.GetProperty("payload").GetProperty("adapterId").GetString();
+            }
+            if (operation == "firewall.request")
+            {
+                var input = value.GetProperty("payload");
+                firewallRequest = new FirewallPrepare
+                {
+                    Enable = input.GetProperty("enable").GetBoolean(),
+                    ProcessId = input.TryGetProperty("processId", out var process) ? process.GetInt32() : 0,
+                    RuleId = input.TryGetProperty("ruleId", out var rule) ? rule.GetString()! : ""
+                };
             }
         }
         catch (JsonException)
@@ -152,7 +164,7 @@ internal sealed class DesktopWindow : Window
             return;
         }
 
-        using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(operation == "firewall.request" ? 122 : 5));
         pending.Add(requestId, cancellation);
         try
         {
@@ -161,10 +173,19 @@ internal sealed class DesktopWindow : Window
                 "telemetry.get" => await client.GetTelemetryAsync(cancellation.Token),
                 "network.get" => await client.GetNetworkAsync(cancellation.Token),
                 "network.neighbors" => await client.GetNeighborsAsync(adapterId!, cancellation.Token),
+                "firewall.get" => await client.FirewallCommands.GetAsync(new FirewallRequest(),
+                    deadline: DateTime.UtcNow.AddSeconds(5), cancellationToken: cancellation.Token),
+                "security.get" => await client.FirewallCommands.SecurityAsync(new FirewallRequest(),
+                    deadline: DateTime.UtcNow.AddSeconds(5), cancellationToken: cancellation.Token),
+                "firewall.request" => await FirewallElevation.RequestAsync(client, firewallRequest!, cancellation.Token),
                 _ => null
             };
             if (result is not null)
             {
+                if (result is FirewallSnapshot firewall && !FirewallElevation.IsInstalledImage())
+                {
+                    firewall.CanModify = false;
+                }
                 using var payload = JsonDocument.Parse(ProtoJson.Format(result));
                 Post(requestId, operation, "ok", payload.RootElement);
                 if (smokeReport is not null && smokeTelemetry &&
@@ -199,7 +220,11 @@ internal sealed class DesktopWindow : Window
         {
             Post(requestId, operation, "error", null, new { code = "VERSION_MISMATCH", messageKey = "service.versionMismatch" });
         }
-        catch (Exception ex) when (ex is RpcException or IOException or OperationCanceledException)
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.FailedPrecondition)
+        {
+            Post(requestId, operation, "error", null, new { code = "CONFLICT", messageKey = "firewallConflict" });
+        }
+        catch (Exception ex) when (ex is RpcException or IOException or OperationCanceledException or System.ComponentModel.Win32Exception)
         {
             Post(requestId, operation, "error", null, new { code = "UNAVAILABLE", messageKey = "service.unavailable" });
         }
