@@ -3,12 +3,17 @@
         <OutputType>WinExe</OutputType>
         <TargetFramework>net10.0-windows</TargetFramework>
         <UseWPF>true</UseWPF>
+        <FrontendBundleDir>$(MSBuildThisFileDirectory)../../../frontend/dist</FrontendBundleDir>
     </PropertyGroup>
     <ItemGroup>
         <ProjectReference Include="../WireVanta.IPC.Client/WireVanta.IPC.Client.csproj" />
         <PackageReference Include="Microsoft.Web.WebView2" />
         <PackageReference Include="JsonSchema.Net" />
         <EmbeddedResource Include="../../../contracts/bridge/bridge-request.schema.json" LogicalName="WireVanta.BridgeRequest" />
-        <Content Include="Assets/**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+        <Content Include="Assets/**" Condition="!Exists('$(FrontendBundleDir)/index.html')"
+                 CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+        <Content Include="$(FrontendBundleDir)/**/*" Condition="Exists('$(FrontendBundleDir)/index.html')"
+                 Link="Assets/%(RecursiveDir)%(Filename)%(Extension)"
+                 CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>
 </Project>
