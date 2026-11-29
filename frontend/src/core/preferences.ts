@@ -7,8 +7,16 @@ type Theme = (typeof themes)[number];
 type Language = (typeof languages)[number];
 
 const storageKey = 'wirevanta.preferences';
-const schema = z.object({ theme: z.enum(themes), language: z.enum(languages) });
-const defaults: z.infer<typeof schema> = { theme: 'dark', language: 'en' };
+const schema = z.object({
+  theme: z.enum(themes),
+  language: z.enum(languages),
+  nativeAlerts: z.boolean().default(false),
+});
+const defaults: z.infer<typeof schema> = {
+  theme: 'dark',
+  language: 'en',
+  nativeAlerts: false,
+};
 
 function readPreferences() {
   try {
@@ -30,6 +38,7 @@ export const usePreferences = create<Preferences>((set) => ({
       const preferences = {
         theme: changes.theme ?? state.theme,
         language: changes.language ?? state.language,
+        nativeAlerts: changes.nativeAlerts ?? state.nativeAlerts,
       };
       try {
         localStorage.setItem(storageKey, JSON.stringify(preferences));

@@ -48,10 +48,12 @@ public sealed class LocalHealthClient : IDisposable
         network = new Network.NetworkClient(channel);
         FirewallCommands = new Firewall.FirewallClient(channel);
         UsageQueries = new Usage.UsageClient(channel);
+        OperationCommands = new Operations.OperationsClient(channel);
     }
 
     public Firewall.FirewallClient FirewallCommands { get; }
     public Usage.UsageClient UsageQueries { get; }
+    public Operations.OperationsClient OperationCommands { get; }
 
     public async Task<HealthSnapshot> GetAsync(CancellationToken cancellationToken) =>
         Verify(await health.GetAsync(new HealthRequest(), deadline: DateTime.UtcNow.AddSeconds(5), cancellationToken: cancellationToken));

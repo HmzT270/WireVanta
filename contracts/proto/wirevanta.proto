@@ -201,6 +201,43 @@ message QuotaInfo {
   repeated int32 thresholds = 5;
   optional int64 projected_bytes = 6;
 }
+service Operations {
+  rpc ListDiagnostics (OperationsRequest) returns (DiagnosticHistory);
+  rpc RunDiagnostics (DiagnosticInput) returns (DiagnosticView);
+  rpc Notifications (OperationsRequest) returns (NotificationInbox);
+  rpc MarkRead (NoticeRequest) returns (OperationsResult);
+  rpc Export (ReportInput) returns (stream ReportChunk);
+}
+message OperationsRequest {}
+message DiagnosticInput {
+  bool allow_external = 1;
+  string external_host = 2;
+}
+message DiagnosticHistory { repeated DiagnosticView runs = 1; }
+message DiagnosticView {
+  string id = 1;
+  int64 observed_utc_ms = 2;
+  string adapter = 3;
+  string gateway = 4;
+  string dns = 5;
+  optional int64 round_trip_ms = 6;
+}
+message NotificationInbox { repeated Notice events = 1; }
+message Notice {
+  string id = 1;
+  string kind = 2;
+  string code = 3;
+  int64 observed_utc_ms = 4;
+  bool read = 5;
+}
+message NoticeRequest { string id = 1; }
+message OperationsResult { string outcome = 1; }
+message ReportInput {
+  UsageWindowRequest window = 1;
+  string format = 2;
+  bool include_label = 3;
+}
+message ReportChunk { bytes content = 1; }
 message HealthSnapshot {
   string state = 1;
   uint32 protocol_major = 2;

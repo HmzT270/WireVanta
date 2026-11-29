@@ -400,6 +400,15 @@ p {
 .quota-card {
   margin: 12px 0;
 }
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0;
+}
+.checkbox-row input {
+  accent-color: var(--accent);
+}
 .quota-card progress {
   inline-size: 100%;
   accent-color: var(--accent);

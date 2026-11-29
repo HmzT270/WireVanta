@@ -3,9 +3,12 @@
         <OutputType>WinExe</OutputType>
         <TargetFramework>net10.0-windows</TargetFramework>
         <UseWPF>true</UseWPF>
+        <UseWindowsForms>true</UseWindowsForms>
         <FrontendBundleDir>$(MSBuildThisFileDirectory)../../../frontend/dist</FrontendBundleDir>
     </PropertyGroup>
     <ItemGroup>
+        <Using Remove="System.Windows.Forms" />
+        <Using Remove="System.Drawing" />
         <ProjectReference Include="../WireVanta.IPC.Client/WireVanta.IPC.Client.csproj" />
         <ProjectReference Include="../../../backend/src/Platform/WireVanta.Platform.Windows/WireVanta.Platform.Windows.csproj" />
         <PackageReference Include="Microsoft.Web.WebView2" />

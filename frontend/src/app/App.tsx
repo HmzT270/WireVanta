@@ -2,11 +2,14 @@ import { useQuery } from '@tanstack/react-query';
 import {
   Activity,
   ArrowDownUp,
+  Bell,
   AppWindow,
   CircleHelp,
   ChartNoAxesCombined,
   CalendarDays,
   Gauge,
+  FileDown,
+  Stethoscope,
   LayoutDashboard,
   Network,
   Router,
@@ -31,6 +34,12 @@ import {
 } from '../core/preferences';
 import { Tooltip } from '../shared/ui/Tooltip';
 import { FirewallPage, SecurityPage } from '../features/firewall/FirewallPages';
+import {
+  DiagnosticsPage,
+  NotificationPump,
+  NotificationsPage,
+  ReportsPage,
+} from '../features/operations/OperationsPages';
 import { HistoryPage } from '../features/history/HistoryPages';
 import { DashboardQuota, QuotasPage } from '../features/history/QuotaPage';
 import {
@@ -58,6 +67,9 @@ const navigation = [
   { path: '/history', label: 'history', Icon: CalendarDays },
   { path: '/analytics', label: 'analytics', Icon: ChartNoAxesCombined },
   { path: '/quotas', label: 'quotas', Icon: Target },
+  { path: '/reports', label: 'reports', Icon: FileDown },
+  { path: '/diagnostics', label: 'diagnostics', Icon: Stethoscope },
+  { path: '/notifications', label: 'notifications', Icon: Bell },
   { path: '/settings', label: 'settings', Icon: Settings2 },
   { path: '/about', label: 'about', Icon: CircleHelp },
 ] as const;
@@ -107,6 +119,7 @@ export function App() {
 
   return (
     <div className="workspace">
+      <NotificationPump />
       <a
         className="skip-link"
         href="#page-content"
@@ -231,6 +244,9 @@ export function App() {
             <Route path="/history" element={<HistoryPage />} />
             <Route path="/analytics" element={<HistoryPage analytics />} />
             <Route path="/quotas" element={<QuotasPage />} />
+            <Route path="/reports" element={<ReportsPage />} />
+            <Route path="/diagnostics" element={<DiagnosticsPage />} />
+            <Route path="/notifications" element={<NotificationsPage />} />
             <Route
               path="/settings"
               element={

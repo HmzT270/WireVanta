@@ -97,7 +97,7 @@ public sealed class StartupTests : IDisposable
                 store.TryUpdateAsync(initial with { RetentionDays = int.MaxValue }, TestContextToken));
             Assert.Equal("wal", await ScalarAsync(store.DatabasePath, "PRAGMA journal_mode"));
             Assert.Equal("3.53.3", await ScalarAsync(store.DatabasePath, "SELECT sqlite_version()"));
-            Assert.Equal(5L, await ScalarAsync(store.DatabasePath, "SELECT count(*) FROM __EFMigrationsHistory"));
+            Assert.Equal(6L, await ScalarAsync(store.DatabasePath, "SELECT count(*) FROM __EFMigrationsHistory"));
         }
 
         using var reopened = new SqliteStore(root);
@@ -219,6 +219,44 @@ public sealed class StartupTests : IDisposable
                 pipes.SaveQuotaAsync(policy, cancellationToken: TestContextToken).ResponseAsync);
             Assert.Equal(Grpc.Core.StatusCode.FailedPrecondition, conflict.StatusCode);
         }
+        await host.StopAsync(TestContextToken);
+    }
+
+    [Fact]
+    public async Task DiagnosticDefaultsToLocalAndUsageExportStreamsRedactedData()
+    {
+        using var host = ServiceHost.Build(["--data-dir", root]);
+        await host.StartAsync(TestContextToken);
+        using var client = new LocalHealthClient(PipeAddress.ForDevelopment(root));
+        var operations = client.OperationCommands;
+        var local = await operations.RunDiagnosticsAsync(new WireVanta.Contracts.V1.DiagnosticInput());
+        Assert.Equal("skipped", local.Dns);
+        Assert.Contains(local.Gateway, new[] { "ready", "missing", "timeout", "unavailable", "unreachable" });
+        Assert.Equal(local.Id, Assert.Single((await operations.ListDiagnosticsAsync(new WireVanta.Contracts.V1.OperationsRequest())).Runs).Id);
+        var forbidden = await Assert.ThrowsAsync<Grpc.Core.RpcException>(() =>
+            operations.RunDiagnosticsAsync(new WireVanta.Contracts.V1.DiagnosticInput
+            { ExternalHost = "example.invalid" }).ResponseAsync);
+        Assert.Equal(Grpc.Core.StatusCode.InvalidArgument, forbidden.StatusCode);
+
+        var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 900_000 * 900_000;
+        var store = host.Services.GetRequiredService<SqliteStore>();
+        await store.AddUsageAsync([(now, new UsageDelta("adapter", "test", "Private label", 3, 4))], TestContextToken);
+        using var stream = operations.Export(new WireVanta.Contracts.V1.ReportInput
+        {
+            Format = "json",
+            Window = new WireVanta.Contracts.V1.UsageWindowRequest
+            { Category = "adapter", Key = "test", FromUtcMs = now, ToUtcMs = now + 900_000, GrainMinutes = 15 }
+        });
+        using var bytes = new MemoryStream();
+        while (await stream.ResponseStream.MoveNext(TestContextToken))
+        {
+            Assert.InRange(stream.ResponseStream.Current.Content.Length, 1, 65536);
+            bytes.Write(stream.ResponseStream.Current.Content.Span);
+        }
+        using var result = System.Text.Json.JsonDocument.Parse(bytes.ToArray());
+        Assert.Equal("adapter", result.RootElement.GetProperty("source").GetString());
+        Assert.Equal("3", result.RootElement.GetProperty("points")[0].GetProperty("downloadBytes").GetString());
+        Assert.DoesNotContain("Private label", result.RootElement.GetRawText());
         await host.StopAsync(TestContextToken);
     }
 

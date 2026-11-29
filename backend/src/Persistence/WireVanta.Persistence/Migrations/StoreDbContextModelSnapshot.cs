@@ -35,6 +35,40 @@ namespace WireVanta.Persistence.Migrations
                     b.ToTable("DeviceSightings", (string)null);
                 });
 
+            modelBuilder.Entity("WireVanta.Persistence.DiagnosticRunRow", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Adapter")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Dns")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Gateway")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("ObservedUtcMs")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("RequesterSid")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("RoundTripMs")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RequesterSid", "ObservedUtcMs");
+
+                    b.ToTable("DiagnosticRuns", (string)null);
+                });
+
             modelBuilder.Entity("WireVanta.Persistence.FirewallAuditRow", b =>
                 {
                     b.Property<string>("OperationId")
@@ -128,6 +162,22 @@ namespace WireVanta.Persistence.Migrations
                         {
                             Id = 1
                         });
+                });
+
+            modelBuilder.Entity("WireVanta.Persistence.NotificationReadRow", b =>
+                {
+                    b.Property<string>("RequesterSid")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("ReadUtcMs")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("RequesterSid", "Id");
+
+                    b.ToTable("NotificationReads", (string)null);
                 });
 
             modelBuilder.Entity("WireVanta.Persistence.OutageRow", b =>

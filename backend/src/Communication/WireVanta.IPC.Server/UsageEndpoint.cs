@@ -19,17 +19,7 @@ internal sealed class UsageEndpoint(IUsageStore usage, IQuotaService quotas, ISe
     public override async Task<UsageWindowSnapshot> Query(UsageWindowRequest request, ServerCallContext context)
     {
         _ = RequireReady(context);
-        ValidateCategory(request.Category);
-        if (request.Key.Length is < 1 or > 128 || request.FromUtcMs < 0 || request.ToUtcMs <= request.FromUtcMs ||
-            request.FromUtcMs % 900000 != 0 || request.ToUtcMs % 900000 != 0 ||
-            request.ToUtcMs > DateTimeOffset.MaxValue.ToUnixTimeMilliseconds() ||
-            request.GrainMinutes is not (15 or 60 or 1440) ||
-            request.ToUtcMs / (request.GrainMinutes * 60000L) - request.FromUtcMs / (request.GrainMinutes * 60000L) > 199)
-        {
-            throw Invalid();
-        }
-        var response = await usage.QueryUsageAsync(new UsageQuery(request.Category, request.Key, request.FromUtcMs,
-            request.ToUtcMs, request.GrainMinutes), context.CancellationToken);
+        var response = await usage.QueryUsageAsync(ReadWindow(request), context.CancellationToken);
         var reply = new UsageWindowSnapshot
         {
             Download = response.Download,
@@ -44,6 +34,20 @@ internal sealed class UsageEndpoint(IUsageStore usage, IQuotaService quotas, ISe
             RecordedMinutes = row.RecordedMinutes
         }));
         return reply;
+    }
+
+    internal static UsageQuery ReadWindow(UsageWindowRequest request)
+    {
+        ValidateCategory(request.Category);
+        if (request.Key.Length is < 1 or > 128 || request.FromUtcMs < 0 || request.ToUtcMs <= request.FromUtcMs ||
+            request.FromUtcMs % 900000 != 0 || request.ToUtcMs % 900000 != 0 ||
+            request.ToUtcMs > DateTimeOffset.MaxValue.ToUnixTimeMilliseconds() ||
+            request.GrainMinutes is not (15 or 60 or 1440) ||
+            request.ToUtcMs / (request.GrainMinutes * 60000L) - request.FromUtcMs / (request.GrainMinutes * 60000L) > 199)
+        {
+            throw Invalid();
+        }
+        return new UsageQuery(request.Category, request.Key, request.FromUtcMs, request.ToUtcMs, request.GrainMinutes);
     }
 
     public override async Task<QuotaInfo> ReadQuota(QuotaRequest request, ServerCallContext context)

@@ -4,7 +4,7 @@ using WireVanta.Abstractions;
 
 namespace WireVanta.Persistence;
 
-public sealed partial class SqliteStore : IMachineSettingsStore, IFirewallAuditStore, IUsageStore, IDisposable
+public sealed partial class SqliteStore : IMachineSettingsStore, IFirewallAuditStore, IUsageStore, IUserOperationsStore, IDisposable
 {
     private readonly string root;
     private readonly string connectionString;

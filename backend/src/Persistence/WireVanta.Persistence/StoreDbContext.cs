@@ -14,6 +14,9 @@ public sealed class StoreDbContext(DbContextOptions<StoreDbContext> options) : D
     internal DbSet<QuotaPolicyRow> QuotaPolicies => Set<QuotaPolicyRow>();
     internal DbSet<QuotaPeriodRow> QuotaPeriods => Set<QuotaPeriodRow>();
     internal DbSet<QuotaThresholdRow> QuotaThresholds => Set<QuotaThresholdRow>();
+    internal DbSet<DiagnosticRunRow> DiagnosticRuns => Set<DiagnosticRunRow>();
+    internal DbSet<NotificationReadRow> NotificationReads => Set<NotificationReadRow>();
+    internal DbSet<OutageRow> Outages => Set<OutageRow>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -52,6 +55,10 @@ public sealed class StoreDbContext(DbContextOptions<StoreDbContext> options) : D
         builder.Entity<QuotaPolicyRow>().ToTable("QuotaPolicies").HasKey(row => row.RequesterSid);
         builder.Entity<QuotaPeriodRow>().ToTable("QuotaPeriods").HasKey(row => new { row.RequesterSid, row.Revision, row.StartUtcMs });
         builder.Entity<QuotaThresholdRow>().ToTable("QuotaThresholds").HasKey(row => new { row.RequesterSid, row.Revision, row.PeriodStartUtcMs, row.Percent });
+
+        builder.Entity<DiagnosticRunRow>().ToTable("DiagnosticRuns").HasKey(row => row.Id);
+        builder.Entity<DiagnosticRunRow>().HasIndex(row => new { row.RequesterSid, row.ObservedUtcMs });
+        builder.Entity<NotificationReadRow>().ToTable("NotificationReads").HasKey(row => new { row.RequesterSid, row.Id });
     }
 }
 

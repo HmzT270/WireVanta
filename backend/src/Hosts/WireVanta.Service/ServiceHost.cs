@@ -42,6 +42,8 @@ public static class ServiceHost
         builder.Services.AddSingleton<IMachineSettingsStore>(services => services.GetRequiredService<SqliteStore>());
         builder.Services.AddSingleton<IFirewallAuditStore>(services => services.GetRequiredService<SqliteStore>());
         builder.Services.AddSingleton<IUsageStore>(services => services.GetRequiredService<SqliteStore>());
+        builder.Services.AddSingleton<IUserOperationsStore>(services => services.GetRequiredService<SqliteStore>());
+        builder.Services.AddSingleton<INetworkDiagnostics, NetworkDiagnostics>();
         builder.Services.AddSingleton<IQuotaService, QuotaService>();
         builder.Services.AddSingleton<IFirewallOperations>(new FirewallPolicy(serviceMode));
         builder.Services.AddSingleton(new PrivilegeHandoffs(TimeProvider.System));

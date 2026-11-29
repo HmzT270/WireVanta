@@ -21,6 +21,7 @@ internal sealed class DesktopWindow : Window
     private readonly WebView2 browser = new();
     private readonly Dictionary<Guid, CancellationTokenSource> pending = [];
     private readonly JsonSchema schema;
+    private readonly NotificationTray notifications = new();
     private static readonly JsonFormatter ProtoJson = new(new JsonFormatter.Settings(formatDefaultValues: true));
     private bool closed;
 
@@ -54,6 +55,7 @@ internal sealed class DesktopWindow : Window
                 cancellation.Cancel();
             }
             browser.Dispose();
+            notifications.Dispose();
         };
     }
 
@@ -166,7 +168,7 @@ internal sealed class DesktopWindow : Window
             return;
         }
 
-        using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(operation == "firewall.request" ? 122 : 5));
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(operation is "firewall.request" or "report.export" ? 122 : 5));
         pending.Add(requestId, cancellation);
         try
         {
@@ -188,6 +190,16 @@ internal sealed class DesktopWindow : Window
                 "quota.get" => await client.UsageQueries.ReadQuotaAsync(new QuotaRequest(), deadline: deadline, cancellationToken: cancellation.Token),
                 "quota.save" => await client.UsageQueries.SaveQuotaAsync(JsonParser.Default.Parse<QuotaPolicyInput>(requestPayload),
                     deadline: deadline, cancellationToken: cancellation.Token),
+                "diagnostics.get" => await client.OperationCommands.ListDiagnosticsAsync(new OperationsRequest(),
+                    deadline: deadline, cancellationToken: cancellation.Token),
+                "diagnostics.run" => await client.OperationCommands.RunDiagnosticsAsync(JsonParser.Default.Parse<DiagnosticInput>(requestPayload),
+                    deadline: deadline, cancellationToken: cancellation.Token),
+                "report.export" => await DesktopExport.SaveAsync(this, client, JsonParser.Default.Parse<ReportInput>(requestPayload), cancellation.Token),
+                "notifications.get" => await client.OperationCommands.NotificationsAsync(new OperationsRequest(),
+                    deadline: deadline, cancellationToken: cancellation.Token),
+                "notifications.read" => await client.OperationCommands.MarkReadAsync(JsonParser.Default.Parse<NoticeRequest>(requestPayload),
+                    deadline: deadline, cancellationToken: cancellation.Token),
+                "notifications.popup" => await notifications.ShowAsync(client, JsonParser.Default.Parse<NoticeRequest>(requestPayload), cancellation.Token),
                 _ => null
             };
             if (result is not null)
@@ -233,6 +245,10 @@ internal sealed class DesktopWindow : Window
         catch (RpcException ex) when (ex.StatusCode == StatusCode.FailedPrecondition)
         {
             Post(requestId, operation, "error", null, new { code = "CONFLICT", messageKey = "firewallConflict" });
+        }
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.ResourceExhausted)
+        {
+            Post(requestId, operation, "error", null, new { code = "DIAGNOSTIC_BUSY", messageKey = "diagnosticBusy" });
         }
         catch (Exception ex) when (ex is InvalidProtocolBufferException or FormatException or OverflowException ||
             ex is RpcException { StatusCode: StatusCode.InvalidArgument })

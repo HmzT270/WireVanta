@@ -23,6 +23,12 @@ const reply = z.object({
     'history.query',
     'quota.get',
     'quota.save',
+    'diagnostics.get',
+    'diagnostics.run',
+    'report.export',
+    'notifications.get',
+    'notifications.read',
+    'notifications.popup',
   ]),
   status: z.enum(['ok', 'error']),
   payload: z.unknown(),
@@ -96,7 +102,9 @@ export function requestNative<T>(
         webview.postMessage({ ...message, type: 'cancel' });
         reject(new Error('UNAVAILABLE'));
       },
-      operation === 'firewall.request' ? 123000 : 5500,
+      operation === 'firewall.request' || operation === 'report.export'
+        ? 123000
+        : 5500,
     );
     webview.addEventListener('message', receive);
     signal?.addEventListener('abort', abort, { once: true });
