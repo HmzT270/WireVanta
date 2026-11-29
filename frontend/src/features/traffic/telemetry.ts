@@ -1,0 +1,147 @@
+import { useQuery } from '@tanstack/react-query';
+import { useEffect } from 'react';
+import { z } from 'zod';
+import { create } from 'zustand';
+import { requestNative } from '../../core/bridge';
+
+const decimal = z.string().regex(/^\d{1,20}$/);
+const status = z.enum([
+  'starting',
+  'ready',
+  'unavailable',
+  'disabled',
+  'degraded',
+]);
+const adapter = z.object({
+  id: z.string(),
+  name: z.string(),
+  kind: z.string(),
+  up: z.boolean(),
+  downloadBytes: decimal,
+  uploadBytes: decimal,
+  linkBitsPerSecond: decimal,
+  downloadPerSecond: z.number().nonnegative().optional(),
+  uploadPerSecond: z.number().nonnegative().optional(),
+});
+const app = z.object({
+  processId: z.number().int().nonnegative(),
+  name: z.string(),
+  downloadBytes: decimal,
+  uploadBytes: decimal,
+});
+const connection = z.object({
+  processId: z.number().int().nonnegative(),
+  protocol: z.enum(['TCP', 'UDP']),
+  localAddress: z.string(),
+  localPort: z.number().int().min(0).max(65535),
+  remoteAddress: z.string().optional(),
+  remotePort: z.number().int().min(0).max(65535).optional(),
+  state: z.string().optional(),
+});
+const snapshot = z.object({
+  observedUtcMs: decimal,
+  adapterStatus: status,
+  attributionStatus: status,
+  connectionStatus: status,
+  adapters: z.array(adapter).max(256),
+  applications: z.array(app).max(100),
+  connections: z.array(connection).max(200),
+  etwLostEvents: decimal,
+  queueLostEvents: decimal,
+});
+export type Adapter = z.infer<typeof adapter>;
+export type Application = z.infer<typeof app>;
+export type Connection = z.infer<typeof connection>;
+
+export interface Point {
+  at: number;
+  down: number | null;
+  up: number | null;
+}
+
+export function appendPoint(points: Point[], point: Point): Point[] {
+  if (points.at(-1)?.at === point.at) return points;
+  return [...points.slice(-899), point];
+}
+
+interface TrafficHistory {
+  selectedId: string;
+  points: Point[];
+  select: (id: string) => void;
+  sample: (id: string, point: Point) => void;
+}
+
+export const useTrafficHistory = create<TrafficHistory>((set) => ({
+  selectedId: '',
+  points: [],
+  select: (id) =>
+    set((current) =>
+      current.selectedId === id ? current : { selectedId: id, points: [] },
+    ),
+  sample: (id, point) =>
+    set((current) => {
+      const points = appendPoint(
+        current.selectedId === id ? current.points : [],
+        point,
+      );
+      return points === current.points ? current : { selectedId: id, points };
+    }),
+}));
+
+export function useTelemetry() {
+  return useQuery({
+    queryKey: ['telemetry'],
+    queryFn: ({ signal }) => requestNative('telemetry.get', snapshot, signal),
+    retry: false,
+    refetchInterval: 1000,
+    staleTime: 1000,
+  });
+}
+
+export function useAdapterRates() {
+  const query = useTelemetry();
+  const { selectedId, select, sample, points } = useTrafficHistory();
+  const adapters = query.data?.adapters ?? [];
+  const current =
+    adapters.find((row) => row.id === selectedId) ??
+    adapters.find((row) => row.up && row.kind !== 'Loopback') ??
+    adapters[0];
+  useEffect(() => {
+    const at = Number(query.data?.observedUtcMs);
+    if (current && at > 0 && !query.isError) {
+      sample(current.id, {
+        at,
+        down: current.downloadPerSecond ?? null,
+        up: current.uploadPerSecond ?? null,
+      });
+    }
+  }, [current, query.data, query.isError, sample]);
+  return { query, adapters, current, select, points };
+}
+
+export function formatBytes(
+  raw: string | number | undefined,
+  locale: string,
+  rate = false,
+): string {
+  if (raw === undefined) return '—';
+  const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB', 'EiB'];
+  let value = Number(raw);
+  let index = 0;
+  while (value >= 1024 && index < units.length - 1) {
+    value /= 1024;
+    index++;
+  }
+  const amount = new Intl.NumberFormat(locale, {
+    maximumFractionDigits: index === 0 ? 0 : 1,
+  }).format(value);
+  return `${amount} ${units[index]}${rate ? '/s' : ''}`;
+}
+
+export function endpoint(
+  address: string | undefined,
+  port: number | undefined,
+): string {
+  if (!address || port === undefined) return '—';
+  return `${address.includes(':') ? `[${address}]` : address}:${port}`;
+}

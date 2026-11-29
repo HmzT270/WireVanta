@@ -11,7 +11,7 @@ const reply = z.object({
   version: z.literal(1),
   type: z.literal('response'),
   requestId: z.string(),
-  operation: z.literal('health.get'),
+  operation: z.enum(['health.get', 'telemetry.get']),
   status: z.enum(['ok', 'error']),
   payload: z.unknown(),
   error: z.object({ code: z.string() }).nullish(),
@@ -26,6 +26,14 @@ interface WebViewBridge {
 }
 
 export function getHealth(signal?: AbortSignal): Promise<HealthSnapshot> {
+  return requestNative('health.get', healthSnapshot, signal);
+}
+
+export function requestNative<T>(
+  operation: z.infer<typeof reply>['operation'],
+  schema: z.ZodType<T>,
+  signal?: AbortSignal,
+): Promise<T> {
   const webview = (window as Window & { chrome?: { webview?: WebViewBridge } })
     .chrome?.webview;
   if (!webview) return Promise.reject(new Error('UNAVAILABLE'));
@@ -37,7 +45,7 @@ export function getHealth(signal?: AbortSignal): Promise<HealthSnapshot> {
       version: 1,
       type: 'request',
       requestId,
-      operation: 'health.get',
+      operation,
       timestampUtcMs: Date.now(),
       payload: {},
     };
@@ -48,14 +56,19 @@ export function getHealth(signal?: AbortSignal): Promise<HealthSnapshot> {
     }
     function receive(event: { data: unknown }) {
       const parsed = reply.safeParse(event.data);
-      if (!parsed.success || parsed.data.requestId !== requestId) return;
+      if (
+        !parsed.success ||
+        parsed.data.requestId !== requestId ||
+        parsed.data.operation !== operation
+      )
+        return;
       clean();
       if (parsed.data.status === 'error') {
         reject(new Error(parsed.data.error?.code ?? 'UNAVAILABLE'));
         return;
       }
-      const health = healthSnapshot.safeParse(parsed.data.payload);
-      if (health.success) resolve(health.data);
+      const data = schema.safeParse(parsed.data.payload);
+      if (data.success) resolve(data.data);
       else reject(new Error('VERSION_MISMATCH'));
     }
     function abort() {

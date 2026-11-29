@@ -13,7 +13,7 @@ internal static class Program
     {
         string? dataRoot = null;
         string? smokeReport = null;
-        if (args is ["--data-dir", _] or ["--data-dir", _, "--smoke", _])
+        if (args is ["--data-dir", _] or ["--data-dir", _, "--smoke" or "--smoke-telemetry", _])
         {
             dataRoot = Path.GetFullPath(args[1]);
             if (args.Length == 4)
@@ -36,6 +36,6 @@ internal static class Program
 
         using var client = new LocalHealthClient(pipe);
         var app = new Application();
-        return app.Run(new DesktopWindow(client, dataRoot, smokeReport));
+        return app.Run(new DesktopWindow(client, dataRoot, smokeReport, args is [_, _, "--smoke-telemetry", _]));
     }
 }

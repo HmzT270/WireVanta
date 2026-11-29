@@ -8,7 +8,8 @@
 | 03 | DELIVERED | WPF WebView2 ve Named Pipe zinciri yerelde geçti. Ayrıcalıklı VM doğrulaması açık. [Phase 03 raporu](reports/phase-03-report.md) |
 | 04 | COMPLETED | Yerel React bundle, üç dil/tema ve WPF smoke doğrulandı. [Phase 04 raporu](reports/phase-04-report.md) |
 | 05 | DELIVERED | Standart Windows hesabında gerçek adaptör ve bağlantı ölçümü geçti. LocalService ETW kabulü açık. [Phase 05 raporu](reports/phase-05-report.md) |
-| 06–14 | PLANNED | Her faz rapor, ayrıntılı commit ve push sonrası otomatik ilerler |
+| 06 | DELIVERED | Canlı trafik, uygulama ve bağlantı ekranları. [Phase 06 raporu](reports/phase-06-report.md) |
+| 07–14 | PLANNED | Her faz rapor, ayrıntılı commit ve push sonrası otomatik ilerler |
 
 ## Phase 01 yetki kaydı
 

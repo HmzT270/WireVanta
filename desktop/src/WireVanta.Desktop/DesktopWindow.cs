@@ -16,16 +16,18 @@ internal sealed class DesktopWindow : Window
     internal const string LocalHost = "app.wirevanta.local";
     private readonly LocalHealthClient client;
     private readonly string? smokeReport;
+    private readonly bool smokeTelemetry;
     private readonly WebView2 browser = new();
     private readonly Dictionary<Guid, CancellationTokenSource> pending = [];
     private readonly JsonSchema schema;
     private static readonly JsonFormatter ProtoJson = new(new JsonFormatter.Settings(formatDefaultValues: true));
     private bool closed;
 
-    public DesktopWindow(LocalHealthClient client, string? dataRoot, string? smokeReport)
+    public DesktopWindow(LocalHealthClient client, string? dataRoot, string? smokeReport, bool smokeTelemetry)
     {
         this.client = client;
         this.smokeReport = smokeReport;
+        this.smokeTelemetry = smokeTelemetry;
         using var resource = typeof(DesktopWindow).Assembly.GetManifestResourceStream("WireVanta.BridgeRequest")
             ?? throw new InvalidOperationException("Bridge schema resource is missing.");
         using var reader = new StreamReader(resource);
@@ -154,6 +156,12 @@ internal sealed class DesktopWindow : Window
                 var telemetry = await client.GetTelemetryAsync(cancellation.Token);
                 using var payload = JsonDocument.Parse(ProtoJson.Format(telemetry));
                 Post(requestId, operation, "ok", payload.RootElement);
+                if (smokeReport is not null && smokeTelemetry && telemetry.ObservedUtcMs > 0 &&
+                    telemetry.Adapters.Count > 0 && telemetry.Adapters.Any(adapter => adapter.HasDownloadPerSecond))
+                {
+                    File.WriteAllText(smokeReport, "PASS WebView2 requested and received actual adapter rates over gRPC Named Pipes.");
+                    Application.Current.Shutdown();
+                }
                 return;
             }
 
@@ -165,7 +173,7 @@ internal sealed class DesktopWindow : Window
                 protocolMinor = health.ProtocolMinor,
                 capabilities = health.Capabilities.ToArray()
             });
-            if (smokeReport is not null && health.State == "ready")
+            if (smokeReport is not null && !smokeTelemetry && health.State == "ready")
             {
                 File.WriteAllText(smokeReport, "PASS WebView2 JSON bridge received ready over gRPC Named Pipes.");
                 Application.Current.Shutdown();

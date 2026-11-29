@@ -1,0 +1,104 @@
+import { expect, test } from '@playwright/test';
+
+test('renders measured rates and filters protocol and address family', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const bus = new EventTarget();
+    const webview = Object.assign(bus, {
+      postMessage(request: {
+        type: string;
+        operation: string;
+        requestId: string;
+      }) {
+        if (request.type !== 'request') return;
+        const payload =
+          request.operation === 'health.get'
+            ? {
+                state: 'ready',
+                protocolMajor: 1,
+                protocolMinor: 0,
+                capabilities: [],
+              }
+            : {
+                observedUtcMs: String(Date.now()),
+                adapterStatus: 'ready',
+                attributionStatus: 'unavailable',
+                connectionStatus: 'ready',
+                etwLostEvents: '0',
+                queueLostEvents: '0',
+                adapters: [
+                  {
+                    id: 'fixture0',
+                    name: 'Ethernet',
+                    kind: 'Ethernet',
+                    up: true,
+                    downloadBytes: '1048576',
+                    uploadBytes: '2048',
+                    linkBitsPerSecond: '1000000000',
+                    downloadPerSecond: 2048,
+                    uploadPerSecond: 256,
+                  },
+                ],
+                applications: [],
+                connections: [
+                  {
+                    processId: 42,
+                    protocol: 'TCP',
+                    localAddress: '127.0.0.1',
+                    localPort: 3444,
+                    state: 'Listen',
+                  },
+                  {
+                    processId: 43,
+                    protocol: 'UDP',
+                    localAddress: '::1',
+                    localPort: 5454,
+                  },
+                ],
+              };
+        queueMicrotask(() =>
+          bus.dispatchEvent(
+            new MessageEvent('message', {
+              data: {
+                ...request,
+                version: 1,
+                type: 'response',
+                status: 'ok',
+                payload,
+              },
+            }),
+          ),
+        );
+      },
+    });
+    const browser = window as Window & { chrome?: object };
+    Object.defineProperty(
+      browser.chrome ?? browser,
+      browser.chrome ? 'webview' : 'chrome',
+      { value: browser.chrome ? webview : { webview } },
+    );
+  });
+  await page.goto('/');
+  await expect(page.getByText('2 KiB/s')).toBeVisible();
+  await expect(
+    page
+      .getByRole('img', { name: 'Download and upload speed over time' })
+      .locator('svg'),
+  ).toBeVisible();
+  await page.getByRole('link', { name: 'Connections' }).click();
+  await expect(
+    page.getByRole('cell', { name: '127.0.0.1:3444' }),
+  ).toBeVisible();
+  await page.getByLabel('Address family').selectOption('6');
+  await expect(page.getByRole('cell', { name: '[::1]:5454' })).toBeVisible();
+  await expect(page.getByRole('cell', { name: '127.0.0.1:3444' })).toHaveCount(
+    0,
+  );
+  await page
+    .getByRole('combobox', { name: 'Protocol', exact: true })
+    .selectOption('TCP');
+  await expect(
+    page.getByText('No connections match these filters.'),
+  ).toBeVisible();
+});

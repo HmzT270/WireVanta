@@ -1,8 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import {
   Activity,
+  ArrowDownUp,
+  AppWindow,
   CircleHelp,
   LayoutDashboard,
+  Network,
   Radio,
   RefreshCw,
   Settings2,
@@ -19,9 +22,18 @@ import {
   usePreferences,
 } from '../core/preferences';
 import { Tooltip } from '../shared/ui/Tooltip';
+import {
+  ApplicationsPage,
+  ConnectionsPage,
+  RatePanel,
+  TrafficPage,
+} from '../features/traffic/TrafficPages';
 
 const navigation = [
   { path: '/', label: 'overview', Icon: LayoutDashboard },
+  { path: '/traffic', label: 'traffic', Icon: ArrowDownUp },
+  { path: '/applications', label: 'applications', Icon: AppWindow },
+  { path: '/connections', label: 'connections', Icon: Network },
   { path: '/settings', label: 'settings', Icon: Settings2 },
   { path: '/about', label: 'about', Icon: CircleHelp },
 ] as const;
@@ -179,9 +191,13 @@ export function App() {
                       </div>
                     </dl>
                   </section>
+                  <RatePanel overview />
                 </>
               }
             />
+            <Route path="/traffic" element={<TrafficPage />} />
+            <Route path="/applications" element={<ApplicationsPage />} />
+            <Route path="/connections" element={<ConnectionsPage />} />
             <Route
               path="/settings"
               element={

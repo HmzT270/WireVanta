@@ -264,6 +264,114 @@ p {
   border-radius: 6px;
   padding: 20px;
 }
+.measurement-panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 16px 18px;
+}
+.connection + .measurement-panel {
+  margin-top: 16px;
+}
+.measurement-heading,
+.measurement-filters,
+.rate-legend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.measurement-heading {
+  justify-content: space-between;
+}
+.measurement-state {
+  max-width: none;
+}
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+.metric-grid > div {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  background: var(--base);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 12px;
+}
+.metric-grid span,
+.rate-legend {
+  color: var(--muted);
+}
+.metric-grid strong {
+  font-size: clamp(15px, 2.8vw, 24px);
+  overflow-wrap: anywhere;
+}
+.rate-legend {
+  margin-top: 12px;
+  font-size: 12px;
+}
+.rate-legend span::before {
+  content: '';
+  display: inline-block;
+  width: 16px;
+  margin: 0 6px 3px 0;
+  border-top: 2px solid var(--accent);
+}
+.rate-legend span + span::before {
+  border-top: 2px dashed var(--muted);
+}
+.rate-chart {
+  min-width: 0;
+  height: 204px;
+}
+.measurement-filters {
+  align-items: end;
+}
+.measurement-filter {
+  display: grid;
+  gap: 5px;
+  width: fit-content;
+  margin-bottom: 12px;
+  color: var(--muted);
+}
+.measurement-filter select,
+.measurement-filter input {
+  max-width: 100%;
+  width: 100%;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 7px;
+  background: var(--base);
+}
+.table-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  background: var(--surface);
+}
+.data-table th,
+.data-table td {
+  padding: 8px 11px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.data-table th {
+  color: var(--muted);
+  background: var(--rail);
+}
+.data-table tbody tr:last-child td {
+  border-bottom: 0;
+}
 .setting-row {
   display: flex;
   justify-content: space-between;
