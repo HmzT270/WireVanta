@@ -18,4 +18,4 @@ Fazlar sırayla yürütülür. Faz raporu, ayrıntılı commit ve push tamamland
 | 11 | [Intelligent Analytics](phases/phase-11.md) | Baseline ve açıklanabilir istatistik |
 | 12 | [Desktop Experience & Branding](phases/phase-12.md) | Logo onayı, locale ve native GUI |
 | 13 | [Quality, Security & Performance Hardening](phases/phase-13.md) | Windows işlevsel ve güvenlik kanıtı, idle, Dashboard ve RC. Geliştirme teslim edildi |
-| 14 | [Windows Installer & Production Release](phases/phase-14.md) | Gerçek MSI/EXE, offline kurulum, upgrade, rollback, uninstall ve [yayın kabul kapısı](../release/production-acceptance.md) |
+| 14 | [Windows Installer & Production Release](phases/phase-14.md) | MSI/Burn yaşam döngüsü ve kurulu Desktop Windows VM’de doğrulandı. Geliştirme teslim edildi. [Yayın kabulü BLOCKED](../release/production-acceptance.md) |

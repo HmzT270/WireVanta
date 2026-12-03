@@ -2,6 +2,11 @@ using WireVanta.Service;
 
 try
 {
+    if (args is ["--installer", ..])
+    {
+        await InstallerLifecycle.RunAsync(args);
+        return 0;
+    }
     using var host = ServiceHost.Build(args);
     await host.RunAsync();
     return 0;

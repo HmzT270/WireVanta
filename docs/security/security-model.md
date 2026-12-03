@@ -14,3 +14,7 @@ Firewall işlemi giden uygulama engeliyle sınırlıdır. Servis ETW veya IP Hel
 - ETW süreç ve ağ metadatası ile SQLite/backup dosyaları makine verisidir. Dağıtımın ProgramData ACL’si SYSTEM, yönetici ve ürünün service SID’siyle sınırlandırılır. Kurulu yetkisiz hesap reddi VM’de doğrulanır.
 - ETW VM tanılaması mevcut Named Pipe telemetri yetkisini kullanır. İsteğe bağlı yanıt toplu sayaçları, abonelik durumunu, sınırlandırılmış hata kodunu, örnek başına en çok 32 süreç reddi ve 32 süreç sonrası doğrulanmış atıf ile 64 ağ olay biçimi toplamını taşır. PID kanıtı olay türü, byte, süreç nesli ve zaman sınırlarıyla sınırlıdır. TCP adresleri, portlar ve bağlantı kimliği yalnız kısa ömürlü bellek karşılaştırmasında kullanılır. VM raporu kendi gönderici ve alıcı PID’lerinin atıf kanıtını alır.
 - Yeni VM koşusu gerçek hizmet, yerel IPC ve dört loopback protokol/aile kombinasyonu için kanıt üretir. Windows politikası matrisi, uzun koşu ve installer kabul koşulları ayrıca izlenir.
+
+## Phase 14 kurulum işlemleri
+
+MSI, sabit Program Files konumundaki Service EXE’sini ayrı bir LocalSystem sürecinde allowlist ile çağırır. Bu giriş ProgramData ACL ve yönlendirme kontrolü, SQLite transaction snapshot’ı, rollback veya SCM ile eşlenen Named Pipe sağlık okuması içindir. Kurulu LocalService çalışma modu, React ve üretim IPC yüzeyi bu işlemleri açmaz. Normal kurulum ve ayrı Windows kimlikleriyle UAC Phase 14 VM kanıtı gerektirir.

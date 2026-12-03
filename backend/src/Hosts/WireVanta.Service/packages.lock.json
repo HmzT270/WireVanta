@@ -385,6 +385,13 @@
           "Grpc.Core.Api": "[2.85.0, )"
         }
       },
+      "wirevanta.ipc.client": {
+        "type": "Project",
+        "dependencies": {
+          "Grpc.Net.Client": "[2.85.0, )",
+          "WireVanta.Contracts": "[1.0.0, )"
+        }
+      },
       "wirevanta.ipc.server": {
         "type": "Project",
         "dependencies": {

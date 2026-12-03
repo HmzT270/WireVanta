@@ -7,6 +7,7 @@
         <DefineConstants>InstallerVersion=$(InstallerVersion);ProductMsi=$(ProductMsi);WebView2Installer=$(WebView2Installer)</DefineConstants>
     </PropertyGroup>
     <ItemGroup>
+        <EmbeddedResource Remove="Localization/**/*.wxl" />
         <PackageReference Include="WixToolset.Bal.wixext" />
         <PackageReference Include="WixToolset.Util.wixext" />
     </ItemGroup>

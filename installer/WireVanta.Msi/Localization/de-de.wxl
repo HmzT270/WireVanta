@@ -5,4 +5,5 @@
   <String Id="ServiceDescription" Value="Lokale Netzwerkmessung für WireVanta" />
   <String Id="BundleRequired" Value="Installieren Sie die erforderliche WebView2 Runtime mit dem WireVanta-Setup." />
   <String Id="DowngradeBlocked" Value="Eine neuere Version von WireVanta ist bereits installiert." />
+  <String Id="RollbackRequired" Value="Für diese Installation muss das Windows Installer-Rollback aktiviert sein." />
 </WixLocalization>

@@ -11,6 +11,7 @@
         <ProjectReference Include="../../Modules/Analytics/WireVanta.Modules.Analytics.csproj" />
         <ProjectReference Include="../../Platform/WireVanta.Platform.Windows/WireVanta.Platform.Windows.csproj" />
         <ProjectReference Include="../../Persistence/WireVanta.Persistence/WireVanta.Persistence.csproj" />
+        <ProjectReference Include="../../../../desktop/src/WireVanta.IPC.Client/WireVanta.IPC.Client.csproj" />
         <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" />
         <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
         <PackageReference Include="Serilog.AspNetCore" />

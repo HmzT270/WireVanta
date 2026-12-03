@@ -1,8 +1,13 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
     <Package Name="WireVanta" Manufacturer="WireVanta" Scope="perMachine"
-             Version="$(var.InstallerVersion)" UpgradeCode="92BC3E60-871B-467B-8774-E70762310A2E"
+             Version="$(var.InstallerVersion)" ProductCode="$(var.ProductCode)" UpgradeCode="92BC3E60-871B-467B-8774-E70762310A2E"
              Language="!(loc.ProductLanguage)" Codepage="1254" InstallerVersion="500">
-        <MajorUpgrade Schedule="afterInstallInitialize" DowngradeErrorMessage="!(loc.DowngradeBlocked)" />
+        <?if $(var.InstallerVersion) = 1.0.0 ?>
+        <!-- Keep the shared service component registered, including its SCM SID type, throughout rollback. -->
+        <MajorUpgrade Schedule="afterInstallExecute" IgnoreLanguage="yes" DowngradeErrorMessage="!(loc.DowngradeBlocked)" />
+        <?else?>
+        <MajorUpgrade Schedule="afterInstallInitialize" IgnoreLanguage="yes" DowngradeErrorMessage="!(loc.DowngradeBlocked)" />
+        <?endif?>
         <MediaTemplate EmbedCab="yes" CompressionLevel="medium" />
         <Icon Id="WireVantaIcon" SourceFile="../../desktop/src/WireVanta.Desktop/Branding/WireVanta.ico" />
         <Property Id="ARPPRODUCTICON" Value="WireVantaIcon" />
@@ -15,8 +20,55 @@
         <CustomAction Id="SetWireVantaServiceSid" Directory="System64Folder"
                       ExeCommand="&quot;[System64Folder]sc.exe&quot; sidtype WireVanta unrestricted"
                       Execute="deferred" Impersonate="no" Return="check" />
+        <?if $(var.InstallerVersion) = 1.0.0 ?>
+        <Launch Condition="NOT RollbackDisabled" Message="!(loc.RollbackRequired)" />
+        <Property Id="WVPURGE" Secure="yes" />
+        <Property Id="WireVantaUpgradeKey" Hidden="yes" />
+        <SetProperty Id="WireVantaUpgradeKey" Value="[MsiRestartManagerSessionKey]" Before="InstallValidate" Sequence="execute"
+                     Condition="NOT Installed OR REINSTALL" />
+        <CustomAction Id="RestoreUpgradeDatabase" FileRef="ServiceExe" ExeCommand="--installer restore &quot;[WireVantaUpgradeKey]&quot;"
+                      Execute="rollback" Impersonate="no" Return="check" HideTarget="yes" />
+        <CustomAction Id="CaptureUpgradeDatabase" FileRef="ServiceExe" ExeCommand="--installer capture &quot;[WireVantaUpgradeKey]&quot;"
+                      Execute="deferred" Impersonate="no" Return="check" HideTarget="yes" />
+        <CustomAction Id="CommitUpgradeDatabase" FileRef="ServiceExe" ExeCommand="--installer commit &quot;[WireVantaUpgradeKey]&quot;"
+                      Execute="commit" Impersonate="no" Return="check" HideTarget="yes" />
+        <CustomAction Id="CheckServiceHealth" FileRef="ServiceExe" ExeCommand="--installer health"
+                      Execute="deferred" Impersonate="no" Return="check" />
+        <CustomAction Id="CheckServiceStorage" FileRef="ServiceExe" ExeCommand="--installer storage-check"
+                      Execute="deferred" Impersonate="no" Return="check" />
+        <CustomAction Id="CheckOwnedService" FileRef="ServiceExe" ExeCommand="--installer uninstall-check"
+                      Execute="deferred" Impersonate="no" Return="check" />
+        <CustomAction Id="RollbackReadersGroup" FileRef="ServiceExe" ExeCommand="--installer readers-rollback &quot;[WireVantaUpgradeKey]&quot;"
+                      Execute="rollback" Impersonate="no" Return="check" HideTarget="yes" />
+        <CustomAction Id="CreateReadersGroup" FileRef="ServiceExe" ExeCommand="--installer readers-new &quot;[WireVantaUpgradeKey]&quot;"
+                      Execute="deferred" Impersonate="no" Return="check" HideTarget="yes" />
+        <CustomAction Id="CheckReadersGroup" FileRef="ServiceExe" ExeCommand="--installer readers-existing &quot;[WireVantaUpgradeKey]&quot;"
+                      Execute="deferred" Impersonate="no" Return="check" HideTarget="yes" />
+        <Binary Id="OwnedResourceCleanup" SourceFile="$(var.CleanupExe)" />
+        <CustomAction Id="CommitKeepData" BinaryRef="OwnedResourceCleanup" ExeCommand="keep"
+                      Execute="commit" Impersonate="no" Return="check" />
+        <CustomAction Id="CommitPurgeData" BinaryRef="OwnedResourceCleanup" ExeCommand="purge"
+                      Execute="commit" Impersonate="no" Return="check" />
+        <?endif?>
         <InstallExecuteSequence>
             <Custom Action="SetWireVantaServiceSid" Before="StartServices" Condition="$WireVantaService = 3" />
+            <?if $(var.InstallerVersion) = 1.0.0 ?>
+            <Custom Action="CheckOwnedService" Before="StopServices" Condition="Installed AND REMOVE = &quot;ALL&quot;" />
+            <Custom Action="CheckServiceStorage" After="InstallServices" Condition="$WireVantaService = 3" />
+            <Custom Action="RestoreUpgradeDatabase" After="CheckServiceStorage" Condition="WIX_UPGRADE_DETECTED AND NOT Installed" />
+            <Custom Action="CaptureUpgradeDatabase" After="RestoreUpgradeDatabase" Condition="WIX_UPGRADE_DETECTED AND NOT Installed" />
+            <Custom Action="RollbackReadersGroup" After="CaptureUpgradeDatabase" Condition="$WireVantaService = 3" />
+            <Custom Action="CreateReadersGroup" After="RollbackReadersGroup"
+                    Condition="$WireVantaService = 3 AND NOT Installed AND NOT WIX_UPGRADE_DETECTED" />
+            <Custom Action="CheckReadersGroup" After="CreateReadersGroup"
+                    Condition="$WireVantaService = 3 AND (Installed OR WIX_UPGRADE_DETECTED)" />
+            <Custom Action="CheckServiceHealth" After="StartServices" Condition="$WireVantaService = 3" />
+            <Custom Action="CommitUpgradeDatabase" After="CheckServiceHealth" Condition="WIX_UPGRADE_DETECTED AND NOT Installed" />
+            <Custom Action="CommitKeepData" After="RemoveFiles"
+                    Condition="Installed AND REMOVE = &quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE AND WVPURGE &lt;&gt; &quot;1&quot;" />
+            <Custom Action="CommitPurgeData" After="CommitKeepData"
+                    Condition="Installed AND REMOVE = &quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE AND WVPURGE = &quot;1&quot;" />
+            <?endif?>
         </InstallExecuteSequence>
 
         <StandardDirectory Id="ProgramFiles64Folder">
@@ -39,7 +91,9 @@
                     </Component>
                     <Component Id="ReadersGroup" Guid="533A71FE-BA73-47AA-B36B-AA78165CE8DA">
                         <RegistryValue Root="HKLM" Key="Software\WireVanta" Name="ReadersGroup" Value="1" Type="integer" KeyPath="yes" />
+                        <?if $(var.InstallerVersion) != 1.0.0 ?>
                         <util:Group Id="WireVantaReaders" Name="WireVanta Readers" CreateGroup="yes" RemoveOnUninstall="no" />
+                        <?endif?>
                     </Component>
                     <Component Id="SqliteRuntime" Guid="759FF6D7-6A11-4EB3-80AA-F05BA5B4122C">
                         <File Source="!(bindpath.service)\e_sqlite3.dll" DefaultLanguage="0" KeyPath="yes" />

@@ -1,6 +1,6 @@
 # WireVanta 1.0.0 üretim kabulü
 
-**Üretim durumu** BLOCKED. Phase 13 geliştirme teslimi tamamlandı. Phase 14 derleme ve kurulum geliştirmesi yürütülebilir. Yayın için aşağıdaki zorunlu kontrollerin her biri PASS olmalıdır. [Master plan](../roadmap/master-plan.md)
+**Üretim durumu** BLOCKED. Phase 13 ve Phase 14 geliştirme teslimi tamamlandı. Yayın için aşağıdaki zorunlu kontrollerin her biri PASS olmalıdır. [Master plan](../roadmap/master-plan.md)
 
 ## Kabul matrisi
 
@@ -9,11 +9,14 @@
 | LocalService, sıfır TCP listener, Reader ACL, iki hesapla UAC, firewall ve GPO, tepsi SCM | PASS · gerçek Windows | Phase 13 kanıtı |
 | TCP/UDP IPv4/IPv6, kontrollü burst, bağımsız peer, iki VPN çevrimi ve IPC toparlanması | PASS · gerçek Windows | Phase 13 kanıtı |
 | Resmi 10 dakika idle, Dashboard p95 ve kısa örnekleme ön doğrulaması | PASS · gerçek Windows | Phase 13 kanıtı |
-| Yerel kalite kontrolleri ve C# CodeQL | PASS · Phase 13 | Nihai değişiklikler için ilgili kontrolleri yeniden çalıştır |
+| Yerel kalite ve güvenlik kontrolleri | PASS · Phase 14, 157 .NET, 9 Vitest, 9 Playwright. C# ve JS/TS CodeQL bulgusuz | [Phase 14 raporu](../roadmap/reports/phase-14-report.md) |
 | Resmi 30 dakika normal yük | FAIL · son koşuda 58/60 çevrim ve 36,776 sn VirtualBox heartbeat kesintisi | DEFERRED → Phase 14 yayın öncesi nihai kabul |
 | Resmi 24 saat kesintisiz soak | NOT RUN · normal yük koşusu tamamlanmadı | DEFERRED → Phase 14 yayın öncesi nihai kabul |
 | Gerçek Windows uyku/devam | BLOCKED · ortamın firmware'i Windows uyku durumlarını sunmuyor | DEFERRED → Phase 14 yayın öncesi nihai kabul |
-| Temiz Windows MSI ve Burn yaşam döngüsü | DEFERRED → Phase 14 | Phase 14 VM kanıtı gerekli |
+| Windows MSI ve Burn yaşam döngüsü | PASS · İngilizce ve Almanca MSI, Türkçe offline Burn, repair, keep/purge, yükseltme, downgrade engeli, kontrollü rollback, sahiplik kontrollü firewall temizliği, LocalService, IPC, SQLite ve gerçek trafik | Runtime eksik senaryosu ve diğer yayın kontrolleri ayrı izlenir. [Phase 14 raporu](../roadmap/reports/phase-14-report.md) |
+| Kurulu Desktop | PASS · standart kullanıcı, WebView2, üç dil, Açık/Sistem/Koyu seçimi ve Desktop kapandıktan sonra servis sağlığı | [Phase 14 raporu](../roadmap/reports/phase-14-report.md) |
+| Runtime eksikken çevrimdışı kurulum | BLOCKED · WireVanta-Test üzerinde Windows ile gelen ortak WebView2 Runtime kurulu | Runtime bulunmayan referans Windows ortamı gerekli |
+| Nihai imza ve SmartScreen | Authenticode `NotSigned` · SmartScreen NOT RUN | Gerçek Windows gözlemi açık |
 
 Geçmiş FAIL, NOT RUN ve BLOCKED sonuçları ile PASS ölçümleri [Phase 13 raporunda](../roadmap/reports/phase-13-report.md) korunur. Yeni uzun koşular mevcut VirtualBox ortamında başlatılmaz.
 
@@ -23,5 +26,5 @@ Geçmiş FAIL, NOT RUN ve BLOCKED sonuçları ile PASS ölçümleri [Phase 13 ra
 - [ ] Aynı referans kriterleriyle resmi 24 saat kesintisiz soak. Mevcut araçtaki süre ve eşikleri uygula. Kaynak, trafik, IPC, ETW ve kuyruk ölçümlerini ve kapanışı doğrula.
 - [ ] Gerçek Windows uyku ve devam olaylarını, sayaç baseline yenilenmesini, IPC yeniden bağlanmasını ve sürdürülen trafik ölçümünü doğrula. Hypervisor pause ve kayıtlı durum bu kontrol için geçersizdir.
 - [ ] Clean Windows offline, standart hesap/UAC, üç dil, runtime yok/mevcut, MSI ve EXE, repair, upgrade ve rollback, keep/purge ve kurulum sonrası service, pipe, SQLite ve gerçek trafik smoke sonuçlarını ekle.
-- [ ] Final x64 MSI ve Burn EXE, iki uygulama EXE’si, SHA256SUMS, release notes, üçüncü taraf bildirimleri ve SBOM doğrulansın. Nihai baytlardan hash üret. Authenticode ve SmartScreen durumunu kaydet.
+- [ ] Final x64 MSI ve Burn EXE, iki uygulama EXE’si, SHA256SUMS, release notes, üçüncü taraf bildirimleri ve SBOM doğrulansın. Nihai baytlardan hash üret. Authenticode ve SmartScreen durumunu kaydet. Yerel aday doğrulaması [Phase 14 raporunda](../roadmap/reports/phase-14-report.md).
 - [ ] Bütün zorunlu sonuçları, ortamı ve doğrulanmış kanıt referanslarını Phase 14 raporuna işle. Dış yayın ve tag yetkisini kullanıcıda bırak.

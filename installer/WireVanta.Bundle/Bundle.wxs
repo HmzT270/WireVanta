@@ -4,15 +4,28 @@
             UpgradeCode="922F2DEE-2EA6-49E7-89EA-888EA55C48B5" Compressed="yes"
             IconSourceFile="../../desktop/src/WireVanta.Desktop/Branding/WireVanta.ico">
         <BootstrapperApplication>
-            <bal:WixStandardBootstrapperApplication Theme="hyperlinkLicense" LicenseUrl="" />
+            <bal:WixStandardBootstrapperApplication Theme="hyperlinkLicense" LicenseUrl="" SuppressOptionsUI="yes" />
+            <?if $(var.InstallerVersion) = 1.0.0 ?>
+            <Payload Name="1031\thm.wxl" SourceFile="Localization/de-de.theme.wxl" />
+            <Payload Name="1055\thm.wxl" SourceFile="Localization/tr-tr.theme.wxl" />
+            <?endif?>
         </BootstrapperApplication>
+        <?if $(var.InstallerVersion) = 1.0.0 ?>
+        <Variable Name="WVPURGE" Type="string" Value="0" bal:Overridable="yes" />
+        <?endif?>
         <util:RegistrySearch Id="CheckMachineWebView2" Root="HKLM" Bitness="always32" Result="value"
                              Key="SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" Value="pv"
                              Variable="WvWebView2" />
         <Chain>
             <ExePackage Id="OfflineWebView2" SourceFile="$(var.WebView2Installer)" InstallArguments="/silent /install"
                         DetectCondition="WvWebView2 AND WvWebView2 &lt;&gt; &quot;0.0.0.0&quot;" PerMachine="yes" Permanent="yes" Vital="yes" />
-            <MsiPackage Id="WireVantaMsi" SourceFile="$(var.ProductMsi)" Vital="yes" />
+            <MsiPackage Id="WireVantaMsi" SourceFile="$(var.ProductMsi)" Vital="yes">
+                <?if $(var.InstallerVersion) = 1.0.0 ?>
+                <MsiProperty Name="TRANSFORMS" Value=":[WixStdBALanguageId]"
+                             Condition="NOT WixBundleInstalled AND (WixStdBALanguageId = 1031 OR WixStdBALanguageId = 1055)" />
+                <MsiProperty Name="WVPURGE" Value="1" Condition="WVPURGE = &quot;1&quot;" />
+                <?endif?>
+            </MsiPackage>
         </Chain>
     </Bundle>
 </Wix>

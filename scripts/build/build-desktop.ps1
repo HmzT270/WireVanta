@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param()
+param([switch] $FrontendOnly)
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '../setup/toolchain.ps1')
@@ -19,6 +19,8 @@ finally {
     Pop-Location
 }
 
-Invoke-WireVantaDotNet -Arguments @(
-    'build', 'desktop/src/WireVanta.Desktop/WireVanta.Desktop.csproj', '-c', 'Release', '--no-restore'
-)
+if (!$FrontendOnly) {
+    Invoke-WireVantaDotNet -Arguments @(
+        'build', 'desktop/src/WireVanta.Desktop/WireVanta.Desktop.csproj', '-c', 'Release', '--no-restore'
+    )
+}

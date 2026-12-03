@@ -5,6 +5,7 @@
   <String Id="ServiceDescription" Value="WireVanta yerel ağ ölçümü" />
   <String Id="BundleRequired" Value="Gerekli WebView2 Runtime için WireVanta kurulum EXE’sini kullan." />
   <String Id="DowngradeBlocked" Value="WireVanta’nın daha yeni bir sürümü zaten kurulu." />
+  <String Id="RollbackRequired" Value="Bu kurulum için Windows Installer geri alma özelliği etkin olmalıdır." />
   <String Id="msierrGRPFailedGroupCreate" Value="Yerel grup oluşturulamadı. ([2] [3] [4] [5])" />
   <String Id="msierrGRPFailedGroupCreateExists" Value="Yerel grup zaten var. ([2] [3] [4] [5])" />
 </WixLocalization>

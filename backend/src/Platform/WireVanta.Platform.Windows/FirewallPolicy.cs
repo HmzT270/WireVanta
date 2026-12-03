@@ -122,6 +122,25 @@ public sealed class FirewallPolicy(bool production) : IFirewallOperations
     public static string Apply(Guid id, string path, bool previousEnabled, bool previousExists, bool enable) =>
         Apply(id, path, previousEnabled, previousExists, enable, OpenPolicy, CreateRule);
 
+    public static bool RemoveInstallerOwnedRule(Guid id) => RemoveInstallerOwnedRule(id, OpenPolicy);
+
+    internal static bool RemoveInstallerOwnedRule(Guid id, Func<object> openPolicy)
+    {
+        dynamic policy = openPolicy();
+        var rule = FindSingle(policy, id);
+        if (rule is null || !TryReadOwned((object)rule, id, out _)) return false;
+        if ((int)policy.LocalPolicyModifyState != 0)
+        {
+            throw new InvalidOperationException("Windows policy prevents removal of an owned firewall rule.");
+        }
+        policy.Rules.Remove(Name(id));
+        if (FindSingle(openPolicy(), id) is not null)
+        {
+            throw new InvalidOperationException("Windows did not confirm removal of the owned firewall rule.");
+        }
+        return true;
+    }
+
     internal static string Apply(Guid id, string path, bool previousEnabled, bool previousExists, bool enable,
         Func<object> openPolicy, Func<Guid, string, object> createRule)
     {

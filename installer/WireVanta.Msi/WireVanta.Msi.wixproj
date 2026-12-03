@@ -4,7 +4,9 @@
         <InstallerPlatform>x64</InstallerPlatform>
         <OutputName>WireVanta-$(ReleaseVersion)-win-x64</OutputName>
         <Cultures>en-us;de-de;tr-tr</Cultures>
-        <DefineConstants>InstallerVersion=$(InstallerVersion)</DefineConstants>
+        <ProductCode Condition="'$(InstallerVersion)' == '1.0.0'">{E0AFDF75-96FC-4960-8C1B-0B56EB77CFC6}</ProductCode>
+        <ProductCode Condition="'$(ProductCode)' == ''">*</ProductCode>
+        <DefineConstants>InstallerVersion=$(InstallerVersion);ProductCode=$(ProductCode);CleanupExe=$(CleanupExe)</DefineConstants>
         <!-- SQLite ships one language-neutral DLL without a PE language resource. Package.wxs declares 0 explicitly. -->
         <SuppressSpecificWarnings>1101</SuppressSpecificWarnings>
     </PropertyGroup>

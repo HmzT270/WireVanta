@@ -60,6 +60,27 @@ public sealed class FirewallRuleChangeTests
         Assert.Throws<InvalidOperationException>(() => Change(policy, true, true, false));
     }
 
+    [Fact]
+    public void InstallerRemovalRequiresAnExactOwnedRuleAndReadsBackItsRemoval()
+    {
+        var policy = new TestPolicy();
+        var owned = new TestRule(RuleId, Executable);
+        var foreign = new TestRule(RuleId, Executable) { Grouping = "Other product" };
+        policy.Rules.Add(foreign);
+        Assert.False(FirewallPolicy.RemoveInstallerOwnedRule(RuleId, () => policy));
+        Assert.Same(foreign, Assert.Single(policy.Rules));
+        policy.Rules.Remove(foreign.Name);
+        policy.Rules.Add(owned);
+        policy.LocalPolicyModifyState = 1;
+        Assert.Throws<InvalidOperationException>(() => FirewallPolicy.RemoveInstallerOwnedRule(RuleId, () => policy));
+        Assert.Same(owned, Assert.Single(policy.Rules));
+        policy.LocalPolicyModifyState = 0;
+        var reads = 0;
+        Assert.True(FirewallPolicy.RemoveInstallerOwnedRule(RuleId, () => { reads++; return policy; }));
+        Assert.Equal(2, reads);
+        Assert.Empty(policy.Rules);
+    }
+
     private static string Change(TestPolicy policy, bool wasEnabled, bool existed, bool enable) =>
         FirewallPolicy.Apply(RuleId, Executable, wasEnabled, existed, enable, () => policy, (id, path) => new TestRule(id, path));
 

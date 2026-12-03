@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WixLocalization xmlns="http://wixtoolset.org/schemas/v4/wxl" Culture="tr-tr" Language="1055">
+  <String Id="Caption" Value="[WixBundleName] Kurulumu" />
+  <String Id="Title" Value="[WixBundleName]" />
+  <String Id="CheckingForUpdatesLabel" Value="Güncellemeler denetleniyor." />
+  <String Id="UpdateButton" Value="[WixStdBAUpdateAvailable] sürümüne &amp;güncelle" />
+  <String Id="InstallHeader" Value="Hoş geldiniz" />
+  <String Id="InstallMessage" Value="Kurulum [WixBundleName] uygulamasını yükleyecek. Devam etmek için Yükle’yi seçin." />
+  <String Id="InstallMessageOptions" Value="Kurulum [WixBundleName] uygulamasını yükleyecek. Devam etmek için Yükle’yi seçin." />
+  <String Id="InstallVersion" Value="Sürüm [WixBundleVersion]" />
+  <String Id="ConfirmCancelMessage" Value="İşlemi iptal etmek istiyor musunuz?" />
+  <String Id="ExecuteUpgradeRelatedBundleMessage" Value="Önceki sürüm" />
+  <String Id="HelpHeader" Value="Kurulum yardımı" />
+  <String Id="HelpText" Value="/install yükler. /repair onarır. /uninstall kaldırır. /layout [dizin] yerel kopya oluşturur.&#xA;/passive ilerlemeyi gösterir. /quiet arayüzü gizler.&#xA;/norestart yeniden başlatmayı engeller. /log [dosya] günlük dosyasını seçer." />
+  <String Id="HelpCloseButton" Value="&amp;Kapat" />
+  <String Id="InstallLicenseLinkText" Value="[WixBundleName] &lt;a href=&quot;#&quot;&gt;lisans koşulları&lt;/a&gt;." />
+  <String Id="InstallAcceptCheckbox" Value="Lisans koşullarını &amp;kabul ediyorum" />
+  <String Id="InstallOptionsButton" Value="&amp;Seçenekler" />
+  <String Id="InstallInstallButton" Value="&amp;Yükle" />
+  <String Id="InstallCancelButton" Value="&amp;İptal" />
+  <String Id="OptionsHeader" Value="Kurulum seçenekleri" />
+  <String Id="OptionsLocationLabel" Value="Kurulum dizini" />
+  <String Id="OptionsPerUserScopeText" Value="Yalnız &amp;benim için yükle" />
+  <String Id="OptionsPerMachineScopeText" Value="&amp;Tüm kullanıcılar için yükle" />
+  <String Id="OptionsBrowseButton" Value="&amp;Gözat" />
+  <String Id="OptionsOkButton" Value="&amp;Tamam" />
+  <String Id="OptionsCancelButton" Value="&amp;İptal" />
+  <String Id="ProgressHeader" Value="Kurulum sürüyor" />
+  <String Id="ProgressLabel" Value="İşleniyor" />
+  <String Id="OverallProgressPackageText" Value="Kurulum hazırlanıyor." />
+  <String Id="ProgressCancelButton" Value="&amp;İptal" />
+  <String Id="ModifyHeader" Value="Kurulumu değiştir" />
+  <String Id="ModifyRepairButton" Value="&amp;Onar" />
+  <String Id="ModifyUninstallButton" Value="&amp;Kaldır" />
+  <String Id="ModifyCancelButton" Value="&amp;İptal" />
+  <String Id="SuccessHeader" Value="Kurulum başarılı" />
+  <String Id="SuccessCacheHeader" Value="Paket dosyaları kaydedildi" />
+  <String Id="SuccessInstallHeader" Value="Yükleme tamamlandı" />
+  <String Id="SuccessLayoutHeader" Value="Yerel kopya oluşturuldu" />
+  <String Id="SuccessModifyHeader" Value="Değişiklik tamamlandı" />
+  <String Id="SuccessRepairHeader" Value="Onarım tamamlandı" />
+  <String Id="SuccessUninstallHeader" Value="Kaldırma tamamlandı" />
+  <String Id="SuccessUnsafeUninstallHeader" Value="Kaldırma tamamlandı" />
+  <String Id="SuccessLaunchButton" Value="&amp;Aç" />
+  <String Id="SuccessRestartText" Value="Uygulamayı kullanmadan önce bilgisayarı yeniden başlatın." />
+  <String Id="SuccessUninstallRestartText" Value="Kaldırmayı tamamlamak için bilgisayarı yeniden başlatın." />
+  <String Id="SuccessRestartButton" Value="&amp;Yeniden başlat" />
+  <String Id="SuccessCloseButton" Value="&amp;Kapat" />
+  <String Id="FailureHeader" Value="Kurulum başarısız" />
+  <String Id="FailureCacheHeader" Value="Paket dosyaları kaydedilemedi" />
+  <String Id="FailureInstallHeader" Value="Yükleme başarısız" />
+  <String Id="FailureLayoutHeader" Value="Yerel kopya oluşturulamadı" />
+  <String Id="FailureModifyHeader" Value="Değişiklik başarısız" />
+  <String Id="FailureRepairHeader" Value="Onarım başarısız" />
+  <String Id="FailureUninstallHeader" Value="Kaldırma başarısız" />
+  <String Id="FailureUnsafeUninstallHeader" Value="Kaldırma başarısız" />
+  <String Id="FailureHyperlinkLogText" Value="Ayrıntılar için &lt;a href=&quot;#&quot;&gt;günlük dosyasına&lt;/a&gt; bakın." />
+  <String Id="FailureRestartText" Value="Geri almayı tamamlamak için bilgisayarı yeniden başlatın." />
+  <String Id="FailureRestartButton" Value="&amp;Yeniden başlat" />
+  <String Id="FailureCloseButton" Value="&amp;Kapat" />
+  <String Id="FilesInUseTitle" Value="Dosyalar kullanımda" />
+  <String Id="FilesInUseLabel" Value="Bazı uygulamalar kurulumun değiştirmesi gereken dosyaları kullanıyor." />
+  <String Id="FilesInUseNetfxCloseRadioButton" Value="&amp;Uygulamaları kapat." />
+  <String Id="FilesInUseCloseRadioButton" Value="Uygulamaları &amp;kapat ve yeniden açmayı dene." />
+  <String Id="FilesInUseDontCloseRadioButton" Value="Uygulamaları açık bırak. &amp;Yeniden başlatma gerekir." />
+  <String Id="FilesInUseRetryButton" Value="&amp;Yeniden dene" />
+  <String Id="FilesInUseIgnoreButton" Value="&amp;Yoksay" />
+  <String Id="FilesInUseExitButton" Value="&amp;Çık" />
+</WixLocalization>

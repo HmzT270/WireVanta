@@ -12,6 +12,6 @@ Phase 13 geliştirme teslimi ve master plandaki teknik bağımlılıklar geçerl
 
 ## Kabul
 
-Phase 13 RC, son build ve VM kurulum kabul kanıtı zorunlu. Üç ertelenmiş sonuç PASS olana kadar nihai üretim yayını **BLOCKED**. Mevcut VirtualBox ortamında yeni uzun koşu başlatılmaz. Ayrıcalıklı işlemler için açık izin gerekir. Dış yayın kullanıcıya ait.
+Phase 13 RC, son build ve VM kurulum kabul kanıtı zorunlu. Üç ertelenmiş sonuç ve Phase 14’ün zorunlu kurulum kontrolleri PASS olana kadar nihai üretim yayını **BLOCKED**. Mevcut VirtualBox ortamında yeni uzun koşu başlatılmaz. Ayrıcalıklı işlemler için açık izin gerekir. Dış yayın kullanıcıya ait. Gözlenen Windows sonuçları ve açık senaryolar [Phase 14 raporunda](../reports/phase-14-report.md) izlenir.
 
 İlgili teknik belgeleri güncelle. Türkçe faz raporu, ayrıntılı commit ve push ile geliştirme teslimini kaydet.

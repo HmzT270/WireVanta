@@ -668,6 +668,7 @@
           "Serilog.Sinks.Console": "[6.1.1, )",
           "Serilog.Sinks.File": "[7.0.0, )",
           "WireVanta.Abstractions": "[1.0.0, )",
+          "WireVanta.IPC.Client": "[1.0.0, )",
           "WireVanta.IPC.Server": "[1.0.0, )",
           "WireVanta.Modules.Analytics": "[1.0.0, )",
           "WireVanta.Modules.History": "[1.0.0, )",

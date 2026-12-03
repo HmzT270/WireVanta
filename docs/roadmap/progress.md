@@ -16,7 +16,7 @@
 | 11 | COMPLETED | Yerel sapma hesapları, açıklama ve kullanıcı geri bildirimi. [Phase 11 raporu](reports/phase-11-report.md) |
 | 12 | DELIVERED | WPF DPI/tek örnek ve onaylı W markası. [Phase 12 raporu](reports/phase-12-report.md) |
 | 13 | DELIVERED | Geliştirme tamamlandı. Windows işlevsel ve güvenlik doğrulamaları, resmi 10 dakika idle, Dashboard p95 ve güncel C# CodeQL geçti. Normal yük, soak ve gerçek uyku/devam **DEFERRED → Phase 14 yayın öncesi nihai kabul**. [Phase 13 raporu](reports/phase-13-report.md) |
-| 14 | PLANNED | Phase 13 commit ve push sonrasında başlar. Kurulum yaşam döngüsü, nihai paket ve [yayın kabul kapısı](../release/production-acceptance.md) |
+| 14 | DELIVERED | MSI/Burn yaşam döngüsü, rollback, gerçek yükseltme, downgrade engeli, sahiplik kontrollü kaynak temizliği ve standart kullanıcıda kurulu Desktop geçti. WebView2 eksik ortam, SmartScreen ve ertelenmiş üç sonuç yayın kabulünde açık. [Phase 14 raporu](reports/phase-14-report.md) · [Üretim kabulü BLOCKED](../release/production-acceptance.md) |
 
 ## Yetki ve kabul kaydı
 
