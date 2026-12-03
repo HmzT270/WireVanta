@@ -35,13 +35,25 @@ public sealed class PipeAccessTests
     }
 
     [Fact]
-    public void CreateLocalPipeFailsClosedOnAnInvalidNativeAddress()
+    public void CreateLocalPipeRejectsUnsupportedAddressBeforeCallingWindows()
+    {
+        var acl = new PipeSecurity();
+        Assert.Throws<ArgumentException>(() => PipeTransport.CreateLocalPipe("WireVanta." + new string('x', 300), acl));
+        Assert.Throws<ArgumentException>(() => PipeTransport.CreateLocalPipe("WireVanta\\nested", acl));
+        Assert.Throws<ArgumentException>(() => PipeTransport.CreateLocalPipe("WireVanta\0truncated", acl));
+    }
+
+    [Fact]
+    public void CreateLocalPipePropagatesNativeFailureWhenAnExclusivePipeAlreadyExists()
     {
         using var identity = WindowsIdentity.GetCurrent();
         var acl = new PipeSecurity();
         acl.AddAccessRule(new PipeAccessRule(identity.User!, PipeAccessRights.FullControl, AccessControlType.Allow));
+        var name = "WireVanta.Test." + Guid.NewGuid().ToString("N");
+        using var exclusive = new NamedPipeServerStream(name, PipeDirection.InOut, maxNumberOfServerInstances: 1,
+            PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
         var result = Assert.Throws<System.ComponentModel.Win32Exception>(() =>
-            PipeTransport.CreateLocalPipe("WireVanta." + new string('x', 300), acl));
+            PipeTransport.CreateLocalPipe(name, acl));
         Assert.NotEqual(0, result.NativeErrorCode);
     }
 

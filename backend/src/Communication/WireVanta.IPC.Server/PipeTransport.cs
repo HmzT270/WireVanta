@@ -73,6 +73,13 @@ public static class PipeTransport
 
     internal static NamedPipeServerStream CreateLocalPipe(string name, PipeSecurity security)
     {
+        const string prefix = @"\\.\pipe\";
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        if (name.Length > 256 - prefix.Length || name.AsSpan().ContainsAny('\\', '/', '\0'))
+        {
+            throw new ArgumentException("The local pipe name is outside the supported Windows pipe namespace.", nameof(name));
+        }
+
         const uint overlappedDuplex = 0x40000003;
         const uint rejectRemoteClients = 0x00000008;
         var descriptor = security.GetSecurityDescriptorBinaryForm();
@@ -81,7 +88,7 @@ public static class PipeTransport
         {
             Marshal.Copy(descriptor, 0, data, descriptor.Length);
             var attributes = new SecurityAttributes { Length = Marshal.SizeOf<SecurityAttributes>(), Descriptor = data };
-            var handle = CreateNamedPipe(@"\\.\pipe\" + name, overlappedDuplex, rejectRemoteClients,
+            var handle = CreateNamedPipe(prefix + name, overlappedDuplex, rejectRemoteClients,
                 255, 0, 0, 0, ref attributes);
             if (handle.IsInvalid)
             {

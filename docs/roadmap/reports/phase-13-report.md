@@ -13,6 +13,8 @@
 
 Son yerel kontrolde kilitli .NET restore, format, sıfır uyarılı Release derlemesi ve 143 xUnit testi geçti. Coverlet ölçümünde üretilen protobuf, EF designer/model snapshot ve giriş dosyası hariç 2.484/2.883 satır (%86,16). WPF ayrı uçtan uca kanıtla izlenir. Çevrimdışı npm ci, ESLint, TypeScript, Prettier, Vite, 9 Vitest, 9 Edge E2E ve 13 örnekleyici regresyonu geçti. Vite büyük parça uyarısı sürdü. Git geçmişi ve aşamalanan değişikliklerin maskeli Gitleaks taramasında sır bulunmadı.
 
+İlk GitHub CodeQL koşusu geçti. Windows CI, yerel makinede hata veren 300 karakterli pipe adını kabul etti ve native hata varsayımına dayanan testi FAIL olarak kaydetti. Ürün artık desteklenen ad biçimini Windows API çağrısından önce denetliyor. İkinci test gerçek native hata yolunu tek örnekli ve dolu pipe ile doğruluyor. İki test yerelde geçti. [İlk CI koşusu](https://github.com/HmzT270/WireVanta/actions/runs/47166150266) · [İlk CodeQL koşusu](https://github.com/HmzT270/WireVanta/actions/runs/47166150264)
+
 ## İlk yerel doğrulama ve RC
 
 - **WV-P13-T01** Üretim istemcisi ve yerel SCM relay bağlantısı açık `ReadWrite`/`Synchronize` haklarını kullanıyor. Gerçek Windows pipe üzerinden HTTP/2 başlangıç verisi dar ACL ile doğrulandı. Eşzamanlı replay yalnız tek yetkilendirmeye ve tek kullanıma izin verdi. Onay sonrası iptal ve farklı SID, yanlış oturum, geçersiz ve süresi dolmuş token kontrolleri PASS. Gerçek WPF/WebView2 Named Pipes üzerinden adaptör ölçümü aldı. Console backend TCP dinleyicisi açmadı. Güvenlik modeli ve CodeQL workflow’u güncellendi. npm ve NuGet paket taramalarında bildirim, Gitleaks geçmiş taramasında sır bulunmadı.
