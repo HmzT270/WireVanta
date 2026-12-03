@@ -15,11 +15,13 @@
 | 10 | DELIVERED | Yerel tanılama, maskeli rapor akışı, dosya yazımı ve bildirim geçmişi. [Phase 10 raporu](reports/phase-10-report.md) |
 | 11 | COMPLETED | Yerel sapma hesapları, açıklama ve kullanıcı geri bildirimi. [Phase 11 raporu](reports/phase-11-report.md) |
 | 12 | DELIVERED | WPF DPI/tek örnek ve onaylı W markası. [Phase 12 raporu](reports/phase-12-report.md) |
-| 13–14 | PLANNED | Fazlar rapor, ayrıntılı commit ve push sonrasında sırayla ilerler |
+| 13 | DELIVERED | Geliştirme tamamlandı. Windows işlevsel ve güvenlik doğrulamaları, resmi 10 dakika idle, Dashboard p95 ve güncel C# CodeQL geçti. Normal yük, soak ve gerçek uyku/devam **DEFERRED → Phase 14 yayın öncesi nihai kabul**. [Phase 13 raporu](reports/phase-13-report.md) |
+| 14 | PLANNED | Phase 13 commit ve push sonrasında başlar. Kurulum yaşam döngüsü, nihai paket ve [yayın kabul kapısı](../release/production-acceptance.md) |
 
 ## Yetki ve kabul kaydı
 
 - Proje kişisel ve ticari değil. Kullanıcı WiX 7.0.1 OSMF EULA v1.1'i kabul etti ve proje kapsamlı restore, MSI ve Burn build onayı verdi.
-- Kullanıcı yalnız VirtualBox WireVanta-Test VM’sindeki iki geçici test servisinin oluşturulmasını, çalıştırılmasını ve kaldırılmasını onayladı. Ana işletim sistemindeki servis ve yönetici işlemleri kapsam dışı.
+- Kullanıcı Phase 13 işlemlerini yalnız WireVanta-Test ve WireVanta-Peer ile sınırladı. GuestControl, geçici test servisi, VM içinde izole VPN ve yerel test politikası, ilgili firewall kaynakları ve temizliğe izin verdi. Windows standart hesap ile yönetici belirteçleri ayrı tutulur. Ana Windows'ta servis ve yönetici işlemleri kapsam dışı.
 - Kullanıcı HmzT270/WireVanta deposuna ayrıntılı Türkçe faz commitlerini, push işlemlerini ve otomatik faz geçişlerini onayladı. Attribution eklenmez. Tag ve dış release ayrı yetki gerektirir.
 - Kapsamlı Windows VM, UAC, LocalService, firewall ve sistem entegrasyonu **DEFERRED → Phase 13**. Installer, upgrade, rollback ve uninstall **DEFERRED → Phase 14**. Geliştirme fazının kritik fizibilite/güvenlik, unit/integration ve build kontrolleri aynı fazda kalır.
+- 3 Aralık 2026 kararıyla resmi 30 dakika normal yük, resmi 24 saat soak ve gerçek Windows uyku/devam Phase 14 yayın öncesi kabulüne ertelendi. Önceki sonuçlar ve özgün kriterler geçerli. Üretim doğrulaması üç PASS ve Phase 14 kurulum kabulünü bekler.

@@ -108,6 +108,7 @@
   "firewallPolicyRestricted": "Windows policy prevents local firewall changes.",
   "firewallReadOnly": "Firewall changes require the installed WireVanta service and Windows administrator approval.",
   "chooseProcess": "Choose an observed process",
+  "noFirewallApplications": "Windows has no active, eligible network processes in the current sample.",
   "blockOutbound": "Block outbound",
   "awaitingApproval": "Waiting for native confirmation and Windows approval.",
   "firewallVerified": "Windows confirmed the requested rule state.",

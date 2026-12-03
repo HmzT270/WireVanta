@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using WireVanta.Abstractions;
 using WireVanta.Contracts;
 using WireVanta.IPC.Client;
+using WireVanta.Modules.Traffic;
 using WireVanta.Persistence;
 using WireVanta.Service;
 using Xunit;
@@ -82,6 +83,59 @@ public sealed class StartupTests : IDisposable
     {
         Assert.Throws<ArgumentException>(() => ServiceHost.Build(["--data-dir", root, flag, "http://localhost:5000"]));
         Assert.False(Directory.Exists(root));
+    }
+
+    [Fact]
+    public async Task NamedPipeTelemetryReturnsEtwDiagnosticsOnlyWhenRequested()
+    {
+        using var host = ServiceHost.Build(["--data-dir", root, "--check"]);
+        var state = host.Services.GetRequiredService<TrafficState>();
+        var start = DateTime.UnixEpoch.AddSeconds(1);
+        state.Publish(TrafficFrame.Empty with
+        {
+            ObservedUtcMs = 120000,
+            AttributionStatus = "unavailable",
+            Etw = new(false, "networkRaw=0; processParsed=0", "process-provider:Win32Exception:0x00000005",
+            [
+                new(91, 10, true, 262144, start.AddSeconds(3), start, start.AddSeconds(2),
+                    start.AddTicks(-1), start.AddSeconds(1), null, "after-stop", "connection-close-missing")
+            ],
+            [
+                new(92, 26, true, 262144, start.AddSeconds(3), start, start.AddSeconds(2),
+                    start.AddTicks(-1), start.AddSeconds(1), start.AddSeconds(4), "recovered-after-stop", "endpoint-tuple")
+            ],
+            ["id=26; version=0; opcode=10; length=60; connid=Zero; endpoints=True"]),
+        });
+        await host.StartAsync(TestContextToken);
+        using var client = new LocalHealthClient(PipeAddress.ForDevelopment(root));
+        Assert.Null((await client.GetTelemetryAsync(TestContextToken)).EtwDiagnostics);
+        var sample = await client.GetTelemetryAsync(TestContextToken, includeEtwDiagnostics: true);
+        Assert.Equal(120000, sample.ObservedUtcMs);
+        Assert.Equal("unavailable", sample.AttributionStatus);
+        Assert.NotNull(sample.EtwDiagnostics);
+        Assert.False(sample.EtwDiagnostics.Subscribed);
+        Assert.Equal("networkRaw=0; processParsed=0", sample.EtwDiagnostics.Counters);
+        Assert.Equal("process-provider:Win32Exception:0x00000005", sample.EtwDiagnostics.Failure);
+        var rejected = Assert.Single(sample.EtwDiagnostics.Rejections);
+        Assert.Equal(91, rejected.ProcessId);
+        Assert.Equal(10, rejected.EventId);
+        Assert.True(rejected.Upload);
+        Assert.Equal(262144u, rejected.Bytes);
+        Assert.Equal("after-stop", rejected.Reason);
+        Assert.Equal("connection-close-missing", rejected.Witness);
+        Assert.Equal(start.AddSeconds(3).Ticks, rejected.NetworkHeaderUtcTicks);
+        Assert.True(rejected.HasProcessCreationFileTime);
+        Assert.Equal(start.AddTicks(-1).ToFileTimeUtc(), rejected.ProcessCreationFileTime);
+        Assert.Equal(start.Ticks, rejected.ProcessStartHeaderUtcTicks);
+        Assert.Equal(start.AddSeconds(2).Ticks, rejected.ProcessStopHeaderUtcTicks);
+        Assert.Equal(start.AddSeconds(1).Ticks, rejected.TcpOpenHeaderUtcTicks);
+        Assert.False(rejected.HasTcpCloseHeaderUtcTicks);
+        var recovered = Assert.Single(sample.EtwDiagnostics.Recoveries);
+        Assert.Equal(92, recovered.ProcessId);
+        Assert.Equal("endpoint-tuple", recovered.Witness);
+        Assert.Equal(start.AddSeconds(4).Ticks, recovered.TcpCloseHeaderUtcTicks);
+        Assert.Contains("connid=Zero", Assert.Single(sample.EtwDiagnostics.NetworkSchema));
+        await host.StopAsync(TestContextToken);
     }
 
     [Fact]

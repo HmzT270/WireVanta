@@ -1,0 +1,75 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+    <Package Name="WireVanta" Manufacturer="WireVanta" Scope="perMachine"
+             Version="$(var.InstallerVersion)" UpgradeCode="92BC3E60-871B-467B-8774-E70762310A2E"
+             Language="!(loc.ProductLanguage)" Codepage="1254" InstallerVersion="500">
+        <MajorUpgrade Schedule="afterInstallInitialize" DowngradeErrorMessage="!(loc.DowngradeBlocked)" />
+        <MediaTemplate EmbedCab="yes" CompressionLevel="medium" />
+        <Icon Id="WireVantaIcon" SourceFile="../../desktop/src/WireVanta.Desktop/Branding/WireVanta.ico" />
+        <Property Id="ARPPRODUCTICON" Value="WireVantaIcon" />
+
+        <Property Id="WVWEBVIEW2">
+            <RegistrySearch Id="CheckMachineWebView2" Root="HKLM" Bitness="always32" Type="raw"
+                            Key="SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" Name="pv" />
+        </Property>
+        <Launch Condition="Installed OR (WVWEBVIEW2 AND WVWEBVIEW2 &lt;&gt; &quot;0.0.0.0&quot;)" Message="!(loc.BundleRequired)" />
+        <CustomAction Id="SetWireVantaServiceSid" Directory="System64Folder"
+                      ExeCommand="&quot;[System64Folder]sc.exe&quot; sidtype WireVanta unrestricted"
+                      Execute="deferred" Impersonate="no" Return="check" />
+        <InstallExecuteSequence>
+            <Custom Action="SetWireVantaServiceSid" Before="StartServices" Condition="$WireVantaService = 3" />
+        </InstallExecuteSequence>
+
+        <StandardDirectory Id="ProgramFiles64Folder">
+            <Directory Id="ProductDirectory" Name="WireVanta">
+                <Directory Id="DesktopDirectory" Name="Desktop">
+                    <Component Id="DesktopExecutable" Guid="8F3B90B8-1E1D-474E-88E3-6B9ECD362C60">
+                        <File Id="DesktopExe" Source="!(bindpath.desktop)\WireVanta.Desktop.exe" KeyPath="yes">
+                            <Shortcut Id="StartWireVanta" Directory="ProgramMenuFolder" Name="WireVanta" Advertise="yes"
+                                      Description="!(loc.StartShortcut)" WorkingDirectory="DesktopDirectory" />
+                        </File>
+                    </Component>
+                </Directory>
+                <Directory Id="ServiceDirectory" Name="Service">
+                    <Component Id="WireVantaService" Guid="0ABDE50E-33ED-4AF9-AE17-333297688A3F">
+                        <File Id="ServiceExe" Source="!(bindpath.service)\WireVanta.Service.exe" KeyPath="yes" />
+                        <ServiceInstall Id="InstallWireVanta" Name="WireVanta" DisplayName="WireVanta"
+                                        Description="!(loc.ServiceDescription)" Account="NT AUTHORITY\LocalService"
+                                        Type="ownProcess" Start="auto" ErrorControl="normal" />
+                        <ServiceControl Id="ControlWireVanta" Name="WireVanta" Start="install" Stop="both" Remove="uninstall" Wait="yes" />
+                    </Component>
+                    <Component Id="ReadersGroup" Guid="533A71FE-BA73-47AA-B36B-AA78165CE8DA">
+                        <RegistryValue Root="HKLM" Key="Software\WireVanta" Name="ReadersGroup" Value="1" Type="integer" KeyPath="yes" />
+                        <util:Group Id="WireVantaReaders" Name="WireVanta Readers" CreateGroup="yes" RemoveOnUninstall="no" />
+                    </Component>
+                    <Component Id="SqliteRuntime" Guid="759FF6D7-6A11-4EB3-80AA-F05BA5B4122C">
+                        <File Source="!(bindpath.service)\e_sqlite3.dll" DefaultLanguage="0" KeyPath="yes" />
+                    </Component>
+                </Directory>
+            </Directory>
+        </StandardDirectory>
+        <StandardDirectory Id="ProgramMenuFolder" />
+        <StandardDirectory Id="CommonAppDataFolder">
+            <Directory Id="DataDirectory" Name="WireVanta">
+                <Component Id="ServiceData" Guid="FA4F870A-DAB6-4139-AF41-AD794A35C17B">
+                    <CreateFolder>
+                        <PermissionEx Sddl="D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1301bf;;;S-1-5-80-2905189105-1278033040-1184406762-3142764271-1865595591)" />
+                    </CreateFolder>
+                </Component>
+            </Directory>
+        </StandardDirectory>
+
+        <Feature Id="WireVanta" Title="WireVanta">
+            <ComponentRef Id="DesktopExecutable" />
+            <ComponentRef Id="WireVantaService" />
+            <ComponentRef Id="ReadersGroup" />
+            <ComponentRef Id="SqliteRuntime" />
+            <ComponentRef Id="ServiceData" />
+            <Files Directory="DesktopDirectory" Include="!(bindpath.desktop)\**">
+                <Exclude Files="!(bindpath.desktop)\WireVanta.Desktop.exe;!(bindpath.desktop)\**\*.pdb" />
+            </Files>
+            <Files Directory="ServiceDirectory" Include="!(bindpath.service)\**">
+                <Exclude Files="!(bindpath.service)\WireVanta.Service.exe;!(bindpath.service)\e_sqlite3.dll;!(bindpath.service)\**\*.pdb" />
+            </Files>
+        </Feature>
+    </Package>
+</Wix>

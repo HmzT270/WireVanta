@@ -1,0 +1,9 @@
+<Project>
+    <PropertyGroup>
+        <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageVersion Include="WixToolset.Bal.wixext" Version="7.0.1" />
+        <PackageVersion Include="WixToolset.Util.wixext" Version="7.0.1" />
+    </ItemGroup>
+</Project>

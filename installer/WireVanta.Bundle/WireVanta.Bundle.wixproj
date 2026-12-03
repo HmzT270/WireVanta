@@ -1,0 +1,13 @@
+<Project Sdk="WixToolset.Sdk/7.0.1">
+    <PropertyGroup>
+        <AcceptEula>wix7</AcceptEula>
+        <InstallerPlatform>x64</InstallerPlatform>
+        <OutputType>Bundle</OutputType>
+        <OutputName>WireVanta-Setup-$(ReleaseVersion)-win-x64</OutputName>
+        <DefineConstants>InstallerVersion=$(InstallerVersion);ProductMsi=$(ProductMsi);WebView2Installer=$(WebView2Installer)</DefineConstants>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="WixToolset.Bal.wixext" />
+        <PackageReference Include="WixToolset.Util.wixext" />
+    </ItemGroup>
+</Project>

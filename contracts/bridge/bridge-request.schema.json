@@ -55,10 +55,14 @@
           "properties": {
             "enable": { "type": "boolean" },
             "ruleId": { "type": "string", "pattern": "^[0-9a-fA-F]{32}$" },
-            "processId": { "type": "integer", "minimum": 1, "maximum": 2147483647 }
+            "processId": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+            "createdFileTime": { "type": "string", "pattern": "^[1-9][0-9]{0,18}$" }
           },
           "required": ["enable"],
-          "oneOf": [{ "required": ["ruleId"] }, { "required": ["processId"] }],
+          "oneOf": [
+            { "required": ["ruleId"], "not": { "anyOf": [{ "required": ["processId"] }, { "required": ["createdFileTime"] }] } },
+            { "required": ["processId", "createdFileTime"], "not": { "required": ["ruleId"] } }
+          ],
           "additionalProperties": false
         } }
       }

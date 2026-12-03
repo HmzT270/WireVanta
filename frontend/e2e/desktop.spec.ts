@@ -79,7 +79,7 @@ test('desktop preferences, keyboard skip and brand survive responsive navigation
   const tray = page.getByRole('checkbox', {
     name: 'Keep WireVanta in the notification area',
   });
-  await tray.check();
+  await tray.click();
   await expect(tray).toBeChecked();
   await page.setViewportSize({ width: 640, height: 420 });
   expect(

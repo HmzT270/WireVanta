@@ -60,6 +60,35 @@ public sealed class PrivilegeHandoffTests
         Assert.True(approvals.Cancel(prepared.Id, Requester));
     }
 
+    [Fact]
+    public void ConcurrentReplaysHaveOnlyOneWinnerAndCancellationInvalidatesAnApprovedTicket()
+    {
+        var approvals = new PrivilegeHandoffs(new ManualClock());
+        var request = new NativeOperationRequest(NativeOperation.EnableOwnedFirewallRule, Guid.NewGuid(), 0);
+        var prepared = approvals.Prepare(Requester, request);
+        Assert.Equal(1, WinCount(() => approvals.Authorize(prepared.Id, prepared.Token, Requester)));
+        var approved = Assert.IsType<OperationTicket>(approvals.Approve(prepared.Id, Admin));
+        Assert.Null(approvals.Approve(prepared.Id, Admin));
+        Assert.Null(approvals.Claim(approved with { Token = prepared.Token }, Admin));
+        Assert.Equal(1, WinCount(() => approvals.Claim(approved, Admin) == request));
+
+        prepared = approvals.Prepare(Requester, request);
+        Assert.True(approvals.Authorize(prepared.Id, prepared.Token, Requester));
+        approved = Assert.IsType<OperationTicket>(approvals.Approve(prepared.Id, Admin));
+        Assert.True(approvals.Cancel(prepared.Id, Requester));
+        Assert.Null(approvals.Claim(approved, Admin));
+    }
+
+    private static int WinCount(Func<bool> attempt)
+    {
+        var winners = 0;
+        Parallel.For(0, 8, _ =>
+        {
+            if (attempt()) Interlocked.Increment(ref winners);
+        });
+        return winners;
+    }
+
     private sealed class ManualClock : TimeProvider
     {
         public DateTimeOffset UtcNow { get; set; } = DateTimeOffset.UnixEpoch;

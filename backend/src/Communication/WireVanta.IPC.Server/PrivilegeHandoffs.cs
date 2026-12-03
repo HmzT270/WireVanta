@@ -10,7 +10,7 @@ public enum NativeOperation
 }
 
 public sealed record NativeOperationRequest(NativeOperation Operation, Guid TargetId, long Revision,
-    string TargetPath = "", bool OriginalEnabled = false, bool OriginallyExists = false);
+    string TargetPath = "", bool OriginalEnabled = false, bool OriginallyExists = false, int ProcessId = 0);
 public sealed record WindowsCaller(string Sid, uint SessionId, bool ElevatedAdministrator);
 public sealed record OperationTicket(string Id, string Token);
 public sealed record OperationApproval(NativeOperationRequest Request, WindowsCaller Requester, WindowsCaller Approver);

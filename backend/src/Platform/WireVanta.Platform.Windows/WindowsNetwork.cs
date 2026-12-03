@@ -33,19 +33,23 @@ public static class WindowsNetwork
         return rows;
     }
 
-    public static IReadOnlyList<NetworkConnection> ReadConnections(int limit = 200)
+    public static IReadOnlyList<NetworkConnection> ReadConnections(int limit = 200) => ReadConnections(out _, limit);
+
+    public static IReadOnlyList<NetworkConnection> ReadConnections(out IReadOnlyList<int> owners, int limit = 200)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(limit, 4);
         var rows = new List<NetworkConnection>();
+        var liveOwners = new HashSet<int>();
         var quota = limit / 4;
-        ReadTable(rows, 2, tcp: true, rows.Count + quota);
-        ReadTable(rows, 23, tcp: true, rows.Count + quota);
-        ReadTable(rows, 2, tcp: false, rows.Count + quota);
-        ReadTable(rows, 23, tcp: false, rows.Count + quota);
+        ReadTable(rows, liveOwners, 2, tcp: true, rows.Count + quota);
+        ReadTable(rows, liveOwners, 23, tcp: true, rows.Count + quota);
+        ReadTable(rows, liveOwners, 2, tcp: false, rows.Count + quota);
+        ReadTable(rows, liveOwners, 23, tcp: false, rows.Count + quota);
+        owners = liveOwners.ToArray();
         return rows;
     }
 
-    private static void ReadTable(List<NetworkConnection> result, int family, bool tcp, int limit)
+    private static void ReadTable(List<NetworkConnection> result, HashSet<int> owners, int family, bool tcp, int limit)
     {
         var size = 0;
         var error = QueryTable(IntPtr.Zero, ref size, family, tcp);
@@ -65,10 +69,19 @@ public static class WindowsNetwork
                 var stride = tcp ? (ipv6 ? 56 : 24) : (ipv6 ? 28 : 12);
                 var count = Math.Min(Math.Max(0, Marshal.ReadInt32(buffer)), (capacity - 4) / stride);
                 var remaining = Math.Min(limit - result.Count, count);
-                for (var index = 0; index < remaining; index++)
+                var pidOffset = tcp ? (ipv6 ? 52 : 20) : (ipv6 ? 24 : 8);
+                for (var index = 0; index < count; index++)
                 {
                     var row = buffer + 4 + index * stride;
-                    result.Add(ParseRow(row, ipv6, tcp));
+                    if (index < remaining) result.Add(ParseRow(row, ipv6, tcp));
+                    if (owners.Count >= 2048)
+                    {
+                        if (index >= remaining - 1) break;
+                        continue;
+                    }
+                    var pid = Marshal.ReadInt32(row, pidOffset);
+                    if (pid > 0 && (!tcp || IsLive((TcpState)Marshal.ReadInt32(row, ipv6 ? 48 : 0))))
+                        owners.Add(pid);
                 }
                 return;
             }
@@ -83,6 +96,8 @@ public static class WindowsNetwork
             throw new Win32Exception(error);
         }
     }
+
+    internal static bool IsLive(TcpState state) => state is not (TcpState.Closed or TcpState.TimeWait or TcpState.DeleteTcb);
 
     private static int QueryTable(IntPtr buffer, ref int size, int family, bool tcp) =>
         tcp ? GetExtendedTcpTable(buffer, ref size, false, family, 5, 0) :

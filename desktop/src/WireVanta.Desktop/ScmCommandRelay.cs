@@ -79,8 +79,8 @@ internal static class ScmCommandRelay
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(120));
         try
         {
-            using var pipe = new NamedPipeClientStream(".", Prefix + id, PipeDirection.InOut, PipeOptions.Asynchronous,
-                TokenImpersonationLevel.Identification);
+            using var pipe = new NamedPipeClientStream(".", Prefix + id, PipeAccessRights.ReadWrite | PipeAccessRights.Synchronize,
+                PipeOptions.Asynchronous, TokenImpersonationLevel.Identification, HandleInheritability.None);
             pipe.ConnectAsync(deadline.Token).GetAwaiter().GetResult();
             var requester = FindRequester(pipe.SafePipeHandle, session);
             if (requester is null) return 3;

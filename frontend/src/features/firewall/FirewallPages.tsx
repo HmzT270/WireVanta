@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { requestNative } from '../../core/bridge';
 import { DataTable } from '../../shared/ui/DataTable';
-import { useTelemetry } from '../traffic/telemetry';
 
 const rule = z.object({
   id: z.string().regex(/^[0-9a-f]{32}$/),
@@ -15,6 +14,16 @@ const view = z.object({
   status: z.enum(['ready', 'unavailable', 'policy-restricted']),
   canModify: z.boolean(),
   rules: z.array(rule).max(200),
+  applications: z
+    .array(
+      z.object({
+        processId: z.number().int().positive(),
+        name: z.string(),
+        createdFileTime: z.string().regex(/^[1-9][0-9]{0,18}$/),
+      }),
+    )
+    .max(200)
+    .default([]),
 });
 const result = z.object({
   outcome: z.enum([
@@ -50,7 +59,7 @@ const securityView = z.object({
     .max(50),
 });
 type FirewallTarget = { enable: boolean } & (
-  { processId: number } | { ruleId: string }
+  { processId: number; createdFileTime: string } | { ruleId: string }
 );
 
 function useFirewall() {
@@ -58,16 +67,14 @@ function useFirewall() {
     queryKey: ['firewall'],
     queryFn: ({ signal }) => requestNative('firewall.get', view, signal),
     retry: false,
-    refetchInterval: 10000,
+    refetchInterval: 3000,
   });
 }
 
 export function FirewallPage() {
   const { t } = useTranslation();
   const query = useFirewall();
-  const traffic = useTelemetry();
-  const [pid, choosePid] = useState('');
-  const [targetName, selectName] = useState('');
+  const [target, chooseTarget] = useState('');
   const cancellation = useRef<AbortController>(null);
   const change = useMutation({
     mutationFn: async (target: FirewallTarget) => {
@@ -86,12 +93,10 @@ export function FirewallPage() {
     },
     onSettled: () => void query.refetch(),
   });
-  const applications = (traffic.data?.applications ?? []).filter(
-    (item) => item.processId > 0,
-  );
-  const selected = applications.find(
-    (item) => String(item.processId) === pid && item.name === targetName,
-  );
+  const applications = query.data?.applications ?? [];
+  const identity = (item: (typeof applications)[number]) =>
+    `${item.processId}:${item.createdFileTime}`;
+  const selected = applications.find((item) => identity(item) === target);
   const allowed = query.data?.canModify && !query.isError;
   const canAct = allowed && !change.isPending;
   return (
@@ -112,20 +117,18 @@ export function FirewallPage() {
           <label className="measurement-filter">
             {t('application')}
             <select
-              value={selected ? pid : ''}
-              disabled={!canAct}
-              onChange={(event) => {
-                choosePid(event.target.value);
-                selectName(
-                  applications.find(
-                    (item) => String(item.processId) === event.target.value,
-                  )?.name ?? '',
-                );
-              }}
+              data-firewall-candidates
+              value={selected ? target : ''}
+              disabled={!canAct || applications.length === 0}
+              onChange={(event) => chooseTarget(event.target.value)}
             >
               <option value="">{t('chooseProcess')}</option>
               {applications.map((item) => (
-                <option key={item.processId} value={item.processId}>
+                <option
+                  key={identity(item)}
+                  value={identity(item)}
+                  data-process-id={item.processId}
+                >
                   {item.name} · {item.processId}
                 </option>
               ))}
@@ -137,12 +140,19 @@ export function FirewallPage() {
             disabled={!canAct || !selected}
             onClick={() =>
               selected &&
-              change.mutate({ enable: true, processId: selected.processId })
+              change.mutate({
+                enable: true,
+                processId: selected.processId,
+                createdFileTime: selected.createdFileTime,
+              })
             }
           >
             {t('blockOutbound')}
           </button>
         </div>
+        {allowed && applications.length === 0 && (
+          <p role="status">{t('noFirewallApplications')}</p>
+        )}
         {change.isPending && (
           <div className="measurement-filters">
             <p role="status">{t('awaitingApproval')}</p>

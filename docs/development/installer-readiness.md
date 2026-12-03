@@ -14,3 +14,11 @@ Kullanıcı WiX 7.0.1 OSMF EULA v1.1 koşullarını kişisel, ticari olmayan Wir
 Microsoft Standalone yükleyicisi [resmi x64 bağlantısından](https://go.microsoft.com/fwlink/?linkid=2124701) alındı. İncelenen dış EXE dosyası 294.302.984 byte. Installer EXE FileVersion **1.3.319.41** ve SHA-256 `45769D66809A9652050F8A91AB5329881B65CC4123FE7C733841DEEFBEF91BF6`. Authenticode durumu Valid, yayıncı Microsoft Corporation. Bu sürüm installer taşıyıcısına ait. İlk teslimde kullanılacak runtime sürümü P13’te VM kanıtı ve exact paketle sabitlenecek.
 
 [WiX OSMF](https://docs.firegiant.com/wix/osmf/) · [Burn](https://docs.firegiant.com/wix/tools/burn/) · [WebView2 dağıtımı](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution) · [MSI service](https://learn.microsoft.com/en-us/windows/win32/msi/serviceinstall-table) · [Rollback](https://learn.microsoft.com/en-us/windows/win32/msi/rollback-custom-actions) · [Embedded transforms](https://learn.microsoft.com/en-us/windows/win32/msi/embedded-transforms) · [SignTool](https://learn.microsoft.com/en-us/windows/win32/seccrypto/signtool)
+
+## Phase 13 RC derlemesi
+
+`scripts/build/build-phase13-vm.ps1` ürün ve tanılama dosyalarını x64 self-contained yayımlar. Çıktıdaki payload dizinini `scripts/build/build-phase13-rc.ps1 -PayloadRoot <dizin>` ile kullan. RC dosyaları `artifacts/releases/1.0.0-rc.1` altında. MSI ve Burn iç sürümü `0.99.1`, böylece Windows Installer `1.0.0` sürümünü yükseltme olarak karşılaştırabilir.
+
+RC, üç ayrı dil MSI’sı ve İngilizce MSI’ı zincirleyen çevrimdışı Burn EXE’si üretir. WiX 7.0.1 proje bazında kullanılır. Çalıştırma, gömülü de-DE/tr-TR transform, çok dilli Burn, upgrade, rollback, repair ve uninstall Phase 14 kabulünde doğrulanır.
+
+Phase 14 kurulum doğrulaması ile Phase 13’ten ertelenen süreli performans ve gerçek Windows uyku/devam sonuçları [üretim kabul matrisinde](../release/production-acceptance.md) izlenir. Nihai yayın için ikisi de tamamlanır.

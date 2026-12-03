@@ -24,8 +24,9 @@ public sealed class LocalHealthClient : IDisposable
             {
                 ConnectCallback = async (_, token) =>
                 {
-                    var pipe = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut,
-                        PipeOptions.Asynchronous, TokenImpersonationLevel.Identification);
+                    // GENERIC_WRITE also requests the right to create another server instance.
+                    var pipe = new NamedPipeClientStream(".", pipeName, PipeAccessRights.ReadWrite | PipeAccessRights.Synchronize,
+                        PipeOptions.Asynchronous, TokenImpersonationLevel.Identification, HandleInheritability.None);
                     try
                     {
                         await pipe.ConnectAsync(token);
@@ -60,8 +61,9 @@ public sealed class LocalHealthClient : IDisposable
     public async Task<HealthSnapshot> GetAsync(CancellationToken cancellationToken) =>
         Verify(await health.GetAsync(new HealthRequest(), deadline: DateTime.UtcNow.AddSeconds(5), cancellationToken: cancellationToken));
 
-    public async Task<TelemetrySnapshot> GetTelemetryAsync(CancellationToken cancellationToken) =>
-        await telemetry.GetAsync(new TelemetryRequest(), deadline: DateTime.UtcNow.AddSeconds(5), cancellationToken: cancellationToken);
+    public async Task<TelemetrySnapshot> GetTelemetryAsync(CancellationToken cancellationToken, bool includeEtwDiagnostics = false) =>
+        await telemetry.GetAsync(new TelemetryRequest { IncludeEtwDiagnostics = includeEtwDiagnostics },
+            deadline: DateTime.UtcNow.AddSeconds(5), cancellationToken: cancellationToken);
 
     public async Task<NetworkSnapshot> GetNetworkAsync(CancellationToken cancellationToken) =>
         await network.GetAsync(new NetworkRequest(), deadline: DateTime.UtcNow.AddSeconds(5), cancellationToken: cancellationToken);

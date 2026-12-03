@@ -108,6 +108,7 @@
   "firewallPolicyRestricted": "Windows ilkesi yerel güvenlik duvarı değişikliklerini engelliyor.",
   "firewallReadOnly": "Güvenlik duvarı değişikliği için WireVanta hizmetinin kurulu olması ve Windows yönetici onayı gerekir.",
   "chooseProcess": "Gözlemlenen bir süreç seç",
+  "noFirewallApplications": "Windows son ölçümde uygun ve etkin bir ağ süreci bildirmedi.",
   "blockOutbound": "Giden bağlantıyı engelle",
   "awaitingApproval": "Yerel onay ve Windows yönetici onayı bekleniyor.",
   "firewallVerified": "Windows istenen kural durumunu doğruladı.",

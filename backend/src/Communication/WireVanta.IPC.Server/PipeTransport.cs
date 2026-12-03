@@ -25,7 +25,9 @@ public static class PipeTransport
         {
             if (production)
             {
-                var security = ProductionSecurity();
+                using var identity = WindowsIdentity.GetCurrent();
+                var security = ProductionSecurity(identity.User, () =>
+                    (SecurityIdentifier)new NTAccount(Environment.MachineName, "WireVanta Readers").Translate(typeof(SecurityIdentifier)));
                 options.CurrentUserOnly = false;
                 options.CreateNamedPipeServerStream = context =>
                     CreateLocalPipe(context.NamedPipeEndPoint.PipeName, security);
@@ -50,16 +52,14 @@ public static class PipeTransport
         app.MapGrpcService<AnalyticsEndpoint>();
     }
 
-    private static PipeSecurity ProductionSecurity()
+    internal static PipeSecurity ProductionSecurity(SecurityIdentifier? owner, Func<SecurityIdentifier> readLocalReaders)
     {
-        using var identity = WindowsIdentity.GetCurrent();
-        var owner = identity.User ?? throw new InvalidOperationException("The service has no Windows SID.");
-        if (!owner.IsWellKnown(WellKnownSidType.LocalServiceSid))
+        if (owner?.IsWellKnown(WellKnownSidType.LocalServiceSid) != true)
         {
             throw new InvalidOperationException("The installed service must run as LocalService.");
         }
 
-        var localReaders = new NTAccount(Environment.MachineName, "WireVanta Readers").Translate(typeof(SecurityIdentifier));
+        var localReaders = readLocalReaders();
         var acl = new PipeSecurity();
         acl.AddAccessRule(new PipeAccessRule(owner,
             PipeAccessRights.ReadWrite | PipeAccessRights.CreateNewInstance, AccessControlType.Allow));
@@ -71,7 +71,7 @@ public static class PipeTransport
         return acl;
     }
 
-    private static NamedPipeServerStream CreateLocalPipe(string name, PipeSecurity security)
+    internal static NamedPipeServerStream CreateLocalPipe(string name, PipeSecurity security)
     {
         const uint overlappedDuplex = 0x40000003;
         const uint rejectRemoteClients = 0x00000008;

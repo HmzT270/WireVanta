@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <WixLocalization xmlns="http://wixtoolset.org/schemas/v4/wxl" Culture="tr-tr">
+  <String Id="ProductLanguage" Value="1055" />
   <String Id="StartShortcut" Value="WireVanta’yı aç" />
   <String Id="ServiceDescription" Value="WireVanta yerel ağ ölçümü" />
   <String Id="BundleRequired" Value="Gerekli WebView2 Runtime için WireVanta kurulum EXE’sini kullan." />
   <String Id="DowngradeBlocked" Value="WireVanta’nın daha yeni bir sürümü zaten kurulu." />
+  <String Id="msierrGRPFailedGroupCreate" Value="Yerel grup oluşturulamadı. ([2] [3] [4] [5])" />
+  <String Id="msierrGRPFailedGroupCreateExists" Value="Yerel grup zaten var. ([2] [3] [4] [5])" />
 </WixLocalization>

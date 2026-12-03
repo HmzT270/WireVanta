@@ -10,14 +10,14 @@ internal sealed class TelemetryEndpoint(ITrafficReader traffic) : Telemetry.Tele
     public override Task<TelemetrySnapshot> Get(TelemetryRequest request, ServerCallContext context)
     {
         HealthEndpoint.RequireLocalIdentity(context);
-        return Task.FromResult(ToReply(traffic.Current));
+        return Task.FromResult(ToReply(traffic.Current, request.IncludeEtwDiagnostics));
     }
 
     public override async Task Watch(TelemetryRequest request, IServerStreamWriter<TelemetrySnapshot> response, ServerCallContext context)
     {
         HealthEndpoint.RequireLocalIdentity(context);
         var current = traffic.Current;
-        await response.WriteAsync(ToReply(current), context.CancellationToken);
+        await response.WriteAsync(ToReply(current, request.IncludeEtwDiagnostics), context.CancellationToken);
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
         while (await timer.WaitForNextTickAsync(context.CancellationToken))
         {
@@ -25,12 +25,12 @@ internal sealed class TelemetryEndpoint(ITrafficReader traffic) : Telemetry.Tele
             if (!ReferenceEquals(next, current))
             {
                 current = next;
-                await response.WriteAsync(ToReply(current), context.CancellationToken);
+                await response.WriteAsync(ToReply(current, request.IncludeEtwDiagnostics), context.CancellationToken);
             }
         }
     }
 
-    private static TelemetrySnapshot ToReply(TrafficFrame frame)
+    private static TelemetrySnapshot ToReply(TrafficFrame frame, bool includeEtwDiagnostics)
     {
         var reply = new TelemetrySnapshot
         {
@@ -42,6 +42,18 @@ internal sealed class TelemetryEndpoint(ITrafficReader traffic) : Telemetry.Tele
             EtwLostEvents = frame.EtwLost,
             QueueLostEvents = frame.QueueLost
         };
+        if (includeEtwDiagnostics && frame.Etw is { } etw)
+        {
+            reply.EtwDiagnostics = new EtwDiagnosticsSnapshot
+            {
+                Subscribed = etw.Subscribed,
+                Counters = etw.Counters,
+                Failure = etw.Failure ?? ""
+            };
+            reply.EtwDiagnostics.Rejections.Add((etw.Rejections ?? []).Select(ToAttributionEvidence));
+            reply.EtwDiagnostics.Recoveries.Add((etw.Recoveries ?? []).Select(ToAttributionEvidence));
+            reply.EtwDiagnostics.NetworkSchema.Add(etw.NetworkSchema ?? []);
+        }
         foreach (var item in frame.Adapters)
         {
             var adapter = new AdapterSnapshot
@@ -83,5 +95,25 @@ internal sealed class TelemetryEndpoint(ITrafficReader traffic) : Telemetry.Tele
             reply.Connections.Add(message);
         }
         return reply;
+    }
+
+    private static EtwAttributionRejectionSnapshot ToAttributionEvidence(EtwAttributionRejection sample)
+    {
+        var result = new EtwAttributionRejectionSnapshot
+        {
+            ProcessId = sample.ProcessId,
+            EventId = sample.EventId,
+            Upload = sample.Upload,
+            Bytes = sample.Bytes,
+            NetworkHeaderUtcTicks = sample.NetworkUtc.Ticks,
+            Reason = sample.Reason,
+            Witness = sample.Witness ?? ""
+        };
+        if (sample.TraceStartUtc is { } start) result.ProcessStartHeaderUtcTicks = start.Ticks;
+        if (sample.TraceStopUtc is { } stop) result.ProcessStopHeaderUtcTicks = stop.Ticks;
+        if (sample.CreatedUtc is { } created) result.ProcessCreationFileTime = created.ToFileTimeUtc();
+        if (sample.TcpOpenedUtc is { } open) result.TcpOpenHeaderUtcTicks = open.Ticks;
+        if (sample.TcpClosedUtc is { } close) result.TcpCloseHeaderUtcTicks = close.Ticks;
+        return result;
     }
 }

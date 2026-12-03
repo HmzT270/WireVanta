@@ -35,7 +35,11 @@ public sealed class FirewallPolicy(bool production) : IFirewallOperations
             rules.OrderBy(rule => rule.Name, StringComparer.OrdinalIgnoreCase).Take(200).ToArray());
     }
 
-    public FirewallTarget ResolveTarget(int processId, Guid ruleId)
+    public FirewallApplication? ReadApplication(int processId, out string result) => ReadRunningImage(processId, out result) is { } image
+        ? new FirewallApplication(processId, Path.GetFileNameWithoutExtension(image.Path), image.Created)
+        : null;
+
+    public FirewallTarget ResolveTarget(int processId, Guid ruleId, long createdFileTime = 0, string callerImage = "")
     {
         dynamic policy = OpenPolicy();
         if (!production || (int)policy.LocalPolicyModifyState != 0)
@@ -47,21 +51,65 @@ public sealed class FirewallPolicy(bool production) : IFirewallOperations
             return ReadExpected(policy, ruleId) ?? throw new ArgumentException("Unknown WireVanta rule.");
         }
 
+        var image = ReadRunningImage(processId, out var result);
+        string path;
+        if (image is { } verified && verified.Created == createdFileTime &&
+            (callerImage.Length == 0 || string.Equals(callerImage, verified.Path, StringComparison.OrdinalIgnoreCase)))
+        {
+            path = verified.Path;
+        }
+        else if (image is null && result == "open:5" && TryEligiblePath(callerImage, out var proposed))
+        {
+            // Candidate supplied by the desktop. The elevated helper must match its PID,
+            // creation time and image before displaying consent or changing a rule.
+            path = proposed;
+        }
+        else
+        {
+            throw new ArgumentException("The selected process is no longer eligible.");
+        }
+
+        var id = GetId(path);
+        return ReadExpected(policy, id) ?? new FirewallTarget(id, path, false, false);
+    }
+
+    public static (string Path, long Created)? ReadRunningImage(int processId, out string result)
+    {
+        result = "invalid-pid";
+        if (processId <= 0) return null;
         using var process = OpenProcess(0x1000, false, processId);
+        if (process.IsInvalid)
+        {
+            result = $"open:{Marshal.GetLastPInvokeError()}";
+            return null;
+        }
         var path = new StringBuilder(1025);
         var size = path.Capacity;
-        if (process.IsInvalid || !QueryFullProcessImageName(process, 0, path, ref size))
+        if (!QueryFullProcessImageName(process, 0, path, ref size))
         {
-            throw new Win32Exception(Marshal.GetLastPInvokeError());
+            result = $"image:{Marshal.GetLastPInvokeError()}";
+            return null;
         }
-        if (!TryCanonicalize(path.ToString(), out var full) ||
-            Path.GetFileName(full).StartsWith("WireVanta.", StringComparison.OrdinalIgnoreCase))
+        if (!GetProcessTimes(process, out var created, out var exited, out _, out _))
         {
-            throw new ArgumentException("The selected Windows process has no eligible image.");
+            result = $"times:{Marshal.GetLastPInvokeError()}";
+            return null;
         }
-        var id = GetId(full);
-        return ReadExpected(policy, id) ?? new FirewallTarget(id, full, false, false);
+        result = "inactive";
+        if (exited != 0 || created <= 0) return null;
+        result = "path-policy";
+        if (!TryEligiblePath(path.ToString(), out var full)) return null;
+
+        result = "verified";
+        return (full, created);
     }
+
+    public static bool MatchesRunningImage(int processId, long createdFileTime, string path) =>
+        ReadRunningImage(processId, out _) is { } actual && actual.Created == createdFileTime &&
+        string.Equals(path, actual.Path, StringComparison.OrdinalIgnoreCase);
+
+    private static bool TryEligiblePath(string? path, out string full) => TryCanonicalize(path, out full) &&
+        !Path.GetFileName(full).StartsWith("WireVanta.", StringComparison.OrdinalIgnoreCase);
 
     public bool Verify(Guid ruleId, bool expectedEnabled, bool expectedExists)
     {
@@ -71,13 +119,17 @@ public sealed class FirewallPolicy(bool production) : IFirewallOperations
             (rule?.OriginallyEnabled ?? false) == expectedEnabled;
     }
 
-    public static string Apply(Guid id, string path, bool previousEnabled, bool previousExists, bool enable)
+    public static string Apply(Guid id, string path, bool previousEnabled, bool previousExists, bool enable) =>
+        Apply(id, path, previousEnabled, previousExists, enable, OpenPolicy, CreateRule);
+
+    internal static string Apply(Guid id, string path, bool previousEnabled, bool previousExists, bool enable,
+        Func<object> openPolicy, Func<Guid, string, object> createRule)
     {
         if (!TryCanonicalize(path, out var full) || GetId(full) != id || (enable && !File.Exists(full)))
         {
             throw new ArgumentException("Invalid firewall target.");
         }
-        dynamic policy = OpenPolicy();
+        dynamic policy = openPolicy();
         if ((int)policy.LocalPolicyModifyState != 0)
         {
             return "policy-restricted";
@@ -93,7 +145,7 @@ public sealed class FirewallPolicy(bool production) : IFirewallOperations
             return "unchanged";
         }
 
-        dynamic rule = existing ?? CreateRule(id, full);
+        dynamic rule = existing ?? createRule(id, full);
         try
         {
             rule.Enabled = enable;
@@ -101,7 +153,7 @@ public sealed class FirewallPolicy(bool production) : IFirewallOperations
             {
                 policy.Rules.Add(rule);
             }
-            var observed = ReadExpected(OpenPolicy(), id);
+            var observed = ReadExpected(openPolicy(), id);
             if (observed?.OriginallyEnabled == enable)
             {
                 return "applied";
@@ -112,7 +164,7 @@ public sealed class FirewallPolicy(bool production) : IFirewallOperations
             // Reopen the policy and verify ownership again before attempting rollback.
         }
 
-        dynamic rollbackPolicy = OpenPolicy();
+        dynamic rollbackPolicy = openPolicy();
         var rollbackRule = FindSingle(rollbackPolicy, id);
         if (rollbackRule is not null)
         {
@@ -126,7 +178,7 @@ public sealed class FirewallPolicy(bool production) : IFirewallOperations
                 rollbackRule.Enabled = previousEnabled;
             }
         }
-        var verified = ReadExpected(OpenPolicy(), id);
+        var verified = ReadExpected(openPolicy(), id);
         return before is null ? verified is null ? "rolled-back" : "reconcile"
             : verified?.OriginallyEnabled == previousEnabled ? "rolled-back" : "reconcile";
     }
@@ -218,6 +270,10 @@ public sealed class FirewallPolicy(bool production) : IFirewallOperations
 
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern SafeProcessHandle OpenProcess(uint access, [MarshalAs(UnmanagedType.Bool)] bool inherit, int processId);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetProcessTimes(SafeProcessHandle process, out long created, out long exited, out long kernel, out long user);
 
     [DllImport("kernel32.dll", EntryPoint = "QueryFullProcessImageNameW", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <WixLocalization xmlns="http://wixtoolset.org/schemas/v4/wxl" Culture="de-de">
+  <String Id="ProductLanguage" Value="1031" />
   <String Id="StartShortcut" Value="WireVanta öffnen" />
   <String Id="ServiceDescription" Value="Lokale Netzwerkmessung für WireVanta" />
   <String Id="BundleRequired" Value="Installieren Sie die erforderliche WebView2 Runtime mit dem WireVanta-Setup." />

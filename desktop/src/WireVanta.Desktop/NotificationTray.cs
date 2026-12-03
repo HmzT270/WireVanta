@@ -13,6 +13,7 @@ internal sealed class NotificationTray : IDisposable
     private Icon? brandIcon;
     private ContextMenuStrip? menu;
     private Action? openWindow;
+    public bool ConfiguredVisible => icon?.Visible == true;
 
     public void Configure(bool visible, CultureInfo culture, Action open, Action exit, Action<ServiceAction>? serviceAction)
     {

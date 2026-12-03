@@ -14,7 +14,7 @@ service Telemetry {
   rpc Watch (TelemetryRequest) returns (stream TelemetrySnapshot);
 }
 
-message TelemetryRequest {}
+message TelemetryRequest { bool include_etw_diagnostics = 1; }
 message TelemetrySnapshot {
   int64 observed_utc_ms = 1;
   string adapter_status = 2;
@@ -26,6 +26,29 @@ message TelemetrySnapshot {
   repeated ConnectionSnapshot connections = 8;
   int64 etw_lost_events = 9;
   int64 queue_lost_events = 10;
+  EtwDiagnosticsSnapshot etw_diagnostics = 11;
+}
+message EtwDiagnosticsSnapshot {
+  bool subscribed = 1;
+  string counters = 2;
+  string failure = 3;
+  repeated EtwAttributionRejectionSnapshot rejections = 4;
+  repeated EtwAttributionRejectionSnapshot recoveries = 5;
+  repeated string network_schema = 6;
+}
+message EtwAttributionRejectionSnapshot {
+  int32 process_id = 1;
+  int32 event_id = 2;
+  bool upload = 3;
+  uint32 bytes = 4;
+  int64 network_header_utc_ticks = 5;
+  optional int64 process_start_header_utc_ticks = 6;
+  optional int64 process_stop_header_utc_ticks = 7;
+  optional int64 process_creation_file_time = 8;
+  optional int64 tcp_open_header_utc_ticks = 9;
+  optional int64 tcp_close_header_utc_ticks = 10;
+  string reason = 11;
+  string witness = 12;
 }
 message AdapterSnapshot {
   string id = 1;
@@ -121,6 +144,15 @@ message FirewallSnapshot {
   string status = 1;
   bool can_modify = 2;
   repeated OwnedFirewallRule rules = 3;
+  repeated FirewallApplicationCandidate applications = 4;
+  repeated int32 caller_lookup_pids = 5;
+  int64 observed_utc_ms = 6;
+  repeated string candidate_diagnostics = 7;
+}
+message FirewallApplicationCandidate {
+  int32 process_id = 1;
+  string name = 2;
+  string created_file_time = 3;
 }
 message OwnedFirewallRule {
   string id = 1;
@@ -131,6 +163,8 @@ message FirewallPrepare {
   int32 process_id = 1;
   string rule_id = 2;
   bool enable = 3;
+  string created_file_time = 4;
+  string caller_image = 5;
 }
 message FirewallTicket {
   string id = 1;
@@ -145,6 +179,8 @@ message FirewallParameters {
   bool enable = 4;
   bool originally_enabled = 5;
   bool originally_exists = 6;
+  int32 process_id = 7;
+  int64 process_created_file_time = 8;
 }
 message FirewallCompletion {
   string id = 1;

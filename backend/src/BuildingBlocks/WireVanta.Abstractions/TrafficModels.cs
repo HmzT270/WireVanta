@@ -6,10 +6,17 @@ public sealed record AppTraffic(int ProcessId, string Name, long Download, long 
 public sealed record NetworkConnection(int ProcessId, string Protocol, string LocalAddress, int LocalPort,
     string? RemoteAddress, int? RemotePort, string? State);
 public sealed record UsageDelta(string Category, string Key, string Label, long Download, long Upload);
+public sealed record EtwAttributionRejection(int ProcessId, int EventId, bool Upload, uint Bytes, DateTime NetworkUtc,
+    DateTime? TraceStartUtc, DateTime? TraceStopUtc, DateTime? CreatedUtc, DateTime? TcpOpenedUtc, DateTime? TcpClosedUtc,
+    string Reason, string? Witness = null);
+public sealed record EtwDiagnostics(bool Subscribed, string Counters, string? Failure,
+    IReadOnlyList<EtwAttributionRejection>? Rejections = null, IReadOnlyList<EtwAttributionRejection>? Recoveries = null,
+    IReadOnlyList<string>? NetworkSchema = null);
 
 public sealed record TrafficFrame(long ObservedUtcMs, IReadOnlyList<AdapterTraffic> Adapters,
     IReadOnlyList<AppTraffic> Applications, IReadOnlyList<NetworkConnection> Connections,
-    string AdapterStatus, string AttributionStatus, string ConnectionStatus, long EtwLost, long QueueLost = 0)
+    string AdapterStatus, string AttributionStatus, string ConnectionStatus, long EtwLost, long QueueLost = 0,
+    IReadOnlyList<int>? ConnectionOwners = null, EtwDiagnostics? Etw = null)
 {
     public static TrafficFrame Empty { get; } = new(0, [], [], [], "starting", "starting", "starting", 0);
 }

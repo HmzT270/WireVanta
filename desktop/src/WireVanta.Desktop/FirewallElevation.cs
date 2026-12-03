@@ -28,6 +28,14 @@ internal static class FirewallElevation
         {
             return new FirewallResult { Outcome = "unavailable" };
         }
+        if (input.ProcessId > 0 && FirewallPolicy.ReadRunningImage(input.ProcessId, out _) is { } image)
+        {
+            if (input.CreatedFileTime != image.Created.ToString(CultureInfo.InvariantCulture))
+            {
+                return new FirewallResult { Outcome = "conflict" };
+            }
+            input.CallerImage = image.Path;
+        }
         var commands = client.FirewallCommands;
         var ticket = await commands.PrepareAsync(input, deadline: Deadline(), cancellationToken: cancellationToken);
         Task<Process?>? launch = null;
@@ -104,13 +112,18 @@ internal static class FirewallElevation
             var commands = client.FirewallCommands;
             var operation = new FirewallId { Id = id };
             var details = commands.Describe(operation, deadline: Deadline());
+            if (!TargetStillMatches(details))
+            {
+                return 3;
+            }
             if (!Confirm(details))
             {
                 return Cancelled;
             }
             var executionTicket = commands.Approve(operation, deadline: Deadline());
             var claimed = commands.Claim(executionTicket, deadline: Deadline());
-            if (!details.Equals(claimed) || !Guid.TryParseExact(claimed.RuleId, "N", out var rule))
+            if (!details.Equals(claimed) || !Guid.TryParseExact(claimed.RuleId, "N", out var rule) ||
+                !TargetStillMatches(claimed))
             {
                 return 3;
             }
@@ -124,6 +137,10 @@ internal static class FirewallElevation
             return 3;
         }
     }
+
+    private static bool TargetStillMatches(FirewallParameters details) => details.ProcessId == 0
+        ? details.ProcessCreatedFileTime == 0
+        : FirewallPolicy.MatchesRunningImage(details.ProcessId, details.ProcessCreatedFileTime, details.Target);
 
     private static bool Confirm(FirewallParameters details)
     {

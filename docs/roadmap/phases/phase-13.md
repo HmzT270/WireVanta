@@ -11,6 +11,8 @@ Bağımlılık: Phase 12 teslimi ve master plandaki teknik bağımlılıklar.
 
 ## Kabul
 
-Kritik fail/blocker çözülür ve Windows sistem entegrasyonu kayda alınır. RC dosyaları nihai release yerine geçmez.
+Geliştirme 3 Aralık 2026 tarihli kullanıcı kararıyla **DELIVERED**. Windows işlevsel, güvenlik ve tamamlanan performans sonuçları [faz raporunda](../reports/phase-13-report.md) korunur. Resmi 30 dakika normal yük, 24 saat kesintisiz soak ve gerçek Windows uyku/devam **DEFERRED → Phase 14 yayın öncesi nihai kabul**. Önceki sonuçlar ve özgün eşikler geçerli. Mevcut VirtualBox ortamında yeni uzun koşu başlatılmaz. Nihai üretim yayını [kabul matrisindeki](../../release/production-acceptance.md) zorunlu sonuçları bekler.
+
+Gerçek r8 işlevsel kanıtı ve sonraki bağımsız manifest, ağ, politika ve performans ölçümleri korundu. [VM adımları](../../development/windows-test-vm.md)
 
 İlgili teknik belgeleri güncelle. Türkçe faz raporu, ayrıntılı commit ve push sonrasında sıradaki faza geç.

@@ -1,6 +1,8 @@
-using System.Threading.Channels;
+using System.Buffers.Binary;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Text;
 using Microsoft.Diagnostics.Tracing;
-using Microsoft.Diagnostics.Tracing.Parsers;
 using Microsoft.Diagnostics.Tracing.Session;
 using WireVanta.Abstractions;
 
@@ -8,136 +10,289 @@ namespace WireVanta.Platform.Windows;
 
 public sealed class ApplicationMeter : IDisposable
 {
-    private const int Capacity = 16384;
-    private readonly Channel<Observation> queue = Channel.CreateBounded<Observation>(
-        new BoundedChannelOptions(Capacity) { SingleReader = true, FullMode = BoundedChannelFullMode.Wait });
-    private readonly Dictionary<int, Lifetime> processes = [];
-    private TraceEventSession? session;
-    private ETWTraceEventSource? source;
+    internal static readonly Guid NetworkProvider = new("7dd42a49-5329-4832-8dfd-43d979153a88");
+    internal static readonly Guid ProcessProvider = new("22fb2cd6-0e7b-422b-a0c7-2fad1fd0e716");
+    private const ulong NetworkKeywords = 0x30;
+    private const ulong ProcessKeywords = 0x10;
+    private static readonly int[] TrafficEvents = [10, 11, 26, 27, 42, 43, 58, 59];
+    private readonly ApplicationAttribution attribution = new(ReadLifetime);
+    private readonly long[] eventCounts = new long[TrafficEvents.Length];
+    private readonly Func<string, ITraceSession> startSession;
+    private long networkRaw, unsupportedId, unsupportedSchema, invalidMeasurement, uploadBytes, downloadBytes;
+    private long tcpOpens, tcpCloses, tcpSendsWithConnection, tcpSendsWithEndpoints;
+    private readonly NetworkEventDiagnostics networkDetails = new();
+    private long processRaw, processParsed, processRejected, processStarts, processStops, processRundowns;
+    private long startSkewTicks, stopSkewTicks, missingExit, stopNames;
+    private ITraceSession? session;
     private Task? worker;
-    private long lost;
-    private long lastDropped;
-    private volatile string status = "unavailable";
+    private volatile bool subscribed;
+    private bool measured;
+    private volatile string? failure;
+    private volatile bool stopping;
+
+    public ApplicationMeter() : this(name => new WindowsTraceSession(name)) { }
+
+    internal ApplicationMeter(Func<string, ITraceSession> startSession) => this.startSession = startSession;
+
+    public string? Failure => failure;
+    public bool IsSubscribed => subscribed;
+    public IReadOnlyList<EtwAttributionRejection> Rejections => attribution.Rejections;
+    public IReadOnlyList<EtwAttributionRejection> Recoveries => attribution.Recoveries;
+    public IReadOnlyList<string> NetworkSchema => networkDetails.Snapshot();
+
+    public string Diagnostics => FormattableString.Invariant(
+        $"subscribed={subscribed}; networkProvider={NetworkProvider}; networkKeywords=0x{NetworkKeywords:X}; processProvider={ProcessProvider}; processKeywords=0x{ProcessKeywords:X}; level=4; networkRaw={Interlocked.Read(ref networkRaw)}; {EventTotals()}; unsupportedId={Interlocked.Read(ref unsupportedId)}; unsupportedSchema={Interlocked.Read(ref unsupportedSchema)}; invalidMeasurement={Interlocked.Read(ref invalidMeasurement)}; sentBytes={Interlocked.Read(ref uploadBytes)}; receivedBytes={Interlocked.Read(ref downloadBytes)}; tcpOpens={Interlocked.Read(ref tcpOpens)}; tcpCloses={Interlocked.Read(ref tcpCloses)}; tcpSendsWithConnection={Interlocked.Read(ref tcpSendsWithConnection)}; tcpSendsWithEndpoints={Interlocked.Read(ref tcpSendsWithEndpoints)}; processRaw={Interlocked.Read(ref processRaw)}; processParsed={Interlocked.Read(ref processParsed)}; processRejected={Interlocked.Read(ref processRejected)}; processStarts={Interlocked.Read(ref processStarts)}; processStops={Interlocked.Read(ref processStops)}; processRundowns={Interlocked.Read(ref processRundowns)}; startSkewTicks={Interlocked.Read(ref startSkewTicks)}; stopSkewTicks={Interlocked.Read(ref stopSkewTicks)}; missingExit={Interlocked.Read(ref missingExit)}; stopNames={Interlocked.Read(ref stopNames)}; {attribution.Diagnostics}");
+
+    private string EventTotals()
+    {
+        var counts = new string[TrafficEvents.Length];
+        for (var index = 0; index < counts.Length; index++)
+            counts[index] = FormattableString.Invariant($"id{TrafficEvents[index]}={Interlocked.Read(ref eventCounts[index])}");
+        return string.Join("; ", counts);
+    }
 
     public void Start()
     {
+        ObjectDisposedException.ThrowIf(stopping, this);
+        if (session is not null) throw new InvalidOperationException("An ETW session is already attached.");
+        failure = null;
+        var stage = "session";
         try
         {
-            session = new TraceEventSession("WireVanta.Traffic." + Guid.NewGuid().ToString("N"))
-            {
-                StopOnDispose = true,
-                BufferSizeMB = 8
-            };
-            session.EnableKernelProvider(KernelTraceEventParser.Keywords.NetworkTCPIP | KernelTraceEventParser.Keywords.Process);
-            source = session.Source;
-            var kernel = source.Kernel;
-            kernel.ProcessStart += e => Post(new Observation(e.ProcessID, e.TimeStamp, e.ImageFileName, 0, Signal.Start));
-            kernel.ProcessDCStart += e => Post(new Observation(e.ProcessID, e.TimeStamp, e.ImageFileName, 0, Signal.Start));
-            kernel.ProcessStop += e => Post(new Observation(e.ProcessID, e.TimeStamp, null, 0, Signal.Stop));
-            kernel.TcpIpSend += e => Measure(e.ProcessID, e.TimeStamp, e.size, Signal.Send);
-            kernel.TcpIpRecv += e => Measure(e.ProcessID, e.TimeStamp, e.size, Signal.Receive);
-            kernel.UdpIpSend += e => Measure(e.ProcessID, e.TimeStamp, e.size, Signal.Send);
-            kernel.UdpIpRecv += e => Measure(e.ProcessID, e.TimeStamp, e.size, Signal.Receive);
-            kernel.TcpIpSendIPV6 += e => Measure(e.ProcessID, e.TimeStamp, e.size, Signal.Send);
-            kernel.TcpIpRecvIPV6 += e => Measure(e.ProcessID, e.TimeStamp, e.size, Signal.Receive);
-            kernel.UdpIpSendIPV6 += e => Measure(e.ProcessID, e.TimeStamp, e.size, Signal.Send);
-            kernel.UdpIpRecvIPV6 += e => Measure(e.ProcessID, e.TimeStamp, e.size, Signal.Receive);
-            status = "ready";
-            worker = Task.Factory.StartNew(Consume, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+            // These are manifest providers in a regular real-time session, not a system logger.
+            session = startSession("WireVanta.Traffic." + Guid.NewGuid().ToString("N"));
+            stage = "network-provider";
+            // Keep provider-level keyword filtering. Validate event descriptors at the consumer,
+            // where an unexpected ID or schema is observable instead of being silently discarded.
+            session.Enable(NetworkProvider, NetworkKeywords);
+            stage = "process-provider";
+            session.Enable(ProcessProvider, ProcessKeywords);
+            stage = "consumer-open";
+            session.Subscribe(ReadEvent);
+            subscribed = true;
+            var trace = session;
+            worker = Task.Factory.StartNew(() => Consume(trace), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
         }
-        catch (Exception ex) when (ex is UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception ||
-            ex.HResult == unchecked((int)0x80070005))
+        catch (Exception ex) when (IsTraceFailure(ex))
         {
+            failure = Describe(stage, ex);
             session?.Dispose();
             session = null;
-            source = null;
-            status = "unavailable";
+            subscribed = false;
         }
     }
 
-    private void Consume()
+    private void ReadEvent(Guid provider, int id, int opcode, int version, DateTime utc, ReadOnlySpan<byte> payload, NetworkHeader header)
+    {
+        if (provider == ProcessProvider) ObserveProcess(id, opcode, version, payload, utc);
+        else if (provider == NetworkProvider) ObserveNetwork(id, opcode, version, payload, utc, header);
+    }
+
+    internal void ObserveNetwork(int id, int opcode, int version, ReadOnlySpan<byte> data, DateTime utc, NetworkHeader header = default)
+    {
+        Interlocked.Increment(ref networkRaw);
+        if (header.Length == 0) header = header with { Length = data.Length };
+        var tcpBoundary = id is 12 or 13 or 28 or 29;
+        var index = Array.IndexOf(TrafficEvents, id);
+        if (index < 0 && !tcpBoundary)
+        {
+            Interlocked.Increment(ref unsupportedId);
+            networkDetails.Add(id, version, opcode, header, "untracked-id", default);
+            return;
+        }
+        // IPv6 has separate event IDs but retains the IPv4 direction opcodes.
+        var expectedOpcode = id is >= 26 and <= 29 or 58 or 59 ? id - 16 : id;
+        var schemaError = opcode != expectedOpcode ? "opcode-mismatch" : version != 0 ? "version-unsupported" :
+            data.Length < 8 ? "prefix-truncated" : null;
+        if (schemaError is not null)
+        {
+            Interlocked.Increment(ref unsupportedSchema);
+            networkDetails.Add(id, version, opcode, header, schemaError, default);
+            return;
+        }
+        var identity = TcpEventIdentity.Read(id, data);
+        if (tcpBoundary)
+        {
+            var owner = BinaryPrimitives.ReadInt32LittleEndian(data);
+            var outcome = owner <= 0 ? "boundary-no-pid" : !identity.IsKnown ? "boundary-no-identity" : "boundary-accepted";
+            networkDetails.Add(id, version, opcode, header, outcome, identity);
+            if (owner <= 0 || !identity.IsKnown) return;
+            var opened = id is 12 or 28;
+            if (opened) Interlocked.Increment(ref tcpOpens);
+            else Interlocked.Increment(ref tcpCloses);
+            attribution.ObserveTcp(owner, utc, id, identity, opened);
+            return;
+        }
+        if (!TryReadNetwork(id, version, data, out var pid, out var bytes, out var upload))
+        {
+            Interlocked.Increment(ref invalidMeasurement);
+            networkDetails.Add(id, version, opcode, header, pid < 0 ? "invalid-measurement-pid" : "zero-byte-measurement", identity);
+            return;
+        }
+
+        Interlocked.Increment(ref eventCounts[index]);
+        if (upload) Interlocked.Add(ref uploadBytes, bytes);
+        else Interlocked.Add(ref downloadBytes, bytes);
+        if (id is 10 or 26)
+        {
+            if (pid > 0 && identity.Id != 0) Interlocked.Increment(ref tcpSendsWithConnection);
+            if (pid > 0 && identity.Endpoints.IsComplete) Interlocked.Increment(ref tcpSendsWithEndpoints);
+            networkDetails.Add(id, version, opcode, header, identity.IsKnown ? "send-with-identity" : "send-bytes-only", identity);
+        }
+        attribution.Measure(pid, utc, bytes, upload, id, identity);
+    }
+
+    internal static bool TryReadNetwork(int id, int version, ReadOnlySpan<byte> data, out int pid, out uint bytes, out bool upload)
+    {
+        pid = 0;
+        bytes = 0;
+        upload = id is 10 or 26 or 42 or 58;
+        if (version != 0 || data.Length < 8 || (!upload && id is not (11 or 27 or 43 or 59)))
+            return false;
+
+        pid = BinaryPrimitives.ReadInt32LittleEndian(data);
+        bytes = BinaryPrimitives.ReadUInt32LittleEndian(data[4..]);
+        return pid >= 0 && bytes > 0;
+    }
+
+    internal void ObserveProcess(int id, int opcode, int version, ReadOnlySpan<byte> data, DateTime traceUtc)
+    {
+        Interlocked.Increment(ref processRaw);
+        if (!TryReadProcess(id, opcode, version, data, out var pid, out var start, out var exit, out var name))
+        {
+            Interlocked.Increment(ref processRejected);
+            return;
+        }
+        if (id == 2)
+        {
+            // FILETIME identifies the lifetime. Event headers share the network event's clock.
+            attribution.StopProcess(pid, start, traceUtc, name);
+            if (exit is { } payloadExit) RecordSkew(ref stopSkewTicks, payloadExit, traceUtc);
+            else Interlocked.Increment(ref missingExit);
+            if (name is not null) Interlocked.Increment(ref stopNames);
+            Interlocked.Increment(ref processStops);
+        }
+        else
+        {
+            attribution.StartProcess(pid, start, name!, id == 1 ? traceUtc : null);
+            if (id == 15) Interlocked.Increment(ref processRundowns);
+            else
+            {
+                RecordSkew(ref startSkewTicks, start, traceUtc);
+                Interlocked.Increment(ref processStarts);
+            }
+        }
+        Interlocked.Increment(ref processParsed);
+    }
+
+    private static void RecordSkew(ref long maximum, DateTime payloadUtc, DateTime traceUtc) =>
+        Interlocked.Exchange(ref maximum, Math.Max(Interlocked.Read(ref maximum), Math.Abs(payloadUtc.Ticks - traceUtc.Ticks)));
+
+    private static bool TryReadProcess(int id, int opcode, int version, ReadOnlySpan<byte> data,
+        out int pid, out DateTime started, out DateTime? exited, out string? name)
+    {
+        pid = 0;
+        started = default;
+        exited = default;
+        name = null;
+        var numbered = id switch
+        {
+            1 when opcode == 1 && version is >= 0 and <= 4 => version >= 3,
+            2 when opcode == 2 && version is >= 0 and <= 2 => version >= 2,
+            15 when opcode == 0 && version is >= 0 and <= 2 => version >= 1,
+            _ => (bool?)null
+        };
+        if (numbered is null) return false;
+        var timeOffset = numbered.Value ? 12 : 4;
+        if (data.Length < timeOffset + 8) return false;
+        pid = BinaryPrimitives.ReadInt32LittleEndian(data);
+        var created = BinaryPrimitives.ReadInt64LittleEndian(data[timeOffset..]);
+        if (pid <= 0 || created is <= 0 or > 2650467743999999999L) return false;
+        started = DateTime.FromFileTimeUtc(created);
+        if (id == 2)
+        {
+            if (data.Length >= timeOffset + 16)
+            {
+                var stopped = BinaryPrimitives.ReadInt64LittleEndian(data[(timeOffset + 8)..]);
+                if (stopped >= created && stopped <= 2650467743999999999L) exited = DateTime.FromFileTimeUtc(stopped);
+            }
+            // The stop schema's ANSI name can supply identity when the matching start was
+            // delivered late. Ignore truncated or ambiguous names rather than inventing labels.
+            var imageOffset = version switch { 0 => 48, 1 => 76, _ => 84 };
+            if (data.Length > imageOffset)
+            {
+                var image = data[imageOffset..];
+                var end = image.IndexOf((byte)0);
+                if (end > 4 && image[..end].IndexOfAnyExceptInRange((byte)0x20, (byte)0x7e) < 0)
+                {
+                    var path = Encoding.ASCII.GetString(image[..end]);
+                    if (path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) name = Path.GetFileNameWithoutExtension(path);
+                }
+            }
+            return true;
+        }
+
+        var nameOffset = id == 1 && version == 0 ? 20 : 24;
+        if (numbered.Value)
+        {
+            // The variable-length integrity SID follows the fixed fields in these versions.
+            const int sidOffset = 48;
+            if (data.Length < sidOffset + 8 || data[sidOffset] != 1 || data[sidOffset + 1] > 15) return false;
+            nameOffset = sidOffset + 8 + 4 * data[sidOffset + 1];
+        }
+        for (var end = nameOffset; end + 1 < data.Length; end += 2)
+        {
+            if (data[end] == 0 && data[end + 1] == 0)
+            {
+                name = Path.GetFileNameWithoutExtension(Encoding.Unicode.GetString(data[nameOffset..end]));
+                return name.Length > 0;
+            }
+        }
+        return false;
+    }
+
+    private static ProcessLifetime? ReadLifetime(int pid)
     {
         try
         {
-            source?.Process();
+            using var process = Process.GetProcessById(pid);
+            return new(process.StartTime.ToUniversalTime(), process.ProcessName);
         }
-        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or Win32Exception)
         {
-            // A trace can end independently of the consumer.
+            return null;
+        }
+    }
+
+    private void Consume(ITraceSession trace)
+    {
+        try
+        {
+            trace.Process();
+            if (!stopping) failure = "consumer-ended";
+        }
+        catch (Exception ex) when (IsTraceFailure(ex))
+        {
+            if (!stopping) failure = Describe("consumer", ex);
         }
         finally
         {
-            status = "unavailable";
+            subscribed = false;
         }
     }
 
-    private void Measure(int pid, DateTime timestamp, int bytes, Signal signal)
+    public (IReadOnlyList<WireVanta.Abstractions.AppTraffic> Applications, string Status, long EtwLost, long QueueLost) Drain()
     {
-        if (bytes > 0)
-        {
-            Post(new Observation(pid, timestamp, null, bytes, signal));
-        }
-    }
-
-    private void Post(Observation item)
-    {
-        if (!queue.Writer.TryWrite(item))
-        {
-            Interlocked.Increment(ref lost);
-        }
-    }
-
-    public (IReadOnlyList<AppTraffic> Applications, string Status, long EtwLost, long QueueLost) Drain()
-    {
-        var totals = new Dictionary<(int Pid, string Name), (long Download, long Upload)>();
-        for (var index = 0; index < Capacity && queue.Reader.TryRead(out var item); index++)
-        {
-            if (item.Kind == Signal.Start)
-            {
-                var name = Path.GetFileNameWithoutExtension(item.Image);
-                if (!string.IsNullOrWhiteSpace(name) && processes.Count < Capacity)
-                {
-                    processes[item.Pid] = new Lifetime(name, item.Time);
-                }
-            }
-            else if (item.Kind == Signal.Stop)
-            {
-                if (processes.TryGetValue(item.Pid, out var ending) && ending.Start <= item.Time)
-                {
-                    processes.Remove(item.Pid);
-                }
-            }
-            else
-            {
-                var attributed = processes.TryGetValue(item.Pid, out var process) && process.Start <= item.Time;
-                var key = attributed ? (item.Pid, process!.Name) : (0, "Unknown");
-                totals.TryGetValue(key, out var prior);
-                totals[key] = item.Kind == Signal.Send ? (prior.Download, prior.Upload + item.Bytes)
-                    : (prior.Download + item.Bytes, prior.Upload);
-            }
-        }
-
-        var queueLost = Interlocked.Read(ref lost);
-        var etwLost = source?.EventsLost ?? 0;
-        var dropped = queueLost + etwLost;
-        if (dropped != lastDropped)
-        {
-            processes.Clear();
-            lastDropped = dropped;
-            var unknown = (totals.Values.Sum(value => value.Download), totals.Values.Sum(value => value.Upload));
-            totals.Clear();
-            if (unknown != (0L, 0L))
-            {
-                totals.Add((0, "Unknown"), unknown);
-            }
-        }
-        var apps = totals.Select(item => new AppTraffic(item.Key.Pid, item.Key.Name, item.Value.Download, item.Value.Upload))
-            .OrderByDescending(item => item.Download + item.Upload).ToArray();
-        return (apps, status == "ready" && dropped > 0 ? "degraded" : status, etwLost, queueLost);
+        var (apps, _, etwLost, queueLost) = attribution.Drain("starting", session?.EventsLost ?? 0);
+        measured |= apps.Any(app => app.ProcessId > 0);
+        var status = !subscribed ? "unavailable" : etwLost > 0 || queueLost > 0 ? "degraded" : measured ? "ready" : "starting";
+        return (apps, status, etwLost, queueLost);
     }
 
     public void Dispose()
     {
+        if (stopping) return;
+        stopping = true;
         try
         {
             session?.Stop();
@@ -145,12 +300,67 @@ public sealed class ApplicationMeter : IDisposable
         }
         finally
         {
-            source?.Dispose();
             session?.Dispose();
+            session = null;
         }
     }
 
-    private enum Signal { Start, Stop, Send, Receive }
-    private sealed record Lifetime(string Name, DateTime Start);
-    private sealed record Observation(int Pid, DateTime Time, string? Image, int Bytes, Signal Kind);
+    private static bool IsTraceFailure(Exception ex) =>
+        ex is UnauthorizedAccessException or InvalidOperationException or Win32Exception or System.Runtime.InteropServices.COMException;
+
+    private static string Describe(string stage, Exception ex) =>
+        $"{stage}:{ex.GetType().Name}:0x{(ex is Win32Exception native ? native.NativeErrorCode : ex.HResult):X8}";
+
+    internal delegate void TraceObservation(Guid provider, int id, int opcode, int version, DateTime utc,
+        ReadOnlySpan<byte> payload, NetworkHeader header = default);
+
+    internal interface ITraceSession : IDisposable
+    {
+        int EventsLost { get; }
+        void Enable(Guid provider, ulong keywords);
+        void Subscribe(TraceObservation handler);
+        void Process();
+        void Stop();
+    }
+
+    internal static int PayloadLengthToCopy(Guid provider, int id, int eventLength)
+    {
+        if (provider == NetworkProvider) return Math.Min(eventLength, TcpEventIdentity.CaptureLength(id));
+        return provider == ProcessProvider ? eventLength : -1;
+    }
+
+    private sealed class WindowsTraceSession(string name) : ITraceSession
+    {
+        private readonly TraceEventSession native = new(name, TraceEventSessionOptions.Create |
+            TraceEventSessionOptions.NoRestartOnCreate)
+        {
+            BufferSizeMB = 8
+        };
+        private readonly byte[] payload = new byte[ushort.MaxValue];
+        private ETWTraceEventSource? source;
+        public int EventsLost => source?.EventsLost ?? 0;
+
+        public void Enable(Guid provider, ulong keywords) => native.EnableProvider(provider, TraceEventLevel.Informational, keywords);
+        public void Subscribe(TraceObservation handler)
+        {
+            source = native.Source;
+            source.AllEvents += trace =>
+            {
+                var provider = trace.ProviderGuid;
+                var length = PayloadLengthToCopy(provider, (int)trace.ID, trace.EventDataLength);
+                if (length < 0) return;
+                trace.EventData(payload, 0, 0, length);
+                handler(provider, (int)trace.ID, (int)trace.Opcode, trace.Version, trace.TimeStamp.ToUniversalTime(), payload.AsSpan(0, length),
+                    new((int)trace.Level, (ulong)trace.Keywords, trace.EventDataLength));
+            };
+        }
+
+        public void Process() => source!.Process();
+        public void Stop() => native.Stop();
+        public void Dispose()
+        {
+            source?.Dispose();
+            native.Dispose();
+        }
+    }
 }

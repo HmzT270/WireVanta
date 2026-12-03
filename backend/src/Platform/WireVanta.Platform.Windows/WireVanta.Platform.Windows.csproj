@@ -3,6 +3,7 @@
         <TargetFramework>net10.0-windows</TargetFramework>
     </PropertyGroup>
     <ItemGroup>
+        <InternalsVisibleTo Include="WireVanta.Service.Tests" />
         <ProjectReference Include="../../BuildingBlocks/WireVanta.Abstractions/WireVanta.Abstractions.csproj" />
         <PackageReference Include="Microsoft.Diagnostics.Tracing.TraceEvent" />
     </ItemGroup>
