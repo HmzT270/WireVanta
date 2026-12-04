@@ -7,7 +7,8 @@ export default defineConfig({
     channel: process.env.WIREVANTA_EDGE === '1' ? 'msedge' : undefined,
   },
   webServer: {
-    command: 'npm run dev -- --port 4178',
+    command:
+      'node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 4178 --strictPort',
     url: 'http://127.0.0.1:4178',
     reuseExistingServer: false,
   },

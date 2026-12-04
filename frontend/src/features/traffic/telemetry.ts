@@ -70,6 +70,7 @@ export function appendPoint(points: Point[], point: Point): Point[] {
 
 interface TrafficHistory {
   selectedId: string;
+  sampledId: string;
   points: Point[];
   select: (id: string) => void;
   sample: (id: string, point: Point) => void;
@@ -77,18 +78,19 @@ interface TrafficHistory {
 
 export const useTrafficHistory = create<TrafficHistory>((set) => ({
   selectedId: '',
+  sampledId: '',
   points: [],
   select: (id) =>
     set((current) =>
-      current.selectedId === id ? current : { selectedId: id, points: [] },
+      current.selectedId === id ? current : { selectedId: id },
     ),
   sample: (id, point) =>
     set((current) => {
       const points = appendPoint(
-        current.selectedId === id ? current.points : [],
+        current.sampledId === id ? current.points : [],
         point,
       );
-      return points === current.points ? current : { selectedId: id, points };
+      return points === current.points ? current : { sampledId: id, points };
     }),
 }));
 
@@ -104,7 +106,7 @@ export function useTelemetry() {
 
 export function useAdapterRates() {
   const query = useTelemetry();
-  const { selectedId, select, sample, points } = useTrafficHistory();
+  const { selectedId, sampledId, select, sample, points } = useTrafficHistory();
   const adapters = query.data?.adapters ?? [];
   const current =
     adapters.find((row) => row.id === selectedId) ??
@@ -125,7 +127,13 @@ export function useAdapterRates() {
       });
     }
   }, [current, query.data, query.isError, sample]);
-  return { query, adapters, current, select, points };
+  return {
+    query,
+    adapters,
+    current,
+    select,
+    points: current?.id === sampledId ? points : [],
+  };
 }
 
 export function formatBytes(

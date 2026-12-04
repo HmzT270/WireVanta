@@ -6,6 +6,7 @@ const healthSnapshot = z.object({
   protocolMinor: z.number().int().nonnegative(),
   capabilities: z.array(z.string()),
 });
+const localeResult = z.object({ outcome: z.string() });
 
 const reply = z.object({
   version: z.literal(1),
@@ -50,6 +51,10 @@ interface WebViewBridge {
 
 export function getHealth(signal?: AbortSignal): Promise<HealthSnapshot> {
   return requestNative('health.get', healthSnapshot, signal);
+}
+
+export function setNativeLocale(locale: string) {
+  return requestNative('desktop.locale', localeResult, undefined, { locale });
 }
 
 export function requestNative<T>(

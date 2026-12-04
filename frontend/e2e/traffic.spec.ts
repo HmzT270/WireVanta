@@ -90,8 +90,17 @@ test('renders measured rates and filters protocol and address family', async ({
   await expect(
     page.getByRole('cell', { name: '127.0.0.1:3444' }),
   ).toBeVisible();
+  const detail = page.getByRole('button', { name: '127.0.0.1:3444' });
+  await detail.press('Enter');
+  await expect(detail).toHaveAttribute('aria-pressed', 'true');
+  await expect(
+    page.getByRole('heading', { name: 'Connection details' }),
+  ).toBeVisible();
   await page.getByLabel('Address family').selectOption('6');
   await expect(page.getByRole('cell', { name: '[::1]:5454' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Connection details' }),
+  ).toHaveCount(0);
   await expect(page.getByRole('cell', { name: '127.0.0.1:3444' })).toHaveCount(
     0,
   );

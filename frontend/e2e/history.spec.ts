@@ -95,9 +95,15 @@ test('reads recorded usage and saves a quota for the selected adapter', async ({
     );
   });
   await page.goto('/#/history');
-  await expect(page.getByText('4 KiB', { exact: true })).toBeVisible();
   await expect(
-    page.getByText('The current interval includes committed measurements so far.'),
+    page
+      .getByRole('region', { name: 'Recorded intervals (UTC)' })
+      .getByRole('cell', { name: '4 KiB', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      'The current interval includes committed measurements so far.',
+    ),
   ).toBeVisible();
   await page.getByRole('link', { name: 'Quotas' }).click();
   await page

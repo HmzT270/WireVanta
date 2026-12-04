@@ -18,7 +18,7 @@
 | 13 | DELIVERED | Geliştirme tamamlandı. Windows işlevsel ve güvenlik doğrulamaları, resmi 10 dakika idle, Dashboard p95 ve güncel C# CodeQL geçti. Normal yük, soak ve gerçek uyku/devam **DEFERRED → Phase 14 yayın öncesi nihai kabul**. [Phase 13 raporu](reports/phase-13-report.md) |
 | 14 | DELIVERED | MSI/Burn yaşam döngüsü, rollback, gerçek yükseltme, downgrade engeli, sahiplik kontrollü kaynak temizliği ve standart kullanıcıda kurulu Desktop geçti. WebView2 eksik ortam, SmartScreen ve ertelenmiş üç sonuç yayın kabulünde açık. [Phase 14 raporu](reports/phase-14-report.md) · [Üretim kabulü BLOCKED](../release/production-acceptance.md) |
 | 15 | IN PROGRESS | Kuyruk, kalıcılık, Windows adaptörleri ve sürüm için yerel ara doğrulama. LocalService ve yük matrisi BLOCKED. [Phase 15 raporu](reports/phase-15-report.md) |
-| 16 | NOT RUN | [Tasarım sistemi ve 17 ekran](phases/phase-16.md) |
+| 16 | IN PROGRESS | Phase 15'in VM kabullerinden bağımsız kabuk, rota ve paket boyutu çalışması başladı. [Phase 16 ara kaydı](reports/phase-16-report.md) |
 | 17 | NOT RUN | [Kimlik, sorgu ve UX](phases/phase-17.md) |
 | 18 | NOT RUN | [Installer, marka ve onboarding](phases/phase-18.md) |
 | 19 | NOT RUN | [Nihai aday ve kabul](phases/phase-19.md) |

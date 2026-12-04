@@ -1,75 +1,19 @@
+import { PageHeader } from '../../shared/ui/PageHeader';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { requestNative } from '../../core/bridge';
-import { formatBytes, useTelemetry } from '../traffic/telemetry';
+import { useTelemetry } from '../traffic/telemetry';
 import {
   quotaPolicy,
   quotaSchema,
   useQuota,
-  type QuotaInfo,
   type QuotaPolicy,
 } from './history';
+import { QuotaCard } from './QuotaSummary';
 
 const gib = 1024 ** 3;
 const schedules = ['daily', 'weekly', 'monthly', 'custom'] as const;
-
-export function QuotaCard({ quota }: { quota: QuotaInfo }) {
-  const { t, i18n } = useTranslation();
-  if (!quota.policy) return null;
-  const used = quota.usedBytes;
-  const limit = quota.policy.limitBytes;
-  const ratio = used === undefined ? undefined : Number(used) / Number(limit);
-  const date = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' });
-  return (
-    <section className="measurement-panel quota-card">
-      <h2>{t('quotaUsage')}</h2>
-      <p>{t('quotaScope')}</p>
-      <div className="metric-grid">
-        <div>
-          <span>{t('usedBytes')}</span>
-          <strong className="mono">{formatBytes(used, i18n.language)}</strong>
-        </div>
-        <div>
-          <span>{t('quotaLimit')}</span>
-          <strong className="mono">{formatBytes(limit, i18n.language)}</strong>
-        </div>
-      </div>
-      {ratio !== undefined && (
-        <progress
-          value={Math.min(1, ratio)}
-          max={1}
-          aria-label={t('quotaUsage')}
-        />
-      )}
-      {quota.periodStartUtcMs && quota.periodEndUtcMs ? (
-        <p>
-          {t('quotaPeriod', {
-            start: date.format(Number(quota.periodStartUtcMs)),
-            end: date.format(Number(quota.periodEndUtcMs)),
-          })}
-        </p>
-      ) : (
-        <p>{t('noQuotaPeriod')}</p>
-      )}
-      {quota.thresholds.length > 0 && (
-        <p>{t('quotaThreshold', { percent: quota.thresholds.at(-1) })}</p>
-      )}
-      {quota.projectedBytes !== undefined && (
-        <p>
-          {t('quotaProjection', {
-            bytes: formatBytes(quota.projectedBytes, i18n.language),
-          })}
-        </p>
-      )}
-    </section>
-  );
-}
-
-export function DashboardQuota() {
-  const query = useQuota();
-  return query.data?.policy ? <QuotaCard quota={query.data} /> : null;
-}
 
 function dateInput(value?: string) {
   if (!value || value === '0') return '';
@@ -233,19 +177,19 @@ export function QuotasPage() {
   const quota = useQuota();
   return (
     <>
-      <h1>{t('quotas')}</h1>
+      <PageHeader title={t('quotas')} />
       {quota.isError ? (
         <p role="status">{t('unavailable')}</p>
       ) : quota.isPending ? (
         <p role="status">{t('working')}</p>
       ) : (
-        <>
+        <div className="quota-layout">
           <QuotaCard quota={quota.data} />
           <QuotaForm
             key={quota.data.policy?.revision ?? '0'}
             policy={quota.data.policy}
           />
-        </>
+        </div>
       )}
     </>
   );

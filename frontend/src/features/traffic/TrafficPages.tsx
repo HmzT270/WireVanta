@@ -1,122 +1,30 @@
-import { useState, lazy, Suspense } from 'react';
+import { PageHeader } from '../../shared/ui/PageHeader';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import { DataTable } from '../../shared/ui/DataTable';
 import {
   endpoint,
   formatBytes,
-  useAdapterRates,
   useTelemetry,
   type Application,
   type Connection,
 } from './telemetry';
 
-const RateChart = lazy(() => import('./RateChart'));
-
-function SampleState({
-  query,
-  source,
-}: {
-  query: ReturnType<typeof useTelemetry>;
-  source?: 'starting' | 'ready' | 'disabled' | 'degraded' | 'unavailable';
-}) {
-  const { t } = useTranslation();
-  const error = query.error?.message;
-  const state =
-    error === 'PERMISSION_REQUIRED'
-      ? 'permissionRequired'
-      : error === 'VERSION_MISMATCH'
-        ? 'versionMismatch'
-        : query.isError
-          ? 'staleMeasurement'
-          : source === 'disabled'
-            ? 'captureDisabled'
-            : source === 'degraded'
-              ? 'measurementDegraded'
-              : source === 'unavailable'
-                ? 'measurementUnavailable'
-                : query.isPending || source === 'starting'
-                  ? 'working'
-                  : null;
-  return state ? (
-    <p className="measurement-state" role="status">
-      {t(state)}
-    </p>
-  ) : null;
-}
-
-export function RatePanel({ overview = false }: { overview?: boolean }) {
-  const { t, i18n } = useTranslation();
-  const { query, adapters, current, select, points } = useAdapterRates();
-  const locale = i18n.language;
-  return (
-    <section className="measurement-panel" aria-label={t('liveTraffic')}>
-      <div className="measurement-heading">
-        <h2>{t('liveTraffic')}</h2>
-        {adapters.length > 0 && (
-          <select
-            aria-label={t('adapter')}
-            value={current?.id}
-            onChange={(event) => select(event.target.value)}
-          >
-            {adapters.map((row) => (
-              <option key={row.id} value={row.id}>
-                {row.name}
-              </option>
-            ))}
-          </select>
-        )}
-      </div>
-      <SampleState query={query} source={query.data?.adapterStatus} />
-      <div className="metric-grid">
-        <div>
-          <span>{t('download')}</span>
-          <strong className="mono">
-            {formatBytes(current?.downloadPerSecond, locale, true)}
-          </strong>
-        </div>
-        <div>
-          <span>{t('upload')}</span>
-          <strong className="mono">
-            {formatBytes(current?.uploadPerSecond, locale, true)}
-          </strong>
-        </div>
-        {!overview && (
-          <div>
-            <span>{t('downloadTotal')}</span>
-            <strong className="mono">
-              {formatBytes(current?.downloadBytes, locale)}
-            </strong>
-          </div>
-        )}
-        {!overview && (
-          <div>
-            <span>{t('uploadTotal')}</span>
-            <strong className="mono">
-              {formatBytes(current?.uploadBytes, locale)}
-            </strong>
-          </div>
-        )}
-      </div>
-      {points.length > 1 && (
-        <>
-          <div className="rate-legend">
-            <span>{t('download')}</span>
-            <span>{t('upload')}</span>
-          </div>
-          <Suspense fallback={<p>{t('working')}</p>}>
-            <RateChart points={points} />
-          </Suspense>
-        </>
-      )}
-    </section>
-  );
-}
+import { RatePanel, SampleState } from './RatePanel';
 
 export function TrafficPage() {
   const { t } = useTranslation();
   return (
     <>
-      <h1>{t('traffic')}</h1>
+      <PageHeader
+        title={t('traffic')}
+        actions={
+          <Link className="action-button" to="/history">
+            {t('history')}
+          </Link>
+        }
+      />
       <RatePanel />
     </>
   );
@@ -125,15 +33,20 @@ export function TrafficPage() {
 export function ApplicationsPage() {
   const { t, i18n } = useTranslation();
   const [filter, setFilter] = useState('');
+  const [selection, select] = useState('');
   const query = useTelemetry();
-  const rows = (query.data?.applications ?? []).filter((row) =>
+  const applications = query.data?.applications ?? [];
+  const rowKey = (row: Application) =>
+    JSON.stringify([row.processId, row.name]);
+  const rows = applications.filter((row) =>
     (row.processId === 0 ? t('unknownProcess') : row.name)
       .toLocaleLowerCase(i18n.language)
       .includes(filter.trim().toLocaleLowerCase(i18n.language)),
   );
+  const selected = rows.find((row) => rowKey(row) === selection);
   return (
     <>
-      <h1>{t('applications')}</h1>
+      <PageHeader title={t('applications')} />
       <SampleState query={query} source={query.data?.attributionStatus} />
       {query.data?.persistenceLostBuckets &&
         query.data.persistenceLostBuckets !== '0' && (
@@ -159,39 +72,85 @@ export function ApplicationsPage() {
         />
       </label>
       {rows.length > 0 ? (
-        <DataTable<Application>
-          data={rows}
-          label={t('applications')}
-          columns={[
-            {
-              accessorKey: 'name',
-              header: t('application'),
-              cell: ({ row }) =>
-                row.original.processId === 0
-                  ? t('unknownProcess')
-                  : row.original.name,
-            },
-            {
-              accessorKey: 'processId',
-              header: 'PID',
-              cell: ({ row }) => (
-                <span className="mono">{row.original.processId || '—'}</span>
-              ),
-            },
-            {
-              accessorKey: 'downloadBytes',
-              header: t('download'),
-              cell: ({ row }) =>
-                formatBytes(row.original.downloadBytes, i18n.language),
-            },
-            {
-              accessorKey: 'uploadBytes',
-              header: t('upload'),
-              cell: ({ row }) =>
-                formatBytes(row.original.uploadBytes, i18n.language),
-            },
-          ]}
-        />
+        <div className="table-with-details">
+          <section className="table-panel" aria-label={t('applications')}>
+            <p className="snapshot-scope">
+              {t('applicationSampleScope', {
+                shown: rows.length,
+                observed: applications.length,
+              })}
+            </p>
+            <DataTable<Application>
+              data={rows}
+              label={t('applications')}
+              getRowId={rowKey}
+              columns={[
+                {
+                  accessorKey: 'name',
+                  header: t('application'),
+                  cell: ({ row }) => (
+                    <button
+                      className="table-link"
+                      type="button"
+                      aria-pressed={rowKey(row.original) === selection}
+                      onClick={() => select(rowKey(row.original))}
+                    >
+                      {row.original.processId === 0
+                        ? t('unknownProcess')
+                        : row.original.name}
+                    </button>
+                  ),
+                },
+                {
+                  accessorKey: 'processId',
+                  header: 'PID',
+                  cell: ({ row }) => (
+                    <span className="mono">
+                      {row.original.processId || '—'}
+                    </span>
+                  ),
+                },
+                {
+                  accessorKey: 'downloadBytes',
+                  header: t('download'),
+                  cell: ({ row }) =>
+                    formatBytes(row.original.downloadBytes, i18n.language),
+                },
+                {
+                  accessorKey: 'uploadBytes',
+                  header: t('upload'),
+                  cell: ({ row }) =>
+                    formatBytes(row.original.uploadBytes, i18n.language),
+                },
+              ]}
+            />
+          </section>
+          {selected && (
+            <section className="selection-details">
+              <h2>
+                {selected.processId === 0 ? t('unknownProcess') : selected.name}
+              </h2>
+              <dl className="details">
+                <div>
+                  <dt>PID</dt>
+                  <dd className="mono">{selected.processId || '—'}</dd>
+                </div>
+                <div>
+                  <dt>{t('download')}</dt>
+                  <dd className="mono">
+                    {formatBytes(selected.downloadBytes, i18n.language)}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{t('upload')}</dt>
+                  <dd className="mono">
+                    {formatBytes(selected.uploadBytes, i18n.language)}
+                  </dd>
+                </div>
+              </dl>
+            </section>
+          )}
+        </div>
       ) : (
         query.data?.attributionStatus === 'ready' && (
           <p>{t('noApplications')}</p>
@@ -206,9 +165,20 @@ export function ConnectionsPage() {
   const [filter, setFilter] = useState('');
   const [protocol, setProtocol] = useState('all');
   const [family, setFamily] = useState('all');
+  const [selection, select] = useState('');
   const query = useTelemetry();
   const search = filter.trim().toLowerCase();
-  const rows = (query.data?.connections ?? []).filter(
+  const connections = query.data?.connections ?? [];
+  const rowKey = (row: Connection) =>
+    JSON.stringify([
+      row.protocol,
+      row.processId,
+      row.localAddress,
+      row.localPort,
+      row.remoteAddress,
+      row.remotePort,
+    ]);
+  const rows = connections.filter(
     (row) =>
       (protocol === 'all' || row.protocol === protocol) &&
       (family === 'all' ||
@@ -222,9 +192,10 @@ export function ConnectionsPage() {
         row.state,
       ].some((value) => value?.toString().toLowerCase().includes(search)),
   );
+  const selected = rows.find((row) => rowKey(row) === selection);
   return (
     <>
-      <h1>{t('connections')}</h1>
+      <PageHeader title={t('connections')} />
       <SampleState query={query} source={query.data?.connectionStatus} />
       <div className="measurement-filters">
         <label className="measurement-filter">
@@ -258,45 +229,90 @@ export function ConnectionsPage() {
         </label>
       </div>
       {rows.length > 0 ? (
-        <DataTable<Connection>
-          data={rows}
-          label={t('connections')}
-          columns={[
-            { accessorKey: 'protocol', header: t('protocol') },
-            {
-              id: 'local',
-              header: t('localEndpoint'),
-              cell: ({ row }) => (
-                <span className="mono">
-                  {endpoint(row.original.localAddress, row.original.localPort)}
-                </span>
-              ),
-            },
-            {
-              id: 'remote',
-              header: t('remoteEndpoint'),
-              cell: ({ row }) => (
-                <span className="mono">
-                  {endpoint(
-                    row.original.remoteAddress,
-                    row.original.remotePort,
-                  )}
-                </span>
-              ),
-            },
-            { accessorKey: 'processId', header: 'PID' },
-            {
-              accessorKey: 'state',
-              header: t('connectionState'),
-              cell: ({ row }) =>
-                row.original.state
-                  ? t(`tcpState.${row.original.state}`, {
-                      defaultValue: row.original.state,
-                    })
-                  : '—',
-            },
-          ]}
-        />
+        <div className="table-with-details">
+          <section className="table-panel" aria-label={t('connections')}>
+            <p className="snapshot-scope">
+              {t('connectionSampleScope', {
+                shown: rows.length,
+                observed: connections.length,
+              })}
+            </p>
+            <DataTable<Connection>
+              data={rows}
+              label={t('connections')}
+              columns={[
+                { accessorKey: 'protocol', header: t('protocol') },
+                {
+                  id: 'local',
+                  header: t('localEndpoint'),
+                  cell: ({ row }) => (
+                    <button
+                      className="table-link mono"
+                      type="button"
+                      aria-pressed={rowKey(row.original) === selection}
+                      onClick={() => select(rowKey(row.original))}
+                    >
+                      {endpoint(
+                        row.original.localAddress,
+                        row.original.localPort,
+                      )}
+                    </button>
+                  ),
+                },
+                {
+                  id: 'remote',
+                  header: t('remoteEndpoint'),
+                  cell: ({ row }) => (
+                    <span className="mono">
+                      {endpoint(
+                        row.original.remoteAddress,
+                        row.original.remotePort,
+                      )}
+                    </span>
+                  ),
+                },
+                { accessorKey: 'processId', header: 'PID' },
+                {
+                  accessorKey: 'state',
+                  header: t('connectionState'),
+                  cell: ({ row }) =>
+                    row.original.state
+                      ? t(`tcpState.${row.original.state}`, {
+                          defaultValue: row.original.state,
+                        })
+                      : '—',
+                },
+              ]}
+            />
+          </section>
+          {selected && (
+            <section className="selection-details">
+              <h2>{t('connectionDetails')}</h2>
+              <dl className="details">
+                <div>
+                  <dt>{t('protocol')}</dt>
+                  <dd>{selected.protocol}</dd>
+                </div>
+                <div>
+                  <dt>{t('localEndpoint')}</dt>
+                  <dd className="mono">
+                    {endpoint(selected.localAddress, selected.localPort)}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{t('remoteEndpoint')}</dt>
+                  <dd className="mono">
+                    {endpoint(selected.remoteAddress, selected.remotePort)}
+                  </dd>
+                </div>
+                <div>
+                  <dt>PID</dt>
+                  <dd className="mono">{selected.processId || '—'}</dd>
+                </div>
+              </dl>
+            </section>
+          )}
+        </div>
       ) : (
         query.data?.connectionStatus === 'ready' && <p>{t('noConnections')}</p>
       )}

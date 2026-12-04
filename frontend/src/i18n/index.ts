@@ -1,18 +1,35 @@
-import i18n from 'i18next';
+import i18n, { type BackendModule } from 'i18next';
 import { initReactI18next } from 'react-i18next';
-import { usePreferences } from '../core/preferences';
-import de from './locales/de.json';
-import en from './locales/en.json';
-import tr from './locales/tr.json';
+import { isLanguage, languages, usePreferences } from '../core/preferences';
 
-export const localization = i18n.use(initReactI18next).init({
-  resources: {
-    en: { translation: en },
-    de: { translation: de },
-    tr: { translation: tr },
+const dictionaries = {
+  en: () => import('./locales/en.json'),
+  de: () => import('./locales/de.json'),
+  tr: () => import('./locales/tr.json'),
+};
+
+const packagedLocales: BackendModule = {
+  type: 'backend',
+  init() {},
+  read(language, _namespace, callback) {
+    if (!isLanguage(language)) {
+      callback(new Error('Unsupported WireVanta locale.'), false);
+      return;
+    }
+    void dictionaries[language]().then(
+      ({ default: dictionary }) => callback(null, dictionary),
+      (error: Error) => callback(error, false),
+    );
   },
-  lng: usePreferences.getState().language,
-  fallbackLng: 'en',
-  interpolation: { escapeValue: false },
-});
+};
+
+export const localization = i18n
+  .use(packagedLocales)
+  .use(initReactI18next)
+  .init({
+    lng: usePreferences.getState().language,
+    supportedLngs: languages,
+    fallbackLng: 'en',
+    interpolation: { escapeValue: false },
+  });
 export { i18n };

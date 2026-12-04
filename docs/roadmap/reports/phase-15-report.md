@@ -21,3 +21,7 @@
 - **BLOCKED gerçek VM** · Test ve Peer kapanmış durumda. Test 16 GiB, Peer 4 GiB; host 31,06 GiB fiziksel, ölçümde 6,38 GiB kullanılabilir, 31,71/69,06 GiB commit ve C: 283,66 GiB boş. Konuk heartbeat, oturum ve bekleyen restart doğrulanmadı. Bu ön kontrol VM başlatmadan sona erdi. LocalService, 10 gerçek burst/120 gönderici, gerçek geç TCP4/TCP6, 25 MiB/s ve üzeri, adaptör/socket kıyası, kaynak bütçesi ve kontrollü dağıtım yükü bir sonraki geçerli ölçüm ortamını bekler. Resmi performans ve tarihsel yayın kapıları açık kalır.
 
 Phase 13 r8 ve Phase 14'ün tarihsel PASS kayıtları korunur. Güncel binary'lere aktarılmadan önce canlı atıf, IPC ve kurulum kabulleri tekrar gerekir. Phase 13'ün önceki FAIL, NOT RUN ve BLOCKED kanıtları ile 1.0.0 manifesti yerinde durur. [Üretim kabulü](../../release/production-acceptance.md)
+
+`8a5ebd945e36af153164fdbf0f8522c3259d687b` checkpoint'i `origin/main` üzerinde doğrulandı. GitHub CI ve iki dilli CodeQL iş akışı başarılı. Gitleaks aşamalanan dosyalarda bulgu vermedi. Son VM ön kontrolünde kullanılabilir RAM 5,73 GiB, commit 32,56/69,06 GiB ve C: boş alanı 280,56 GiB. VM'ler kapalı kaldı. [GitHub CI](https://github.com/HmzT270/WireVanta/actions/runs/47321294857) · [GitHub CodeQL](https://github.com/HmzT270/WireVanta/actions/runs/47321294653)
+
+18.06 sonrası tekrar ölçümünde host 6,89 GiB kullanılabilir RAM, 31,92/69,06 GiB commit ve 279,68 GiB boş disk bildirdi. 16 GiB Test ve 4 GiB Peer kapalıydı. Yerel paket manifestinde eski 1.0.0 kurulum dosyalarının hash'leri tekrar doğrulandı.

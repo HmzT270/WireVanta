@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { z } from 'zod';
-import { getHealth, requestNative } from './bridge';
+import { getHealth, requestNative, setNativeLocale } from './bridge';
 
 afterEach(() => {
   Reflect.deleteProperty(window, 'chrome');
@@ -60,6 +60,19 @@ test('correlates and validates the native health response', async () => {
 
 test('reports the absence of the native runtime without fabricating health', async () => {
   await expect(getHealth()).rejects.toThrow('UNAVAILABLE');
+});
+
+test('sends the selected locale through the native locale operation', async () => {
+  const native = mockNative();
+  const changed = setNativeLocale('tr');
+  expect(native.postMessage).toHaveBeenCalledWith(
+    expect.objectContaining({
+      operation: 'desktop.locale',
+      payload: { locale: 'tr' },
+    }),
+  );
+  native.respond({ operation: 'desktop.locale', payload: { outcome: 'ok' } });
+  await expect(changed).resolves.toEqual({ outcome: 'ok' });
 });
 
 test('rejects incompatible payloads and surfaces typed native errors', async () => {

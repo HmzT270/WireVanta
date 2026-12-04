@@ -1,0 +1,59 @@
+import { expect, test } from '@playwright/test';
+
+const windows = [
+  { width: 1920, height: 1080 },
+  { width: 960, height: 720 },
+  { width: 640, height: 420 },
+  { width: 1280, height: 720 },
+  { width: 2560, height: 1440 },
+  { width: 3840, height: 2160 },
+];
+const scenarios = (['en', 'de', 'tr'] as const).flatMap((language, index) =>
+  (['dark', 'light', 'system'] as const).map((theme, offset) => ({
+    language,
+    theme,
+    ...windows[(index * 3 + offset) % windows.length],
+    colorScheme: index % 2 === 0 ? ('light' as const) : ('dark' as const),
+  })),
+);
+
+for (const scenario of scenarios) {
+  test(`opens every route in ${scenario.language}/${scenario.theme} at ${scenario.width}px`, async ({
+    page,
+  }) => {
+    const { language, theme, width, height, colorScheme } = scenario;
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    await page.addInitScript(
+      (preferences) =>
+        window.localStorage.setItem(
+          'wirevanta.preferences',
+          JSON.stringify(preferences),
+        ),
+      { language, theme },
+    );
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveAttribute('lang', language);
+    await expect(page.locator('html')).toHaveAttribute(
+      'data-theme',
+      theme === 'system' ? colorScheme : theme,
+    );
+    const navigation = page.getByRole('navigation');
+    const links = navigation.getByRole('link');
+    await expect(links).toHaveCount(17);
+    for (const link of await links.all()) {
+      const label = await link.getAttribute('aria-label');
+      if (!label)
+        throw new Error('Navigation item is missing an accessible name.');
+      await link.click();
+      await expect(link).toHaveAttribute('aria-current', 'page');
+      await expect(
+        page.getByRole('heading', { level: 1, name: label }),
+      ).toBeVisible();
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+        label,
+      ).toBeLessThanOrEqual(width);
+    }
+  });
+}

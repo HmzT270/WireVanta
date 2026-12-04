@@ -9,12 +9,6 @@ const desktopOptions = z.object({
   startupEnabled: z.boolean(),
   outcome: z.enum(['ok', 'startup-unavailable', 'file-error']),
 });
-const localeResult = z.object({ outcome: z.string() });
-
-export function setNativeLocale(locale: string) {
-  return requestNative('desktop.locale', localeResult, undefined, { locale });
-}
-
 export function DesktopSettings() {
   const { t } = useTranslation();
   const cache = useQueryClient();
@@ -29,7 +23,13 @@ export function DesktopSettings() {
       requestNative('desktop.save', desktopOptions, undefined, input),
     onSuccess: (data) => cache.setQueryData(['desktop'], data),
   });
-  if (!query.data) return null;
+  if (!query.data)
+    return (
+      <section className="settings desktop-settings">
+        <h2>{t('desktopSettings')}</h2>
+        <p role="status">{t(query.isPending ? 'working' : 'unavailable')}</p>
+      </section>
+    );
   return (
     <section className="settings desktop-settings">
       <h2>{t('desktopSettings')}</h2>

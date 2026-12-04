@@ -22,12 +22,12 @@ import {
   ShieldCheck,
   Target,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, NavLink, Route, Routes } from 'react-router';
 import brandDark from '../assets/brand/wirevanta-dark.svg?no-inline';
 import brandLight from '../assets/brand/wirevanta-light.svg?no-inline';
-import { getHealth } from '../core/bridge';
+import { getHealth, setNativeLocale } from '../core/bridge';
 import {
   isLanguage,
   isTheme,
@@ -36,30 +36,26 @@ import {
   usePreferences,
 } from '../core/preferences';
 import { Tooltip } from '../shared/ui/Tooltip';
-import {
-  DesktopSettings,
-  setNativeLocale,
-} from '../features/settings/DesktopSettings';
-import { FirewallPage, SecurityPage } from '../features/firewall/FirewallPages';
-import {
-  DiagnosticsPage,
-  NotificationPump,
-  NotificationsPage,
-  ReportsPage,
-} from '../features/operations/OperationsPages';
-import { HistoryPage } from '../features/history/HistoryPages';
-import { DashboardQuota, QuotasPage } from '../features/history/QuotaPage';
+import { PageHeader } from '../shared/ui/PageHeader';
+import { RatePanel } from '../features/traffic/RatePanel';
+import { DashboardQuota } from '../features/history/QuotaSummary';
+import { NotificationPump } from '../features/operations/NotificationPump';
 import {
   AdaptersPage,
-  DevicesPage,
-  QualityPage,
-} from '../features/network/NetworkPages';
-import {
   ApplicationsPage,
   ConnectionsPage,
-  RatePanel,
+  DesktopSettings,
+  DevicesPage,
+  DiagnosticsPage,
+  FirewallPage,
+  HistoryPage,
+  NotificationsPage,
+  QualityPage,
+  QuotasPage,
+  ReportsPage,
+  SecurityPage,
   TrafficPage,
-} from '../features/traffic/TrafficPages';
+} from './routes';
 
 const navigation = [
   {
@@ -259,9 +255,6 @@ export function App() {
             </div>
           ))}
         </nav>
-        <div className="rail-bottom">
-          Windows <span>x64</span>
-        </div>
       </aside>
       <div className="surface">
         <header className="toolbar">
@@ -288,151 +281,191 @@ export function App() {
           </div>
         </header>
         <main className="page" id="page-content" tabIndex={-1}>
-          <Routes>
-            <Route
-              index
-              element={
-                <>
-                  <h1>{t('overview')}</h1>
-                  <section
-                    className="connection"
-                    aria-labelledby="connection-title"
-                  >
-                    <div className="connection-copy">
-                      <div className="connection-mark">
-                        <Radio size={27} strokeWidth={1.5} />
+          <Suspense
+            fallback={
+              <p className="route-loading" role="status">
+                {t('working')}
+              </p>
+            }
+          >
+            <Routes>
+              <Route
+                index
+                element={
+                  <>
+                    <PageHeader title={t('overview')} />
+                    <div className="overview-layout">
+                      <div className="overview-traffic">
+                        <RatePanel overview />
                       </div>
-                      <h2 id="connection-title">
-                        {t(state === 'ready' ? 'connected' : 'waiting')}
-                      </h2>
-                      <p>
-                        {t(
-                          query.isPending
-                            ? 'working'
-                            : state === 'ready'
-                              ? 'readyHint'
-                              : 'waitingHint',
-                        )}
-                      </p>
+                      <div className="overview-aside">
+                        <section
+                          className="overview-status"
+                          aria-labelledby="connection-title"
+                        >
+                          <div className="connection-copy">
+                            <h2 id="connection-title">
+                              {t(
+                                status === 'permissionRequired' ||
+                                  status === 'versionMismatch'
+                                  ? status
+                                  : state === 'ready'
+                                    ? 'connected'
+                                    : 'waiting',
+                              )}
+                            </h2>
+                            {status !== 'permissionRequired' &&
+                              status !== 'versionMismatch' && (
+                                <p>
+                                  {t(
+                                    query.isPending
+                                      ? 'working'
+                                      : state === 'ready'
+                                        ? 'readyHint'
+                                        : 'waitingHint',
+                                  )}
+                                </p>
+                              )}
+                          </div>
+                          <details className="service-details">
+                            <summary>
+                              <span>{t('serviceConnection')}</span>
+                              <strong aria-live="polite">{t(status)}</strong>
+                            </summary>
+                            <dl className="details">
+                              <div>
+                                <dt>{t('transport')}</dt>
+                                <dd>{t('transportValue')}</dd>
+                              </div>
+                              <div>
+                                <dt>{t('protocol')}</dt>
+                                <dd className="mono">
+                                  {query.data
+                                    ? `${query.data.protocolMajor}.${query.data.protocolMinor}`
+                                    : '—'}
+                                </dd>
+                              </div>
+                              <div>
+                                <dt>{t('update')}</dt>
+                                <dd className="mono">{responseTime}</dd>
+                              </div>
+                            </dl>
+                          </details>
+                        </section>
+                        <DashboardQuota />
+                      </div>
                     </div>
-                    <dl className="details">
-                      <div>
-                        <dt>{t('serviceConnection')}</dt>
-                        <dd aria-live="polite">{t(status)}</dd>
-                      </div>
-                      <div>
-                        <dt>{t('transport')}</dt>
-                        <dd>{t('transportValue')}</dd>
-                      </div>
-                      <div>
-                        <dt>{t('protocol')}</dt>
-                        <dd className="mono">
-                          {query.data
-                            ? `${query.data.protocolMajor}.${query.data.protocolMinor}`
-                            : '—'}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt>{t('update')}</dt>
-                        <dd className="mono">{responseTime}</dd>
-                      </div>
-                    </dl>
-                  </section>
-                  <RatePanel overview />
-                  <DashboardQuota />
-                </>
-              }
-            />
-            <Route path="/traffic" element={<TrafficPage />} />
-            <Route path="/applications" element={<ApplicationsPage />} />
-            <Route path="/connections" element={<ConnectionsPage />} />
-            <Route path="/devices" element={<DevicesPage />} />
-            <Route path="/adapters" element={<AdaptersPage />} />
-            <Route path="/quality" element={<QualityPage />} />
-            <Route path="/firewall" element={<FirewallPage />} />
-            <Route path="/security" element={<SecurityPage />} />
-            <Route path="/history" element={<HistoryPage />} />
-            <Route path="/analytics" element={<HistoryPage analytics />} />
-            <Route path="/quotas" element={<QuotasPage />} />
-            <Route path="/reports" element={<ReportsPage />} />
-            <Route path="/diagnostics" element={<DiagnosticsPage />} />
-            <Route path="/notifications" element={<NotificationsPage />} />
-            <Route
-              path="/settings"
-              element={
-                <>
-                  <h1>{t('settings')}</h1>
-                  <section
-                    className="settings"
-                    aria-labelledby="settings-title"
-                  >
-                    <h2 id="settings-title">{t('appearance')}</h2>
-                    <p>{t('settingsDescription')}</p>
-                    <label className="setting-row">
-                      <span>{t('theme')}</span>
-                      <select
-                        value={theme}
-                        onChange={(event) => {
-                          if (isTheme(event.target.value))
-                            patch({ theme: event.target.value });
-                        }}
+                  </>
+                }
+              />
+              <Route path="/traffic" element={<TrafficPage />} />
+              <Route path="/applications" element={<ApplicationsPage />} />
+              <Route path="/connections" element={<ConnectionsPage />} />
+              <Route path="/devices" element={<DevicesPage />} />
+              <Route path="/adapters" element={<AdaptersPage />} />
+              <Route path="/quality" element={<QualityPage />} />
+              <Route path="/firewall" element={<FirewallPage />} />
+              <Route path="/security" element={<SecurityPage />} />
+              <Route path="/history" element={<HistoryPage />} />
+              <Route path="/analytics" element={<HistoryPage analytics />} />
+              <Route path="/quotas" element={<QuotasPage />} />
+              <Route path="/reports" element={<ReportsPage />} />
+              <Route path="/diagnostics" element={<DiagnosticsPage />} />
+              <Route path="/notifications" element={<NotificationsPage />} />
+              <Route
+                path="/settings"
+                element={
+                  <>
+                    <PageHeader title={t('settings')} />
+                    <div className="settings-layout">
+                      <section
+                        className="settings"
+                        aria-labelledby="settings-title"
                       >
-                        {themes.map((value) => (
-                          <option value={value} key={value}>
-                            {t(value)}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className="setting-row">
-                      <span>{t('language')}</span>
-                      <select
-                        value={language}
-                        onChange={(event) => {
-                          if (isLanguage(event.target.value))
-                            patch({ language: event.target.value });
-                        }}
-                      >
-                        {languages.map((value) => (
-                          <option value={value} key={value}>
-                            {
-                              { en: 'English', de: 'Deutsch', tr: 'Türkçe' }[
-                                value
-                              ]
-                            }
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  </section>
-                  <DesktopSettings />
-                </>
-              }
-            />
-            <Route
-              path="/about"
-              element={
-                <>
-                  <h1>{t('about')}</h1>
-                  <section className="settings">
-                    <h2>WireVanta</h2>
-                    <p>{t('aboutDescription')}</p>
-                    <dl className="details">
-                      <div>
-                        <dt>{t('version')}</dt>
-                        <dd className="mono">{__WIREVANTA_VERSION__}</dd>
-                      </div>
-                      <div>
-                        <dt>{t('privacy')}</dt>
-                        <dd>{t('privacyValue')}</dd>
-                      </div>
-                    </dl>
-                  </section>
-                </>
-              }
-            />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+                        <h2 id="settings-title">{t('appearance')}</h2>
+                        <p>{t('settingsDescription')}</p>
+                        <label className="setting-row">
+                          <span>{t('theme')}</span>
+                          <select
+                            value={theme}
+                            onChange={(event) => {
+                              if (isTheme(event.target.value))
+                                patch({ theme: event.target.value });
+                            }}
+                          >
+                            {themes.map((value) => (
+                              <option value={value} key={value}>
+                                {t(value)}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <label className="setting-row">
+                          <span>{t('language')}</span>
+                          <select
+                            value={language}
+                            onChange={(event) => {
+                              if (isLanguage(event.target.value))
+                                patch({ language: event.target.value });
+                            }}
+                          >
+                            {languages.map((value) => (
+                              <option value={value} key={value}>
+                                {
+                                  {
+                                    en: 'English',
+                                    de: 'Deutsch',
+                                    tr: 'Türkçe',
+                                  }[value]
+                                }
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      </section>
+                      <DesktopSettings />
+                    </div>
+                  </>
+                }
+              />
+              <Route
+                path="/about"
+                element={
+                  <>
+                    <PageHeader title={t('about')} />
+                    <div className="about-layout">
+                      <section className="settings about-product">
+                        <h2>
+                          WireVanta{' '}
+                          <span className="mono">{__WIREVANTA_VERSION__}</span>
+                        </h2>
+                        <p>{t('aboutDescription')}</p>
+                        <dl className="details">
+                          <div>
+                            <dt>{t('protocol')}</dt>
+                            <dd className="mono">
+                              {query.data
+                                ? `${query.data.protocolMajor}.${query.data.protocolMinor}`
+                                : '—'}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt>{t('transport')}</dt>
+                            <dd>{t('transportValue')}</dd>
+                          </div>
+                        </dl>
+                      </section>
+                      <section className="settings">
+                        <h2>{t('privacy')}</h2>
+                        <p>{t('privacyValue')}</p>
+                      </section>
+                    </div>
+                  </>
+                }
+              />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
         </main>
       </div>
     </div>

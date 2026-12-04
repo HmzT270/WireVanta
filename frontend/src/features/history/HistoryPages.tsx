@@ -1,3 +1,5 @@
+import { PageHeader } from '../../shared/ui/PageHeader';
+import { DataTable } from '../../shared/ui/DataTable';
 import { lazy, Suspense, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatBytes } from '../traffic/telemetry';
@@ -59,6 +61,11 @@ export function HistoryPage({ analytics = false }: { analytics?: boolean }) {
       Number(startUtcMs) + grainMs > sampledAt,
   );
   const locale = i18n.language;
+  const utcFormat = new Intl.DateTimeFormat(locale, {
+    dateStyle: 'short',
+    timeStyle: 'short',
+    timeZone: 'UTC',
+  });
   const sum = (item: typeof data) =>
     item?.recordedMinutes
       ? String(BigInt(item.download) + BigInt(item.upload))
@@ -85,7 +92,7 @@ export function HistoryPage({ analytics = false }: { analytics?: boolean }) {
       : undefined;
   return (
     <>
-      <h1>{t(analytics ? 'analytics' : 'history')}</h1>
+      <PageHeader title={t(analytics ? 'analytics' : 'history')} />
       <div className="measurement-filters">
         <label className="measurement-filter">
           {t('source')}
@@ -149,93 +156,139 @@ export function HistoryPage({ analytics = false }: { analytics?: boolean }) {
           {t('refresh')}
         </button>
       </div>
-      <section className="measurement-panel">
-        <h2>{t('usageTotals')}</h2>
-        {series.isError || query.isError ? (
-          <p>{t('unavailable')}</p>
-        ) : series.isPending || (key && query.isPending) ? (
-          <p>{t('working')}</p>
-        ) : !data?.recordedMinutes ? (
-          <p>{t('noUsage')}</p>
-        ) : null}
-        <div className="metric-grid">
-          <div>
-            <span>{t('download')}</span>
-            <strong className="mono">
-              {formatBytes(
-                data?.recordedMinutes ? data.download : undefined,
-                locale,
-              )}
-            </strong>
-          </div>
-          <div>
-            <span>{t('upload')}</span>
-            <strong className="mono">
-              {formatBytes(
-                data?.recordedMinutes ? data.upload : undefined,
-                locale,
-              )}
-            </strong>
-          </div>
-          <div>
-            <span>{t('recordedMinutes')}</span>
-            <strong className="mono">
-              {data?.recordedMinutes
-                ? new Intl.NumberFormat(locale).format(data.recordedMinutes)
-                : '—'}
-            </strong>
-          </div>
-          {analytics && (
-            <div>
-              <span>{t('previousChange')}</span>
-              <strong className="mono">
-                {trend === undefined
-                  ? '—'
-                  : new Intl.NumberFormat(locale, {
-                      style: 'percent',
-                      maximumFractionDigits: 1,
-                      signDisplay: 'exceptZero',
-                    }).format(trend)}
-              </strong>
-            </div>
-          )}
-          {analytics && data?.recordedMinutes ? (
-            <>
+      <div className={analytics ? 'analytics-layout' : 'history-layout'}>
+        <div className="history-measurements">
+          <section className="measurement-panel">
+            <h2>{t('usageTotals')}</h2>
+            {series.isError || query.isError ? (
+              <p>{t('unavailable')}</p>
+            ) : series.isPending || (key && query.isPending) ? (
+              <p>{t('working')}</p>
+            ) : !data?.recordedMinutes ? (
+              <p>{t('noUsage')}</p>
+            ) : null}
+            <div className="metric-grid">
               <div>
-                <span>{t('usagePeak')}</span>
-                <strong className="mono">{formatBytes(peak, locale)}</strong>
-              </div>
-              <div>
-                <span>{t('downloadShare')}</span>
+                <span>{t('download')}</span>
                 <strong className="mono">
-                  {share === undefined
-                    ? '—'
-                    : new Intl.NumberFormat(locale, {
-                        style: 'percent',
-                      }).format(share)}
+                  {formatBytes(
+                    data?.recordedMinutes ? data.download : undefined,
+                    locale,
+                  )}
                 </strong>
               </div>
-            </>
+              <div>
+                <span>{t('upload')}</span>
+                <strong className="mono">
+                  {formatBytes(
+                    data?.recordedMinutes ? data.upload : undefined,
+                    locale,
+                  )}
+                </strong>
+              </div>
+              <div>
+                <span>{t('recordedMinutes')}</span>
+                <strong className="mono">
+                  {data?.recordedMinutes
+                    ? new Intl.NumberFormat(locale).format(data.recordedMinutes)
+                    : '—'}
+                </strong>
+              </div>
+              {analytics && (
+                <div>
+                  <span>{t('previousChange')}</span>
+                  <strong className="mono">
+                    {trend === undefined
+                      ? '—'
+                      : new Intl.NumberFormat(locale, {
+                          style: 'percent',
+                          maximumFractionDigits: 1,
+                          signDisplay: 'exceptZero',
+                        }).format(trend)}
+                  </strong>
+                </div>
+              )}
+              {analytics && data?.recordedMinutes ? (
+                <>
+                  <div>
+                    <span>{t('usagePeak')}</span>
+                    <strong className="mono">
+                      {formatBytes(peak, locale)}
+                    </strong>
+                  </div>
+                  <div>
+                    <span>{t('downloadShare')}</span>
+                    <strong className="mono">
+                      {share === undefined
+                        ? '—'
+                        : new Intl.NumberFormat(locale, {
+                            style: 'percent',
+                          }).format(share)}
+                    </strong>
+                  </div>
+                </>
+              ) : null}
+            </div>
+            {data?.recordedMinutes ? (
+              <>
+                {hasOpenBucket && <p>{t('usageOpenBucket')}</p>}
+                <div className="rate-legend">
+                  <span>{t('download')}</span>
+                  <span>{t('upload')}</span>
+                </div>
+                <Suspense fallback={<p>{t('working')}</p>}>
+                  <AmountChart
+                    label={t('usageChart')}
+                    rate={false}
+                    points={usageChart(data, from, to, grainMs)}
+                  />
+                </Suspense>
+              </>
+            ) : null}
+          </section>
+          {!analytics && data?.points.length ? (
+            <section className="history-intervals">
+              <h2>{t('historyIntervalsUtc')}</h2>
+              <DataTable
+                data={[...data.points].reverse()}
+                label={t('historyIntervalsUtc')}
+                getRowId={(row) => row.startUtcMs}
+                columns={[
+                  {
+                    accessorKey: 'startUtcMs',
+                    header: t('update'),
+                    cell: ({ row }) =>
+                      utcFormat.format(Number(row.original.startUtcMs)),
+                  },
+                  {
+                    accessorKey: 'download',
+                    header: t('download'),
+                    cell: ({ row }) => (
+                      <span className="mono">
+                        {formatBytes(row.original.download, locale)}
+                      </span>
+                    ),
+                  },
+                  {
+                    accessorKey: 'upload',
+                    header: t('upload'),
+                    cell: ({ row }) => (
+                      <span className="mono">
+                        {formatBytes(row.original.upload, locale)}
+                      </span>
+                    ),
+                  },
+                  {
+                    accessorKey: 'recordedMinutes',
+                    header: t('recordedMinutes'),
+                  },
+                ]}
+              />
+            </section>
           ) : null}
         </div>
-        {data?.recordedMinutes ? (
-          <>
-            {hasOpenBucket && <p>{t('usageOpenBucket')}</p>}
-            <div className="rate-legend">
-              <span>{t('download')}</span>
-              <span>{t('upload')}</span>
-            </div>
-            <Suspense fallback={<p>{t('working')}</p>}>
-              <AmountChart
-                label={t('usageChart')}
-                rate={false}
-                points={usageChart(data, from, to, grainMs)}
-              />
-            </Suspense>
-          </>
-        ) : null}
-      </section>
-      {analytics && <AnomalyPanel />}
+        {analytics && <AnomalyPanel />}
+      </div>
     </>
   );
 }

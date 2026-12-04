@@ -95,5 +95,10 @@ test('requires an adapter for passive discovery and keeps a local device label',
   await refresh.click();
   await expect(label).toHaveValue('Gateway');
   await page.getByRole('link', { name: 'Connection quality' }).click();
-  await expect(page.getByText('4 ms')).toBeVisible();
+  await expect(
+    page.getByRole('strong').filter({ hasText: '4 ms' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('img', { name: 'Local gateway' }).locator('svg'),
+  ).toBeVisible();
 });

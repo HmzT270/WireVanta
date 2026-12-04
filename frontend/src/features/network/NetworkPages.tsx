@@ -1,5 +1,7 @@
+import { PageHeader } from '../../shared/ui/PageHeader';
 import { useQuery } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
+import { Link } from 'react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
@@ -51,6 +53,7 @@ const neighbor = z.object({
   lastSeenUtcMs: z.string(),
 });
 const neighborsSchema = z.object({ neighbors: z.array(neighbor).max(200) });
+const QualityChart = lazy(() => import('../traffic/RateChart'));
 
 function useNetwork() {
   return useQuery({
@@ -86,9 +89,21 @@ export function AdaptersPage() {
   );
   return (
     <>
-      <h1>{t('adapters')}</h1>
+      <PageHeader
+        title={t('adapters')}
+        actions={
+          <button
+            className="action-button"
+            type="button"
+            onClick={() => void query.refetch()}
+            disabled={query.isFetching}
+          >
+            {t('refresh')}
+          </button>
+        }
+      />
       <NetworkStatus query={query} />
-      <label className="measurement-filter">
+      <label className="checkbox-row">
         <input
           type="checkbox"
           checked={advanced}
@@ -124,6 +139,11 @@ export function AdaptersPage() {
           </section>
         ))}
       </div>
+      <nav className="related-pages" aria-label={t('adapters')}>
+        <Link to="/traffic">{t('traffic')}</Link>
+        <Link to="/devices">{t('devices')}</Link>
+        <Link to="/quotas">{t('quotas')}</Link>
+      </nav>
     </>
   );
 }
@@ -223,33 +243,35 @@ export function DevicesPage() {
   }, [i18n.language, t]);
   return (
     <>
-      <h1>{t('devices')}</h1>
-      <p>{t('devicesScope')}</p>
-      <NetworkStatus query={network} />
-      <div className="measurement-filters">
-        <label className="measurement-filter">
-          {t('adapter')}
-          <select
-            value={adapter}
-            onChange={(event) => select(event.target.value)}
+      <PageHeader title={t('devices')} />
+      <section className="device-source">
+        <p>{t('devicesScope')}</p>
+        <NetworkStatus query={network} />
+        <div className="measurement-filters">
+          <label className="measurement-filter">
+            {t('adapter')}
+            <select
+              value={adapter}
+              onChange={(event) => select(event.target.value)}
+            >
+              <option value="">{t('selectAdapter')}</option>
+              {adapters.map((row) => (
+                <option key={row.id} value={row.id}>
+                  {row.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            className="action-button"
+            type="button"
+            disabled={!adapter || devices.isFetching}
+            onClick={() => void devices.refetch()}
           >
-            <option value="">{t('selectAdapter')}</option>
-            {adapters.map((row) => (
-              <option key={row.id} value={row.id}>
-                {row.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button
-          className="action-button"
-          type="button"
-          disabled={!adapter || devices.isFetching}
-          onClick={() => void devices.refetch()}
-        >
-          {t('refresh')}
-        </button>
-      </div>
+            {t('refresh')}
+          </button>
+        </div>
+      </section>
       {devices.isError && (
         <p role="status">
           {t(
@@ -285,52 +307,73 @@ export function QualityPage() {
     value === undefined ? '—' : `${number.format(value)} ${unit}`;
   return (
     <>
-      <h1>{t('quality')}</h1>
+      <PageHeader title={t('quality')} />
       <p>{t('qualityScope')}</p>
       <NetworkStatus query={query} />
       {quality && (
-        <section className="measurement-panel" aria-label={t('quality')}>
-          <h2>{t('gatewayQuality')}</h2>
-          {quality.status !== 'ready' && (
-            <p>
-              {t(
-                quality.status === 'starting'
-                  ? 'working'
-                  : quality.status === 'disabled'
-                    ? 'captureDisabled'
-                    : 'measurementUnavailable',
-              )}
-            </p>
+        <div className="quality-layout">
+          <section className="measurement-panel" aria-label={t('quality')}>
+            <h2>{t('gatewayQuality')}</h2>
+            {quality.status !== 'ready' && (
+              <p>
+                {t(
+                  quality.status === 'starting'
+                    ? 'working'
+                    : quality.status === 'disabled'
+                      ? 'captureDisabled'
+                      : 'measurementUnavailable',
+                )}
+              </p>
+            )}
+            {quality.target && <p className="mono">{quality.target}</p>}
+            {quality.outageSinceUtcMs && (
+              <p role="status">
+                {t('outageSince', {
+                  time: new Intl.DateTimeFormat(i18n.language, {
+                    timeStyle: 'short',
+                  }).format(Number(quality.outageSinceUtcMs)),
+                })}
+              </p>
+            )}
+            <div className="metric-grid">
+              <div>
+                <span>{t('roundTrip')}</span>
+                <strong className="mono">
+                  {format(quality.roundTripMs, 'ms')}
+                </strong>
+              </div>
+              <div>
+                <span>{t('jitter')}</span>
+                <strong className="mono">
+                  {format(quality.jitterMs, 'ms')}
+                </strong>
+              </div>
+              <div>
+                <span>{t('timeoutRate')}</span>
+                <strong className="mono">
+                  {format(quality.timeoutPercent, '%')}
+                </strong>
+              </div>
+            </div>
+          </section>
+          {quality.samples.length > 0 && (
+            <section className="measurement-panel">
+              <h2>{t('roundTrip')}</h2>
+              <Suspense fallback={<p role="status">{t('working')}</p>}>
+                <QualityChart
+                  label={t('gatewayQuality')}
+                  latency
+                  rate={false}
+                  points={quality.samples.map((sample) => ({
+                    at: Number(sample.observedUtcMs),
+                    down: sample.roundTripMs ?? null,
+                    up: null,
+                  }))}
+                />
+              </Suspense>
+            </section>
           )}
-          {quality.target && <p className="mono">{quality.target}</p>}
-          {quality.outageSinceUtcMs && (
-            <p role="status">
-              {t('outageSince', {
-                time: new Intl.DateTimeFormat(i18n.language, {
-                  timeStyle: 'short',
-                }).format(Number(quality.outageSinceUtcMs)),
-              })}
-            </p>
-          )}
-          <div className="metric-grid">
-            <div>
-              <span>{t('roundTrip')}</span>
-              <strong className="mono">
-                {format(quality.roundTripMs, 'ms')}
-              </strong>
-            </div>
-            <div>
-              <span>{t('jitter')}</span>
-              <strong className="mono">{format(quality.jitterMs, 'ms')}</strong>
-            </div>
-            <div>
-              <span>{t('timeoutRate')}</span>
-              <strong className="mono">
-                {format(quality.timeoutPercent, '%')}
-              </strong>
-            </div>
-          </div>
-        </section>
+        </div>
       )}
     </>
   );
