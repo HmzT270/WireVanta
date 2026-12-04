@@ -11,24 +11,45 @@ internal sealed class TrafficWorker(
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        var clock = TimeProvider.System;
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1), clock);
+        var sources = new TrafficSources(
+            () =>
+            {
+                if (!WindowsServiceHelpers.IsWindowsService()) return null;
+                var meter = new ApplicationMeter();
+                meter.Start();
+                return meter;
+            },
+            WindowsNetwork.ReadInterfaces,
+            () =>
+            {
+                var connections = WindowsNetwork.ReadConnections(out var owners);
+                return (connections, owners);
+            },
+            store.AddUsageAsync);
+        await SampleAsync(sources, clock, timer.WaitForNextTickAsync, stoppingToken);
+    }
+
+    internal async Task SampleAsync(TrafficSources sources, TimeProvider clock,
+        Func<CancellationToken, ValueTask<bool>> nextTick, CancellationToken stoppingToken)
+    {
         ApplicationMeter? attribution = null;
         var tracker = new AdapterRateTracker();
-        var clock = TimeProvider.System;
         var pending = new Dictionary<(long Minute, string Category, string Key), UsageDelta>();
         var writes = new TrafficUsageWriter();
-        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1), clock);
         var collect = (await settings.ReadAsync(stoppingToken)).CaptureEnabled;
         var tick = 0;
         string? lastTraceFailure = null;
         long attributedSent = 0, attributedReceived = 0, unknownSent = 0, unknownReceived = 0;
         long previousEtwLoss = 0, previousQueueLoss = 0;
         using var writerCancellation = new CancellationTokenSource();
-        var writer = writes.RunAsync(store.AddUsageAsync,
+        var writer = writes.RunAsync(sources.WriteUsage,
             ex => logger.LogWarning("Traffic batch could not be stored ({Failure}).", ex.GetType().Name),
             writerCancellation.Token);
         try
         {
-            while (await timer.WaitForNextTickAsync(stoppingToken))
+            while (await nextTick(stoppingToken))
             {
                 var now = clock.GetUtcNow().ToUnixTimeMilliseconds();
                 var currentTick = ++tick;
@@ -49,13 +70,9 @@ internal sealed class TrafficWorker(
                         continue;
                     }
 
-                    if (attribution is null && WindowsServiceHelpers.IsWindowsService())
-                    {
-                        attribution = new ApplicationMeter();
-                        attribution.Start();
-                    }
+                    attribution ??= sources.StartMeter();
 
-                    var (adapters, usage) = tracker.Observe(WindowsNetwork.ReadInterfaces(), clock.GetTimestamp(), clock);
+                    var (adapters, usage) = tracker.Observe(sources.ReadInterfaces(), clock.GetTimestamp(), clock);
                     var (apps, attributionStatus, etwLost, queueLost) =
                         attribution?.Drain() ?? (Array.Empty<AppTraffic>(), "unavailable", 0L, 0L);
                     foreach (var app in apps)
@@ -85,7 +102,7 @@ internal sealed class TrafficWorker(
                     var connectionStatus = "ready";
                     try
                     {
-                        connections = WindowsNetwork.ReadConnections(out owners);
+                        (connections, owners) = sources.ReadConnections();
                     }
                     catch (System.ComponentModel.Win32Exception)
                     {
@@ -185,3 +202,9 @@ internal sealed class TrafficWorker(
         }
     }
 }
+
+internal sealed record TrafficSources(
+    Func<ApplicationMeter?> StartMeter,
+    Func<IReadOnlyList<InterfaceCounters>> ReadInterfaces,
+    Func<(IReadOnlyList<NetworkConnection> Connections, IReadOnlyList<int> Owners)> ReadConnections,
+    Func<IReadOnlyList<(long Minute, UsageDelta Delta)>, CancellationToken, Task> WriteUsage);

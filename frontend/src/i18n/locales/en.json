@@ -1,7 +1,9 @@
 {
   "adapterAdvanced": "Show virtual, loopback and inactive adapters",
-  "adapterDefaultV4": "Default IPv4 route",
-  "adapterDefaultV6": "Default IPv6 route",
+  "adapterDefaultV4": "IPv4 default route entry",
+  "adapterDefaultV6": "IPv6 default route entry",
+  "multipleDefaultRoutes": "Multiple adapters have default route entries. Choose the adapter you want to measure.",
+  "selectedAdapterUnavailable": "The selected adapter is unavailable. Choose another adapter or wait for it to return.",
   "usagePersistenceLost": "Some measurements could not be saved. Dropped history updates: {{count}}.",
   "usageOpenBucket": "The current interval includes committed measurements so far.",
   "historyIntervalsUtc": "Recorded intervals (UTC)",

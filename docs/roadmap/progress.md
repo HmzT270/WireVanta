@@ -17,7 +17,7 @@
 | 12 | DELIVERED | WPF DPI/tek örnek ve onaylı W markası. [Phase 12 raporu](reports/phase-12-report.md) |
 | 13 | DELIVERED | Geliştirme tamamlandı. Windows işlevsel ve güvenlik doğrulamaları, resmi 10 dakika idle, Dashboard p95 ve güncel C# CodeQL geçti. Normal yük, soak ve gerçek uyku/devam **DEFERRED → Phase 14 yayın öncesi nihai kabul**. [Phase 13 raporu](reports/phase-13-report.md) |
 | 14 | DELIVERED | MSI/Burn yaşam döngüsü, rollback, gerçek yükseltme, downgrade engeli, sahiplik kontrollü kaynak temizliği ve standart kullanıcıda kurulu Desktop geçti. WebView2 eksik ortam, SmartScreen ve ertelenmiş üç sonuç yayın kabulünde açık. [Phase 14 raporu](reports/phase-14-report.md) · [Üretim kabulü BLOCKED](../release/production-acceptance.md) |
-| 15 | IN PROGRESS | Kısa gerçek LocalService, Reader/NonReader, ETW TCP/UDP IPv4/IPv6, 10 burst ve 120 gönderici ile gerçek geç TCP atfı PASS. Geniş yük ve kritik `TrafficWorker` kapsamı açık. [Phase 15 raporu](reports/phase-15-report.md) |
+| 15 | DELIVERED | Yerel işçi, kalıcılık ve rota regresyonları PASS. TrafficWorker %93,28 satır / %91,07 dal. Önceki kısa gerçek VM kanıtı korunur. Geniş yük ve kaynak kabulleri DEFERRED → Phase 19. [Phase 15 raporu](reports/phase-15-report.md) |
 | 16 | IN PROGRESS | 17 ekranda gerçek WebView2, üç dil/tema örneği, %100/%125/%150 DPI ve Narrator smoke PASS. %200, yüksek native çözünürlük ve kaynak bütçesi açık. [Phase 16 raporu](reports/phase-16-report.md) |
 | 17 | NOT RUN | [Kimlik, sorgu ve UX](phases/phase-17.md) |
 | 18 | NOT RUN | [Installer, marka ve onboarding](phases/phase-18.md) |
@@ -27,6 +27,7 @@
 
 - 4 Aralık 2026 v1.1.0 planı, ek regresyon koşulları ve `WireVanta-Test`/`WireVanta-Peer` sınırları açıkça onaylandı. [Bağlayıcı kapsam](v1.1.0-plan.md)
 - 4 Aralık 2026. Phase 15–16 kısa fonksiyonel koşuları için Test VM 8 GiB, Peer 4 GiB ile yetkilendirildi. Koşu paylaşımları kaldırıldı, iki VM Windows üzerinden kapatıldı ve Test 16 GiB, Peer 4 GiB olarak doğrulandı. Resmi süreli performans Phase 19 kapsamında kaldı. Bu teslimden sonra Phase 17 geçişi kullanıcıya bırakıldı.
+- Görsel ve teknik revizyon onayı, önceki geçici Phase 17 bekleme kararını kaldırdı. Phase 15–16 yerel kapanışından sonra Phase 17–19 sırasıyla ilerler. Yalnız açıkça tanımlanan sistem ve performans kabulleri Phase 19'a ertelendi.
 
 - Proje kişisel ve ticari değil. Kullanıcı WiX 7.0.1 OSMF EULA v1.1'i kabul etti ve proje kapsamlı restore, MSI ve Burn build onayı verdi.
 - Kullanıcı Phase 13 işlemlerini yalnız WireVanta-Test ve WireVanta-Peer ile sınırladı. GuestControl, geçici test servisi, VM içinde izole VPN ve yerel test politikası, ilgili firewall kaynakları ve temizliğe izin verdi. Windows standart hesap ile yönetici belirteçleri ayrı tutulur. Ana Windows'ta servis ve yönetici işlemleri kapsam dışı.

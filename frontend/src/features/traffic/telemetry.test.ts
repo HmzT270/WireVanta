@@ -65,7 +65,7 @@ describe('live telemetry', () => {
     expect(formatBytes(1536, 'de', true)).toBe('1,5 KiB/s');
   });
 
-  it('follows the Windows default route until the user chooses an adapter', async () => {
+  it('suggests a sole route entry and keeps an explicit choice across ambiguous and missing routes', async () => {
     const adapter = (id: string, kind: string): Adapter => ({
       id,
       name: id,
@@ -132,8 +132,34 @@ describe('live telemetry', () => {
       expect(result.current.points).toEqual([
         { at: 2000, down: null, up: null },
       ]);
+      act(() =>
+        cache.setQueryData(['telemetry'], {
+          ...snapshot,
+          observedUtcMs: '3000',
+          adapters: [
+            { ...physical, defaultV4: true },
+            { ...tunnel, defaultV6: true },
+          ],
+        }),
+      );
+      await waitFor(() => expect(result.current.selectionRequired).toBe(true));
+      expect(result.current.current).toBeUndefined();
+      expect(result.current.points).toEqual([]);
       act(() => result.current.select('tunnel'));
       expect(result.current.current?.id).toBe('tunnel');
+      act(() =>
+        cache.setQueryData(['telemetry'], {
+          ...snapshot,
+          observedUtcMs: '4000',
+          adapters: [{ ...physical, defaultV4: true }],
+        }),
+      );
+      await waitFor(() =>
+        expect(result.current.selectedUnavailable).toBe(true),
+      );
+      expect(result.current.current).toBeUndefined();
+      act(() => cache.setQueryData(['telemetry'], snapshot));
+      await waitFor(() => expect(result.current.current?.id).toBe('tunnel'));
     } finally {
       unmount();
       cache.clear();

@@ -40,7 +40,15 @@ export function SampleState({
 
 export function RatePanel({ overview = false }: { overview?: boolean }) {
   const { t, i18n } = useTranslation();
-  const { query, adapters, current, select, points } = useAdapterRates();
+  const {
+    query,
+    adapters,
+    current,
+    select,
+    points,
+    selectionRequired,
+    selectedUnavailable,
+  } = useAdapterRates();
   const [minutes, setMinutes] = useState(5);
   const locale = i18n.language;
   const lastPoint = points.at(-1)?.at;
@@ -56,9 +64,14 @@ export function RatePanel({ overview = false }: { overview?: boolean }) {
           <div className="page-actions">
             <select
               aria-label={t('adapter')}
-              value={current?.id}
+              value={current?.id ?? ''}
               onChange={(event) => select(event.target.value)}
             >
+              {!current && (
+                <option value="" disabled>
+                  {t('selectAdapter')}
+                </option>
+              )}
               {adapters.map((row) => (
                 <option key={row.id} value={row.id}>
                   {row.name}
@@ -82,6 +95,16 @@ export function RatePanel({ overview = false }: { overview?: boolean }) {
         )}
       </div>
       <SampleState query={query} source={query.data?.adapterStatus} />
+      {query.data?.adapterStatus === 'ready' &&
+        (selectionRequired || selectedUnavailable) && (
+          <p className="measurement-state" role="status">
+            {t(
+              selectedUnavailable
+                ? 'selectedAdapterUnavailable'
+                : 'multipleDefaultRoutes',
+            )}
+          </p>
+        )}
       <div className="metric-grid">
         <div>
           <span>{t('download')}</span>

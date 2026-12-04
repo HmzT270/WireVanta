@@ -32,10 +32,10 @@ internal sealed class TrafficUsageWriter
                 cancellationToken.ThrowIfCancellationRequested();
                 await write(batch, cancellationToken);
             }
-            catch (Exception ex) when (ex is not OperationCanceledException || cancellationToken.IsCancellationRequested)
+            catch (Exception ex)
             {
                 RecordLoss(batch.Length);
-                if (ex is not OperationCanceledException) failed(ex);
+                if (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested) failed(ex);
             }
         }
     }

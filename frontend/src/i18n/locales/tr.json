@@ -1,7 +1,9 @@
 {
   "adapterAdvanced": "Sanal, geri döngü ve etkin olmayan bağdaştırıcıları göster",
-  "adapterDefaultV4": "Varsayılan IPv4 rotası",
-  "adapterDefaultV6": "Varsayılan IPv6 rotası",
+  "adapterDefaultV4": "Varsayılan IPv4 rota kaydı",
+  "adapterDefaultV6": "Varsayılan IPv6 rota kaydı",
+  "multipleDefaultRoutes": "Birden fazla bağdaştırıcıda varsayılan rota kaydı var. Ölçmek istediğiniz bağdaştırıcıyı seçin.",
+  "selectedAdapterUnavailable": "Seçilen bağdaştırıcı kullanılamıyor. Başka bir bağdaştırıcı seçin veya yeniden kullanıma açılmasını bekleyin.",
   "usagePersistenceLost": "Bazı ölçümler kaydedilemedi. Atlanan geçmiş güncellemesi: {{count}}.",
   "usageOpenBucket": "Geçerli aralık, şu ana kadar kaydedilmiş ölçümleri içerir.",
   "historyIntervalsUtc": "Kaydedilen aralıklar (UTC)",

@@ -444,7 +444,7 @@ public sealed class ApplicationMeterTests
         Assert.Contains("tcpLifetimeMatches=0", meter.Diagnostics);
     }
 
-    private static void WriteProcess(ApplicationMeter meter, int pid, DateTime created, DateTime eventUtc, string image, bool stop = false)
+    internal static void WriteProcess(ApplicationMeter meter, int pid, DateTime created, DateTime eventUtc, string image, bool stop = false)
     {
         var bytes = new byte[110];
         BinaryPrimitives.WriteInt32LittleEndian(bytes, pid);
@@ -701,7 +701,7 @@ public sealed class ApplicationMeterTests
         Assert.Contains("missingExit=3", meter.Diagnostics);
     }
 
-    private sealed class TraceSession : ApplicationMeter.ITraceSession
+    internal sealed class TraceSession : ApplicationMeter.ITraceSession
     {
         private readonly ManualResetEventSlim stop = new();
         public readonly List<(Guid Provider, ulong Keywords)> Enabled = [];

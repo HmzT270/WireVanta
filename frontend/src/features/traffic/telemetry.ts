@@ -108,15 +108,22 @@ export function useAdapterRates() {
   const query = useTelemetry();
   const { selectedId, sampledId, select, sample, points } = useTrafficHistory();
   const adapters = query.data?.adapters ?? [];
-  const current =
-    adapters.find((row) => row.id === selectedId) ??
-    adapters.find((row) => row.up && (row.defaultV4 || row.defaultV6)) ??
-    adapters.find(
-      (row) =>
-        row.up && ['ethernet', 'wifi'].includes(row.classification ?? ''),
-    ) ??
-    adapters.find((row) => row.up && row.kind !== 'Loopback') ??
-    adapters[0];
+  const routeAdapters = adapters.filter(
+    (row) => row.up && (row.defaultV4 || row.defaultV6),
+  );
+  const current = selectedId
+    ? adapters.find((row) => row.id === selectedId)
+    : routeAdapters.length === 1
+      ? routeAdapters[0]
+      : routeAdapters.length === 0
+        ? (adapters.find(
+            (row) =>
+              row.up &&
+              ['ethernet', 'wifi', 'physical'].includes(
+                row.classification ?? '',
+              ),
+          ) ?? adapters.find((row) => row.up && row.kind !== 'Loopback'))
+        : undefined;
   useEffect(() => {
     const at = Number(query.data?.observedUtcMs);
     if (current && at > 0 && !query.isError) {
@@ -131,6 +138,8 @@ export function useAdapterRates() {
     query,
     adapters,
     current,
+    selectionRequired: !current && routeAdapters.length > 1 && !selectedId,
+    selectedUnavailable: Boolean(selectedId && !current),
     select,
     points: current?.id === sampledId ? points : [],
   };
