@@ -50,6 +50,12 @@ for (const scenario of scenarios) {
       await expect(
         page.getByRole('heading', { level: 1, name: label }),
       ).toBeVisible();
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+      expect(
+        await navigation.first().evaluate((element) => element.scrollWidth),
+      ).toBeLessThanOrEqual(
+        await navigation.first().evaluate((element) => element.clientWidth),
+      );
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
         label,

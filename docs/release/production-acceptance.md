@@ -40,8 +40,10 @@ Geçmiş FAIL, NOT RUN ve BLOCKED sonuçları ile PASS ölçümleri [Phase 13 ra
 | Gerçek Windows uyku/devam | BLOCKED | Windows uyku durumlarını destekleyen fiziksel ortam |
 | Runtime eksikken çevrimdışı kurulum | BLOCKED | Paylaşılan WebView2 Runtime bulunmayan, ayrıca yetkilendirilmiş temiz Windows |
 | Authenticode ve SmartScreen | NOT RUN | Nihai paketlerin gerçek imza durumu ve dosya kökeniyle Windows gözlemi |
-| LocalService, ETW ölçüm matrisi ve kaynak bütçeleri | BLOCKED | Yeni ölçüm hattının kısa VM ve ayrı referans testleri |
-| Reader yardımı, WebView2 ve yeni ekranlar | NOT RUN | Güncel aday ile iki hesap, klavye, ölçek ve üç dil/tema |
+| LocalService ve kısa ETW doğruluk regresyonu | PASS · Phase 15 ara medya | Dört TCP/UDP IPv4/IPv6 vakası, 10 burst/120 gönderici, geç TCP IPv4/IPv6 ve sıfır ETW/kuyruk kaybı. Mühürlü adaya aktarım ayrıca değerlendirilir. [Phase 15 raporu](../roadmap/reports/phase-15-report.md) |
+| Geniş ETW yük matrisi ve kaynak bütçeleri | NOT RUN · ürünle geniş matris. FAIL · bağımsız IPv6 ters yön hedefi ve kritik tüketici kapsamı | 16 GiB ayrı referans ortamı ve mühürlü adayla ölçüm |
+| WebView2 ve yeni ekranlar | PASS · Phase 16 kısa smoke. BLOCKED · yüksek native çözünürlük ve %200 | 17 ekran, %100/%125/%150, üç dil/tema örneği, Narrator smoke. Phase 17'den etkilenen ekranlar ve mühürlü aday tekrar değerlendirilir. [Phase 16 raporu](../roadmap/reports/phase-16-report.md) |
+| Reader yardımı | NOT RUN | Güncel aday ve iki Windows hesabı ile Phase 18 güvenlik matrisi |
 | Gerçek v1.0.0 → v1.1.0 upgrade ve rollback | NOT RUN | Referans v1.0.0 paketlerinden veri, servis SID'si, IPC ve kurulu Desktop readback |
 
 Bağlayıcı süreler, sınırlar ve geçmiş kanıtlar [v1.1.0 planında](../roadmap/v1.1.0-plan.md). Paket kimliği ve ilerleme [Phase 19 planında](../roadmap/phases/phase-19.md) izlenir.

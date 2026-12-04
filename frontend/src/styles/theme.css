@@ -8,6 +8,7 @@
   --surface: #292f2b;
   --raised: #333a34;
   --line: #414b42;
+  --control-line: #788579;
   --text: #edf0e9;
   --muted: #aab4a9;
   --accent: #e6aa45;
@@ -29,6 +30,7 @@
   --surface: #e4ded0;
   --raised: #dbd3c5;
   --line: #bfb6a7;
+  --control-line: #81796a;
   --text: #2d3029;
   --muted: #54564d;
   --accent: #a63d19;
@@ -133,6 +135,7 @@ a {
   padding: 6px 10px 16px;
   min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
   scrollbar-width: thin;
 }
 .rail nav a {
@@ -145,6 +148,15 @@ a {
   color: var(--muted);
   text-decoration: none;
   transition: background 160ms;
+}
+.rail nav a > svg {
+  flex-shrink: 0;
+}
+.rail nav a > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .rail nav a:hover {
   color: var(--text);
@@ -205,7 +217,7 @@ a {
   height: 34px;
   padding: 0;
   color: var(--text);
-  border: 1px solid var(--line);
+  border: 1px solid var(--control-line);
   border-radius: 4px;
   background: transparent;
   cursor: pointer;
@@ -463,7 +475,7 @@ p {
   max-width: 100%;
   width: 100%;
   color: var(--text);
-  border: 1px solid var(--line);
+  border: 1px solid var(--control-line);
   border-radius: 4px;
   padding: 7px;
   background: var(--base);
@@ -563,7 +575,7 @@ p {
 .device-label {
   align-self: center;
   color: var(--text);
-  border: 1px solid var(--line);
+  border: 1px solid var(--control-line);
   background: var(--base);
   border-radius: 4px;
   padding: 7px 10px;
@@ -675,7 +687,7 @@ select {
   min-width: 148px;
   max-width: 58%;
   color: var(--text);
-  border: 1px solid var(--line);
+  border: 1px solid var(--control-line);
   border-radius: 4px;
   padding: 7px;
   background: var(--base);

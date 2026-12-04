@@ -243,9 +243,16 @@ export function App() {
                     title={t(label)}
                     aria-label={t(label)}
                     onClick={() =>
-                      requestAnimationFrame(() =>
-                        document.getElementById('page-content')?.focus(),
-                      )
+                      requestAnimationFrame(() => {
+                        document
+                          .getElementById('page-content')
+                          ?.focus({ preventScroll: true });
+                        window.scrollTo({
+                          top: 0,
+                          left: 0,
+                          behavior: 'instant',
+                        });
+                      })
                     }
                   >
                     <Icon size={18} strokeWidth={1.75} />

@@ -86,6 +86,48 @@ public sealed class StartupTests : IDisposable
     }
 
     [Fact]
+    public async Task DisabledTrafficStartsWithoutSamplesAndReenableEstablishesANewBaseline()
+    {
+        using (var seeded = new SqliteStore(root))
+        {
+            await seeded.InitializeAsync(TestContextToken);
+            var initial = await seeded.ReadAsync(TestContextToken);
+            Assert.True(await seeded.TryUpdateAsync(initial with { CaptureEnabled = false }, TestContextToken));
+        }
+
+        using var host = ServiceHost.Build(["--data-dir", root]);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        await host.StartAsync(timeout.Token);
+        try
+        {
+            using var client = new LocalHealthClient(PipeAddress.ForDevelopment(root));
+            using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(50));
+            var sample = await client.GetTelemetryAsync(timeout.Token);
+            while (sample.AdapterStatus != "disabled" && await timer.WaitForNextTickAsync(timeout.Token))
+                sample = await client.GetTelemetryAsync(timeout.Token);
+            Assert.Equal("disabled", sample.AttributionStatus);
+            Assert.Equal("disabled", sample.ConnectionStatus);
+            Assert.Empty(sample.Adapters);
+            Assert.Equal(0, sample.PersistenceLostBuckets);
+
+            var store = host.Services.GetRequiredService<IMachineSettingsStore>();
+            var disabled = await store.ReadAsync(timeout.Token);
+            Assert.True(await store.TryUpdateAsync(disabled with { CaptureEnabled = true }, timeout.Token));
+            while (sample.AdapterStatus != "ready" && await timer.WaitForNextTickAsync(timeout.Token))
+                sample = await client.GetTelemetryAsync(timeout.Token);
+            Assert.NotEmpty(sample.Adapters);
+            Assert.All(sample.Adapters, adapter => Assert.False(adapter.HasDownloadPerSecond || adapter.HasUploadPerSecond));
+            var baseline = sample.ObservedUtcMs;
+            while (sample.ObservedUtcMs <= baseline && await timer.WaitForNextTickAsync(timeout.Token))
+                sample = await client.GetTelemetryAsync(timeout.Token);
+            Assert.Contains(sample.Adapters, adapter => adapter.HasDownloadPerSecond && adapter.HasUploadPerSecond);
+            Assert.Equal(0, sample.EtwLostEvents);
+            Assert.Equal(0, sample.QueueLostEvents);
+        }
+        finally { await host.StopAsync(TestContextToken); }
+    }
+
+    [Fact]
     public async Task NamedPipeTelemetryReturnsEtwDiagnosticsOnlyWhenRequested()
     {
         using var host = ServiceHost.Build(["--data-dir", root, "--check"]);
@@ -95,10 +137,14 @@ public sealed class StartupTests : IDisposable
         {
             ObservedUtcMs = 120000,
             AttributionStatus = "unavailable",
+            EtwLost = 2,
+            QueueLost = 3,
+            PersistenceLostBuckets = 17,
             Etw = new(false, "networkRaw=0; processParsed=0", "process-provider:Win32Exception:0x00000005",
             [
                 new(91, 10, true, 262144, start.AddSeconds(3), start, start.AddSeconds(2),
-                    start.AddTicks(-1), start.AddSeconds(1), null, "after-stop", "connection-close-missing")
+                    start.AddTicks(-1), start.AddSeconds(1), null, "after-stop", "connection-close-missing"),
+                new(12, 10, false, 64, start, null, null, null, null, null, "no-identity")
             ],
             [
                 new(92, 26, true, 262144, start.AddSeconds(3), start, start.AddSeconds(2),
@@ -112,11 +158,16 @@ public sealed class StartupTests : IDisposable
         var sample = await client.GetTelemetryAsync(TestContextToken, includeEtwDiagnostics: true);
         Assert.Equal(120000, sample.ObservedUtcMs);
         Assert.Equal("unavailable", sample.AttributionStatus);
+        Assert.Equal(2, sample.EtwLostEvents);
+        Assert.Equal(3, sample.QueueLostEvents);
+        Assert.Equal(5, sample.LostEvents);
+        Assert.Equal(17, sample.PersistenceLostBuckets);
         Assert.NotNull(sample.EtwDiagnostics);
         Assert.False(sample.EtwDiagnostics.Subscribed);
         Assert.Equal("networkRaw=0; processParsed=0", sample.EtwDiagnostics.Counters);
         Assert.Equal("process-provider:Win32Exception:0x00000005", sample.EtwDiagnostics.Failure);
-        var rejected = Assert.Single(sample.EtwDiagnostics.Rejections);
+        Assert.Equal(2, sample.EtwDiagnostics.Rejections.Count);
+        var rejected = sample.EtwDiagnostics.Rejections[0];
         Assert.Equal(91, rejected.ProcessId);
         Assert.Equal(10, rejected.EventId);
         Assert.True(rejected.Upload);
@@ -134,6 +185,13 @@ public sealed class StartupTests : IDisposable
         Assert.Equal(92, recovered.ProcessId);
         Assert.Equal("endpoint-tuple", recovered.Witness);
         Assert.Equal(start.AddSeconds(4).Ticks, recovered.TcpCloseHeaderUtcTicks);
+        var unproven = sample.EtwDiagnostics.Rejections[1];
+        Assert.False(unproven.HasProcessStartHeaderUtcTicks);
+        Assert.False(unproven.HasProcessStopHeaderUtcTicks);
+        Assert.False(unproven.HasProcessCreationFileTime);
+        Assert.False(unproven.HasTcpOpenHeaderUtcTicks);
+        Assert.False(unproven.HasTcpCloseHeaderUtcTicks);
+        Assert.Empty(unproven.Witness);
         Assert.Contains("connid=Zero", Assert.Single(sample.EtwDiagnostics.NetworkSchema));
         await host.StopAsync(TestContextToken);
     }

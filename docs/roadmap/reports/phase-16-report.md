@@ -1,6 +1,6 @@
 # Phase 16 — Arayüz geliştirme ara kaydı
 
-4 Aralık 2026. **IN PROGRESS.** Phase 15'te açık kalan LocalService ve yük matrisi korunur. Arayüzün bağımsız işleri `8a5ebd945e36af153164fdbf0f8522c3259d687b` üzerine alındı. [Faz planı](../phases/phase-16.md)
+4 Aralık 2026. **IN PROGRESS.** 17 ekran gerçek WebView2'de doğrulandı. Yüksek native çözünürlük, %200 DPI ve kaynak bütçesi açık. Arayüzün bağımsız işleri `8a5ebd945e36af153164fdbf0f8522c3259d687b` üzerine alındı. [Faz planı](../phases/phase-16.md)
 
 ## Yerel geliştirilenler
 
@@ -10,4 +10,19 @@
 - **WV-P16-T04** · **PASS yerel**. ESLint, TypeScript, Prettier, 14 Vitest ve 18 Playwright senaryosu. EN/DE/TR × Açık/Koyu/Sistem birleşimlerinde 17 rota, 640×420, 960×720, 1280×720, 1920×1080, 2560×1440 ve 3840×2160 tarayıcı görünümleri. Klavye gezinmesi, ayrıntı seçimi, filtre, trafik, firewall ve kalite fixture'ları. Adaptörün varsayılan rota değişimini izlemesi, elle seçimin korunması, ölçülmeyen kota ve tam UTC sorgu sınırları yerel regresyonlara eklendi. V8 köprü %100/%90,90, geçmiş sorgusu %100/%100 ve telemetri %94,87/%84 satır/dal. Bu Vitest ölçümü arayüzün tamamını ve Playwright koşusunu kapsamaz. Tarayıcı testleri gerçek sistem UAC veya DPI kabulü sağlamaz.
 - **PASS yerel WebView2 smoke** · Adaptör seçimi düzeltmesinden önceki Phase 16 derlemesinde paketli UI, yeni profil ve yeni SQLite ile geliştirme Named Pipe üzerinden gerçek servis sağlık yanıtını aldı. Testte ağ yakalaması kapalıydı. Koşu `phase16-webview-9b300bb91d8b47eca6d346008873cc84`, kanıt SHA-256 `0C3828A8A63556817FA1DE005AC7754B57BCAAD135C15B425F1E8D6F9A03D806`, giriş HTML SHA-256 `34F7C14E41E5DD38A8DC0170CEA85FE5E0ACD898CAED90E5CE881AB365FDAEA3`.
 
-Gerçek WebView2 altında bütün ekranların DPI/Narrator ve renk kontrastı kabulü, kaynak bütçeleri ve Phase 17 ile etkilenen sayfaların tekrar doğrulaması açık. Bu ara kayıt, 17 ekranın eksiksiz görsel kabulü veya üretim yayını değildir. [Üretim kabulü](../../release/production-acceptance.md)
+## Güncel gerçek WebView2 kabulü
+
+4 Aralık 2026. Windows 11 Pro x64 26300.9974 standart kullanıcı oturumunda WPF ve gerçek WebView2 ile aynı 17 ekran üç kez açıldı. 51 PNG ve konuk sonuç dosyası SHA-256 ile yeniden doğrulandı. Düzeltmelerden sonra medya manifesti `C3353D4F4088881F04F1A1D75ED4A0117D77C7A6BBAB183A0836F89FCBF6B4CB`, ISO `EB30DE6F48FB33836563F1AAD19BF235DAF5C1E0484A7105771DC554FFB1571D`, sonuç dosyası `FBBFB92AC3B433B0737DFB1D3A905CB185704F0CC765D10BD454C99128D27869`. Ham ekran görüntüleri `artifacts/phase16-vm-screenshots-verified/` altında Git dışında tutulur.
+
+| Koşu | Windows pencere DPI/ölçeği | Pencere | Ekranlar |
+|---|---|---|---|
+| İngilizce / Koyu | 96 / %100 | 1.120 × 700 fiziksel piksel | 17/17 |
+| Almanca / Açık | 120 / %125 | 1.175 × 825 fiziksel piksel | 17/17 |
+| Türkçe / Sistem | 144 / %150 | 640 × 420 DIP, 960 × 630 fiziksel piksel | 17/17 |
+
+- **PASS · Görsel ve klavye regresyonu.** İlk gerçek koşuda dar pencerede gezinmenin üst çubuğu görünüm dışına kaydırabildiği ve uzun Almanca menü adlarının yatay kaydırma oluşturduğu görüldü. Rota değişimindeki odağın kaydırma yan etkisi kaldırıldı ve dar rayda metin görsel olarak sınırlandı. Tam erişilebilir ad korundu. Düzeltilmiş gerçek görünüm ve Playwright regresyonu sorunların ikisini de doğruladı.
+- **PASS · Ekran Okuyucusu smoke.** Windows Narrator süreci aynı konuk oturumunda gözlendi. Kullanıcı Tab ile bir menü öğesinin ve bir düğmenin adının sesli okunduğunu doğruladı. Kanıt bu iki kontrol ve kullanılan oturumla sınırlıdır. Konuk gözlem kaydının SHA-256 değeri `2FE0749C0A0F249D5806861D65D0ECEF8C6C1CB5F366F63931E3A80B8F3CDEF4`.
+- **PASS · Hedeflenen kontrast.** Açık ve koyu paletlerde etkileşimli kenar, odak ve metin dahil 20 çift ölçüldü. En düşük normal metin oranı 4,70:1, en düşük kontrol oranı 3,21:1 idi. Kontrol kenarı için ortak bir semantik renk kullanıldı. Ölçüm dosyası SHA-256 `41BDBBB379D33323639EC75C2F3548E50740917FEE516AAB0FC0FF31D7FBEB45`. Bu ölçüm seçilen çiftlerin kabulüdür. [W3C WCAG 2.2](https://www.w3.org/TR/WCAG22/)
+- **PASS · Güncel yerel kontroller.** ESLint, TypeScript, Prettier, 14 Vitest, 18 Playwright ve Vite üretim build. Dokuz dil/tema birleşimi tarayıcıda test edildi. Gerçek WebView2 matrisi yukarıdaki üç birleşimi kapsar. Güncel başlangıç JS boyutu 524,326 kB. 629,36 kB başlangıç değerinden yaklaşık %16,7 düşüş sağlandı. Vite 500 kB uyarısı devam ediyor. Windows başlangıç süresi ve birleşik kaynak bütçesi ayrı kabul olarak açık.
+- **PASS · Türkçeden İngilizceye dönüş.** İlk iki UI Automation denemesi Türkçe Ayarlar içindeki İngilizce seçeneğini bulamadı. Otomasyon seçim kutusunu açmadan önce odağı kutuya verdiğinde Türkçe ve ardından İngilizce Overview/Ayarlar ekranları gerçek WebView2'de doğrulandı. Bu adım için ürün değişikliği gerekmedi. Dört ek görüntü özetiyle doğrulandı. Özgün konuk kanıtının SHA-256 değeri `F255E0B7BEEFD1E41FF3FDCD6C6FDF54EC2332BE08F26EE994F59508E9CDCC14`.
+- **BLOCKED · Yüksek native çözünürlük ve %200 DPI.** 2.560 × 1.440 modu istendiğinde konukta elde edilen alan 1.920 × 1.015 ile sınırlı kaldı ve Windows normal ölçek seçiminde %200 sunulmadı. Gerçek 2.560 × 1.440, 4K ve %200 denetimleri açık. Varsayılan %100 ve 1.024 × 768 geri getirildi. Phase 17 verilerinden etkilenecek ekranların yeniden kabulü bekliyor. [Üretim kabulü](../../release/production-acceptance.md)
