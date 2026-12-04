@@ -16,14 +16,16 @@ const ranges = {
   month: [30, 1440],
   year: [180, 1440],
 } as const;
-const latestCompleteInterval = () => Math.floor(Date.now() / 900_000) * 900_000;
+const quarterMs = 900_000;
 
 export function HistoryPage({ analytics = false }: { analytics?: boolean }) {
   const { t, i18n } = useTranslation();
   const [category, setCategory] = useState<UsageCategory>('adapter');
   const [selected, select] = useState('');
   const [range, setRange] = useState<keyof typeof ranges>('day');
-  const [to, refresh] = useState(latestCompleteInterval);
+  const [sampledAt, refresh] = useState(Date.now);
+  // The service queries aligned intervals, including committed minutes from the open bucket.
+  const to = Math.ceil(sampledAt / quarterMs) * quarterMs;
   const [days, grainMinutes] = ranges[range];
   const size = days * 86_400_000;
   const from = to - size;
@@ -33,20 +35,37 @@ export function HistoryPage({ analytics = false }: { analytics?: boolean }) {
     ? selected
     : (available[0]?.key ?? '');
   const query = useUsageWindow(category, key, from, to, grainMinutes);
+  const closedTo = Math.floor(sampledAt / quarterMs) * quarterMs;
+  const closedFrom = closedTo - size;
+  const currentComparison = useUsageWindow(
+    category,
+    analytics && closedTo !== to ? key : '',
+    closedFrom,
+    closedTo,
+    grainMinutes,
+  );
   const previous = useUsageWindow(
     category,
     analytics ? key : '',
-    from - size,
-    from,
+    closedFrom - size,
+    closedFrom,
     grainMinutes,
   );
   const data = query.data;
+  const grainMs = grainMinutes * 60_000;
+  const hasOpenBucket = data?.points.some(
+    ({ startUtcMs }) =>
+      Number(startUtcMs) <= sampledAt &&
+      Number(startUtcMs) + grainMs > sampledAt,
+  );
   const locale = i18n.language;
   const sum = (item: typeof data) =>
     item?.recordedMinutes
       ? String(BigInt(item.download) + BigInt(item.upload))
       : undefined;
   const latest = sum(data);
+  const comparison = closedTo === to ? data : currentComparison.data;
+  const comparableLatest = sum(comparison);
   const earlier = sum(previous.data);
   const peak = data?.points.reduce(
     (maximum, point) =>
@@ -58,8 +77,11 @@ export function HistoryPage({ analytics = false }: { analytics?: boolean }) {
       ? Number(data.download) / Number(latest)
       : undefined;
   const trend =
-    latest !== undefined && earlier !== undefined && earlier !== '0'
-      ? (Number(latest) - Number(earlier)) / Number(earlier)
+    comparison?.recordedMinutes === previous.data?.recordedMinutes &&
+    comparableLatest !== undefined &&
+    earlier !== undefined &&
+    earlier !== '0'
+      ? (Number(comparableLatest) - Number(earlier)) / Number(earlier)
       : undefined;
   return (
     <>
@@ -115,10 +137,13 @@ export function HistoryPage({ analytics = false }: { analytics?: boolean }) {
           className="action-button"
           type="button"
           onClick={() => {
-            refresh(latestCompleteInterval());
+            refresh(Date.now());
             void series.refetch();
             if (key) void query.refetch();
-            if (analytics && key) void previous.refetch();
+            if (analytics && key) {
+              if (closedTo !== to) void currentComparison.refetch();
+              void previous.refetch();
+            }
           }}
         >
           {t('refresh')}
@@ -195,6 +220,7 @@ export function HistoryPage({ analytics = false }: { analytics?: boolean }) {
         </div>
         {data?.recordedMinutes ? (
           <>
+            {hasOpenBucket && <p>{t('usageOpenBucket')}</p>}
             <div className="rate-legend">
               <span>{t('download')}</span>
               <span>{t('upload')}</span>
@@ -203,7 +229,7 @@ export function HistoryPage({ analytics = false }: { analytics?: boolean }) {
               <AmountChart
                 label={t('usageChart')}
                 rate={false}
-                points={usageChart(data, from, to, grainMinutes * 60000)}
+                points={usageChart(data, from, to, grainMs)}
               />
             </Suspense>
           </>

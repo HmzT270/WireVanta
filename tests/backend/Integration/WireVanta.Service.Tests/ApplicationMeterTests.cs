@@ -8,6 +8,79 @@ namespace WireVanta.Service.Tests;
 
 public sealed class ApplicationMeterTests
 {
+    [Fact]
+    public void IndependentConsumerAccountsFor120SendersWithoutMergingProcessGenerations()
+    {
+        using var trace = new TraceSession();
+        using var meter = new ApplicationMeter(_ => trace, continuous: true);
+        meter.Start();
+        var born = DateTime.UnixEpoch.AddMinutes(1);
+        // Reuse fixture PIDs with distinct creation times and labels.
+        for (var generation = 0; generation < 10; generation++)
+        {
+            var start = born.AddSeconds(generation);
+            for (var sender = 0; sender < 12; sender++)
+            {
+                var pid = int.MaxValue - sender;
+                WriteProcess(meter, pid, start, start.AddMilliseconds(5), $"sender-{generation}-{sender}");
+                WriteTcp(meter, sender % 2 == 0 ? 10 : 26, pid, 0, 4096, start.AddMilliseconds(10),
+                    sourcePort: (ushort)(50100 + sender));
+                WriteProcess(meter, pid, start, start.AddMilliseconds(15), $"sender-{generation}-{sender}", stop: true);
+            }
+        }
+        meter.Dispose();
+
+        var frame = meter.Drain();
+        Assert.Equal(0, frame.QueueLost);
+        Assert.Equal(0, frame.EtwLost);
+        Assert.Equal(120, frame.Applications.Count);
+        Assert.All(frame.Applications, row => Assert.Equal(4096, row.Upload));
+        for (var generation = 0; generation < 10; generation++)
+        {
+            for (var sender = 0; sender < 12; sender++)
+            {
+                Assert.Contains(frame.Applications, row => row.ProcessId == int.MaxValue - sender &&
+                    row.Name == $"sender-{generation}-{sender}");
+            }
+        }
+        Assert.Empty(meter.Drain().Applications);
+    }
+
+    [Theory]
+    [InlineData(10)]
+    [InlineData(26)]
+    public async Task IndependentConsumerRetainsLateTcpForBothAddressFamilies(int sendId)
+    {
+        using var trace = new TraceSession();
+        using var meter = new ApplicationMeter(_ => trace, continuous: true);
+        meter.Start();
+        var born = DateTime.UnixEpoch.AddMinutes(1);
+        const int pid = int.MaxValue;
+        WriteProcess(meter, pid, born, born.AddMilliseconds(5), "late");
+        WriteProcess(meter, pid, born, born.AddMilliseconds(30), "late", stop: true);
+        WriteTcp(meter, sendId + 2, pid, 0, 0, born.AddMilliseconds(20), sourcePort: 50100);
+        WriteTcp(meter, sendId, pid, 0, 512, born.AddMilliseconds(38), sourcePort: 50100);
+
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        while (!meter.Diagnostics.Contains("processed=4;", StringComparison.Ordinal))
+            await Task.Delay(10, timeout.Token);
+        Assert.Empty(meter.Drain().Applications);
+
+        WriteTcp(meter, sendId + 3, pid, 0, 0, born.AddMilliseconds(60), sourcePort: 50100);
+        while (true)
+        {
+            var sample = meter.Drain();
+            if (sample.Applications.Count > 0)
+            {
+                Assert.Equal(new AppTraffic(pid, "late", 0, 512), Assert.Single(sample.Applications));
+                Assert.Equal("endpoint-tuple", Assert.Single(meter.Recoveries).Witness);
+                Assert.Equal(0, sample.QueueLost);
+                break;
+            }
+            await Task.Delay(10, timeout.Token);
+        }
+    }
+
     [Theory]
     [InlineData(10, true)]
     [InlineData(10, false)]

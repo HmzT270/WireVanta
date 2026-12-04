@@ -139,6 +139,8 @@ Doğrulama durumları PASS, FAIL, BLOCKED, SKIPPED, NOT RUN ve DEFERRED. DEFERRE
 
 ## Bağlayıcı ekler
 
+- Kullanıcı, 4 Aralık 2026 tarihinde [WireVanta v1.1.0 Phase 15–19 planını](v1.1.0-plan.md), Phase 13–14 regresyon güvencelerini ve iki VM ile sınırlı test yetkisini onayladı. Phase 00–14 arşiv ve kabul kayıtları korunur. v1.1.0 yürütmesinde bu ek, yeni kapsam ve faz sırası için bağlayıcıdır.
+
 - [Faz sırası](roadmap.md) ve [ilerleme](progress.md)
 - [Sürüm matrisi](../development/dependency-matrix.md) ve [Windows test VM](../development/windows-test-vm.md)
 - [Klasör yapısı](../architecture/folder-structure.md) ve [kod standardı](../engineering/coding-standards.md)

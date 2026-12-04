@@ -14,6 +14,9 @@ const networkSchema = z.object({
       id: z.string(),
       name: z.string(),
       kind: z.string(),
+      classification: z.string().optional(),
+      defaultV4: z.boolean().optional(),
+      defaultV6: z.boolean().optional(),
       up: z.boolean(),
       addresses: textList,
       gateways: textList,
@@ -71,17 +74,37 @@ function NetworkStatus({ query }: { query: ReturnType<typeof useNetwork> }) {
 export function AdaptersPage() {
   const { t } = useTranslation();
   const query = useNetwork();
+  const [advanced, showAdvanced] = useState(false);
+  const adapters = (query.data?.adapters ?? []).filter(
+    (item) =>
+      advanced ||
+      !item.classification ||
+      item.defaultV4 ||
+      item.defaultV6 ||
+      (item.up &&
+        ['ethernet', 'wifi', 'physical'].includes(item.classification)),
+  );
   return (
     <>
       <h1>{t('adapters')}</h1>
       <NetworkStatus query={query} />
+      <label className="measurement-filter">
+        <input
+          type="checkbox"
+          checked={advanced}
+          onChange={(event) => showAdvanced(event.target.checked)}
+        />
+        {t('adapterAdvanced')}
+      </label>
       <div className="network-adapters">
-        {query.data?.adapters.map((item) => (
+        {adapters.map((item) => (
           <section key={item.id} className="connection">
             <div className="connection-copy">
               <h2>{item.name}</h2>
               <p>
                 {item.kind} · {t(item.up ? 'adapterUp' : 'adapterDown')}
+                {item.defaultV4 && ` · ${t('adapterDefaultV4')}`}
+                {item.defaultV6 && ` · ${t('adapterDefaultV6')}`}
               </p>
             </div>
             <dl className="details">

@@ -16,6 +16,9 @@ const adapter = z.object({
   id: z.string(),
   name: z.string(),
   kind: z.string(),
+  classification: z.string().optional(),
+  defaultV4: z.boolean().optional(),
+  defaultV6: z.boolean().optional(),
   up: z.boolean(),
   downloadBytes: decimal,
   uploadBytes: decimal,
@@ -48,6 +51,7 @@ const snapshot = z.object({
   connections: z.array(connection).max(200),
   etwLostEvents: decimal,
   queueLostEvents: decimal,
+  persistenceLostBuckets: decimal.optional(),
 });
 export type Adapter = z.infer<typeof adapter>;
 export type Application = z.infer<typeof app>;
@@ -104,6 +108,11 @@ export function useAdapterRates() {
   const adapters = query.data?.adapters ?? [];
   const current =
     adapters.find((row) => row.id === selectedId) ??
+    adapters.find((row) => row.up && (row.defaultV4 || row.defaultV6)) ??
+    adapters.find(
+      (row) =>
+        row.up && ['ethernet', 'wifi'].includes(row.classification ?? ''),
+    ) ??
     adapters.find((row) => row.up && row.kind !== 'Loopback') ??
     adapters[0];
   useEffect(() => {

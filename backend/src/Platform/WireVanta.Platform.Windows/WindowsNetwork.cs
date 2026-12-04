@@ -12,23 +12,13 @@ public static class WindowsNetwork
     public static IReadOnlyList<InterfaceCounters> ReadInterfaces()
     {
         var rows = new List<InterfaceCounters>();
-        foreach (var adapter in NetworkInterface.GetAllNetworkInterfaces())
+        foreach (var entry in WindowsAdapterCatalog.Read().Take(128))
         {
-            try
-            {
-                var counters = adapter.GetIPStatistics();
-                if (counters.BytesReceived < 0 || counters.BytesSent < 0)
-                {
-                    continue;
-                }
-                rows.Add(new InterfaceCounters(adapter.Id, adapter.Name, adapter.NetworkInterfaceType.ToString(),
-                    adapter.OperationalStatus == OperationalStatus.Up, counters.BytesReceived,
-                    counters.BytesSent, Math.Max(0, adapter.Speed)));
-            }
-            catch (NetworkInformationException)
-            {
-                // An interface can disappear between enumeration and counter retrieval.
-            }
+            var adapter = entry.Interface;
+            if (entry.Received < 0 || entry.Sent < 0) continue;
+            rows.Add(new InterfaceCounters(adapter.Id, adapter.Name, adapter.NetworkInterfaceType.ToString(),
+                entry.Up, entry.Received, entry.Sent, Math.Max(0, entry.TransmitLinkSpeed),
+                entry.Classification, entry.DefaultV4, entry.DefaultV6));
         }
         return rows;
     }

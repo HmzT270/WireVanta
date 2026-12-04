@@ -420,7 +420,7 @@ export function App() {
                     <dl className="details">
                       <div>
                         <dt>{t('version')}</dt>
-                        <dd className="mono">0.1.0-alpha</dd>
+                        <dd className="mono">{__WIREVANTA_VERSION__}</dd>
                       </div>
                       <div>
                         <dt>{t('privacy')}</dt>

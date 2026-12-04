@@ -2,6 +2,6 @@
 
 @AGENTS.md
 
-Oturum başında aktif fazı doğrula. Faz raporu sonrası ayrıntılı Türkçe commit oluştur, origin/main dalına push et ve sıradaki faza geç. Attribution ekleme. Ayrıcalıklı sistem işlemi ve dış release ayrı yetki ister.
+Oturum başında `docs/roadmap/progress.md` ve onaylı `docs/roadmap/v1.1.0-plan.md` üzerinden aktif fazı doğrula. Faz raporu sonrası ayrıntılı Türkçe commit oluştur, `origin/main` dalına push et, GitHub CI ve CodeQL sonucunu doğrula ve sıradaki faza geç. Attribution ekleme. Dış yayın ve tag ayrı yetki ister.
 
-Fazın teknik fizibilite, güvenlik, unit/integration ve derleme kontrollerini sürdür. Kapsamlı sistem entegrasyonunu Phase 13'e, installer yaşam döngüsü kabulünü Phase 14'e DEFERRED olarak kaydet.
+Yerelde `scripts/setup/restore-dependencies.ps1 -Locked`, `scripts/build/build-backend.ps1`, `scripts/test/run-backend-tests.ps1` ve frontend paketindeki kalite komutlarını kullan. Win32/LocalService ve installer mutasyonlarını yalnız onaylı VM'lerde çalıştır. v1.0.0 kanıtını koru. Phase 19 kabulünü ve yerel teslimi aynı mühürlü aday baytlarına bağla.

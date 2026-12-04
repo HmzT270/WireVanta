@@ -1,10 +1,15 @@
 [CmdletBinding()]
-param([switch] $ReferenceUpdate)
+param([switch] $ReferenceUpdate, [switch] $CurrentMeasurement)
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '../setup/toolchain.ps1')
 $dotnet = Resolve-WireVantaTool -Name 'dotnet.exe' -LocalPath '.tools/dotnet/dotnet.exe'
-$destination = Join-Path $WireVantaRoot 'artifacts/phase13-vm'
+if ($ReferenceUpdate -and $CurrentMeasurement) { throw 'Choose a historical reference update or a current measurement payload.' }
+$destination = if ($CurrentMeasurement) { Join-Path $WireVantaRoot 'artifacts/phase15-vm' } else { Join-Path $WireVantaRoot 'artifacts/phase13-vm' }
+$productVersion = if ($CurrentMeasurement) {
+    ([xml](Get-Content -LiteralPath (Join-Path $WireVantaRoot 'Version.props') -Raw)).Project.PropertyGroup.WireVantaProductVersion
+} else { '1.0.0-rc.1' }
+$informationalVersion = if ($CurrentMeasurement) { "$productVersion+phase15.measurement" } else { "$productVersion+phase13.r8" }
 $layout = Join-Path $destination ('payload-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $layout -Force | Out-Null
 
@@ -36,7 +41,7 @@ foreach ($name in @('Desktop', 'Service', 'Probe')) {
     if ($LASTEXITCODE -ne 0) { throw "$name runtime restore failed ($LASTEXITCODE)." }
     & $dotnet restore $project -r win-x64 -p:SelfContained=true $lock --locked-mode
     if ($LASTEXITCODE -ne 0) { throw "$name runtime locked restore failed ($LASTEXITCODE)." }
-    & $dotnet publish $project -c Release -r win-x64 --self-contained --no-restore $lock -p:Version=1.0.0-rc.1 -p:InformationalVersion=1.0.0-rc.1+phase13.r8 -o $publish
+    & $dotnet publish $project -c Release -r win-x64 --self-contained --no-restore $lock "-p:Version=$productVersion" "-p:InformationalVersion=$informationalVersion" -o $publish
     if ($LASTEXITCODE -ne 0) { throw "$name win-x64 publish failed ($LASTEXITCODE)." }
 }
 
@@ -45,7 +50,7 @@ if ($LASTEXITCODE -ne 0) { throw "The local loopback payload fixture failed ($LA
 
 foreach ($entry in @('Desktop/WireVanta.Desktop','Service/WireVanta.Service','Probe/WireVanta.Acceptance')) {
     $binary = Get-Item -LiteralPath (Join-Path $layout "$entry.dll")
-    if (-not $binary.VersionInfo.ProductVersion.StartsWith('1.0.0-rc.1+phase13.r8')) {
+    if (-not $binary.VersionInfo.ProductVersion.StartsWith($informationalVersion, [StringComparison]::Ordinal)) {
         throw "Stale or unlabelled binary: $entry."
     }
 }
@@ -71,7 +76,9 @@ Get-ChildItem -LiteralPath $layout -File -Recurse | ForEach-Object {
     "$((Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash)  $relative"
 } | Set-Content -LiteralPath (Join-Path $layout 'PAYLOAD-SHA256.txt') -Encoding UTF8
 
-& (Join-Path $PSScriptRoot 'build-phase13-rc.ps1') -PayloadRoot $layout
+if (!$CurrentMeasurement) {
+    & (Join-Path $PSScriptRoot 'build-phase13-rc.ps1') -PayloadRoot $layout
+}
 
 Add-Type -TypeDefinition @'
 using System;
@@ -102,15 +109,17 @@ public static class WireVantaAcceptanceIso {
 $image = New-Object -ComObject IMAPI2FS.MsftFileSystemImage
 $image.FileSystemsToCreate = 7
 $image.FreeMediaBlocks = 1500000
-$image.VolumeName = 'WV_PHASE13_R8'
+$image.VolumeName = if ($CurrentMeasurement) { 'WV_PHASE15_MEASUREMENT' } else { 'WV_PHASE13_R8' }
 $image.Root.AddTree($layout, $false)
-$isoName = 'WireVanta-Phase13-VM-r8-win-x64.iso'
+$isoName = if ($CurrentMeasurement) { "WireVanta-Phase15-$([guid]::NewGuid().ToString('N'))-win-x64.iso" } else { 'WireVanta-Phase13-VM-r8-win-x64.iso' }
 $iso = Join-Path $destination $isoName
 $result = $image.CreateResultImage()
 [WireVantaAcceptanceIso]::Write($iso, $result.ImageStream)
 $digest = (Get-FileHash -LiteralPath $iso -Algorithm SHA256).Hash
-[IO.File]::WriteAllText((Join-Path $destination 'SHA256SUMS-r8.txt'),
+$checksum = if ($CurrentMeasurement) { "$isoName.sha256" } else { 'SHA256SUMS-r8.txt' }
+[IO.File]::WriteAllText((Join-Path $destination $checksum),
     "$digest  $isoName" + [Environment]::NewLine)
 Write-Output "Payload: $layout"
 Write-Output "ISO: $iso"
 Write-Output "SHA256: $digest"
+Write-Output "Manifest SHA256: $((Get-FileHash -LiteralPath (Join-Path $layout 'PAYLOAD-SHA256.txt')).Hash)"

@@ -40,7 +40,8 @@ internal sealed class TelemetryEndpoint(ITrafficReader traffic) : Telemetry.Tele
             ConnectionStatus = frame.ConnectionStatus,
             LostEvents = frame.EtwLost + frame.QueueLost,
             EtwLostEvents = frame.EtwLost,
-            QueueLostEvents = frame.QueueLost
+            QueueLostEvents = frame.QueueLost,
+            PersistenceLostBuckets = frame.PersistenceLostBuckets
         };
         if (includeEtwDiagnostics && frame.Etw is { } etw)
         {
@@ -64,7 +65,10 @@ internal sealed class TelemetryEndpoint(ITrafficReader traffic) : Telemetry.Tele
                 Up = item.Interface.Up,
                 DownloadBytes = item.Interface.Received.ToString(CultureInfo.InvariantCulture),
                 UploadBytes = item.Interface.Sent.ToString(CultureInfo.InvariantCulture),
-                LinkBitsPerSecond = item.Interface.LinkBitsPerSecond
+                LinkBitsPerSecond = item.Interface.LinkBitsPerSecond,
+                Classification = item.Interface.Classification,
+                DefaultV4 = item.Interface.DefaultV4,
+                DefaultV6 = item.Interface.DefaultV6
             };
             if (item.ReceiveBytesPerSecond is { } down) adapter.DownloadPerSecond = down;
             if (item.SendBytesPerSecond is { } up) adapter.UploadPerSecond = up;

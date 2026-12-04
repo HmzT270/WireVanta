@@ -1,5 +1,7 @@
 <Project>
+    <Import Project="Version.props" />
     <PropertyGroup>
+        <Version Condition="'$(Version)' == ''">$(WireVantaProductVersion)</Version>
         <LangVersion>14.0</LangVersion>
         <Nullable>enable</Nullable>
         <ImplicitUsings>enable</ImplicitUsings>

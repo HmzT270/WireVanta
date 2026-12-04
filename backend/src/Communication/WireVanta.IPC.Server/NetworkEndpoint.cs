@@ -19,7 +19,10 @@ internal sealed class NetworkEndpoint(INetworkReader network, IServiceReadiness 
                 Name = adapter.Name,
                 Kind = adapter.Kind,
                 Up = adapter.Up,
-                CanReadNeighbors = adapter.CanReadNeighbors
+                CanReadNeighbors = adapter.CanReadNeighbors,
+                Classification = adapter.Classification,
+                DefaultV4 = adapter.DefaultV4,
+                DefaultV6 = adapter.DefaultV6
             };
             item.Addresses.AddRange(adapter.Addresses);
             item.Gateways.AddRange(adapter.Gateways);

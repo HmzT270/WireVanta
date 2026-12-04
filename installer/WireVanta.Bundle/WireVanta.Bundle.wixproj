@@ -4,7 +4,9 @@
         <InstallerPlatform>x64</InstallerPlatform>
         <OutputType>Bundle</OutputType>
         <OutputName>WireVanta-Setup-$(ReleaseVersion)-win-x64</OutputName>
-        <DefineConstants>InstallerVersion=$(InstallerVersion);ProductMsi=$(ProductMsi);WebView2Installer=$(WebView2Installer)</DefineConstants>
+        <ReleaseLifecycle Condition="'$(InstallerVersion)' == '1.0.0' Or '$(InstallerVersion)' == '$(WireVantaProductVersion)'">yes</ReleaseLifecycle>
+        <ReleaseLifecycle Condition="'$(ReleaseLifecycle)' == ''">no</ReleaseLifecycle>
+        <DefineConstants>InstallerVersion=$(InstallerVersion);ProductMsi=$(ProductMsi);WebView2Installer=$(WebView2Installer);ReleaseLifecycle=$(ReleaseLifecycle)</DefineConstants>
     </PropertyGroup>
     <ItemGroup>
         <EmbeddedResource Remove="Localization/**/*.wxl" />

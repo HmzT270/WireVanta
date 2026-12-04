@@ -1,9 +1,9 @@
 [CmdletBinding()]
-param([string] $Release = 'artifacts/releases/1.0.0')
+param([string] $Release = 'artifacts/releases/1.0.0', [ValidatePattern('^\d+\.\d+\.\d+$')][string] $ProductVersion = '1.0.0')
 
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath $Release).Path
-$expected = @('WireVanta-1.0.0-win-x64.msi', 'WireVanta-Setup-1.0.0-win-x64.exe',
+$expected = @("WireVanta-$ProductVersion-win-x64.msi", "WireVanta-Setup-$ProductVersion-win-x64.exe",
     'WireVanta.Desktop.exe', 'WireVanta.Service.exe', 'release-notes.md', 'THIRD-PARTY-NOTICES.md', 'sbom/wirevanta.cdx.json')
 $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
 foreach ($line in Get-Content -LiteralPath (Join-Path $root 'SHA256SUMS.txt')) {
@@ -40,8 +40,11 @@ function Read-WireVantaMsiRows {
 
 try {
     $identities = Read-WireVantaMsiRows 'SELECT `Property`, `Value` FROM `Property`' 2
-    foreach ($required in @('ProductVersion|1.0.0', 'ProductLanguage|1033',
-            'ProductCode|{E0AFDF75-96FC-4960-8C1B-0B56EB77CFC6}', 'UpgradeCode|{92BC3E60-871B-467B-8774-E70762310A2E}', 'ALLUSERS|1')) {
+    $productCodes = @{ '1.0.0' = '{E0AFDF75-96FC-4960-8C1B-0B56EB77CFC6}'; '1.1.0' = '{A186B0AC-0BB2-4233-8A18-F846F64AA431}' }
+    $productCode = $productCodes[$ProductVersion]
+    if (!$productCode) { throw 'The release requires a registered product identity.' }
+    foreach ($required in @("ProductVersion|$ProductVersion", 'ProductLanguage|1033',
+            "ProductCode|$productCode", 'UpgradeCode|{92BC3E60-871B-467B-8774-E70762310A2E}', 'ALLUSERS|1')) {
         if ($required -notin $identities) { throw "MSI identity missing: $required" }
     }
     $service = Read-WireVantaMsiRows 'SELECT `Name`, `StartName` FROM `ServiceInstall`' 2
@@ -54,7 +57,7 @@ try {
         throw 'Found a lab fixture or temporary cleanup tool in the installed file table.'
     }
     $versions = Read-WireVantaMsiRows 'SELECT `File`, `Version` FROM `File`' 2
-    if ('DesktopExe|1.0.0.1' -notin $versions -or 'ServiceExe|1.0.0.1' -notin $versions) {
+    if ("DesktopExe|$ProductVersion.1" -notin $versions -or "ServiceExe|$ProductVersion.1" -notin $versions) {
         throw 'The installed executable version must supersede the RC shared component file version.'
     }
     $binaryKeys = Read-WireVantaMsiRows 'SELECT `Name` FROM `Binary`' 1
@@ -95,7 +98,7 @@ finally {
 
 $sbom = Get-Content -LiteralPath (Join-Path $root 'sbom/wirevanta.cdx.json') -Raw | ConvertFrom-Json
 $refs = @($sbom.metadata.component.'bom-ref') + @($sbom.components | ForEach-Object { $_.'bom-ref' })
-if ($sbom.bomFormat -ne 'CycloneDX' -or $sbom.metadata.component.version -ne '1.0.0' -or
+if ($sbom.bomFormat -ne 'CycloneDX' -or $sbom.metadata.component.version -ne $ProductVersion -or
     @($refs | Sort-Object -Unique).Count -ne $refs.Count) { throw 'Invalid release SBOM identity.' }
 foreach ($relation in $sbom.dependencies) {
     if ($relation.ref -notin $refs -or @($relation.dependsOn | Where-Object { $_ -notin $refs }).Count) {

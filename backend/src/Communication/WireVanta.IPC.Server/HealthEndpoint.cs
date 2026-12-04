@@ -32,7 +32,7 @@ internal sealed class HealthEndpoint(IServiceReadiness readiness) : Health.Healt
     {
         State = readiness.State,
         ProtocolMajor = 1,
-        ProtocolMinor = 10,
+        ProtocolMinor = 11,
         Capabilities = { "health", "telemetry", "network", "firewall", "history", "quota", "diagnostics", "reports", "notifications", "anomalies" }
     };
 

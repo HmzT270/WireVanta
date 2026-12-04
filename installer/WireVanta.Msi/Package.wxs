@@ -2,7 +2,7 @@
     <Package Name="WireVanta" Manufacturer="WireVanta" Scope="perMachine"
              Version="$(var.InstallerVersion)" ProductCode="$(var.ProductCode)" UpgradeCode="92BC3E60-871B-467B-8774-E70762310A2E"
              Language="!(loc.ProductLanguage)" Codepage="1254" InstallerVersion="500">
-        <?if $(var.InstallerVersion) = 1.0.0 ?>
+        <?if $(var.ReleaseLifecycle) = yes ?>
         <!-- Keep the shared service component registered, including its SCM SID type, throughout rollback. -->
         <MajorUpgrade Schedule="afterInstallExecute" IgnoreLanguage="yes" DowngradeErrorMessage="!(loc.DowngradeBlocked)" />
         <?else?>
@@ -20,7 +20,7 @@
         <CustomAction Id="SetWireVantaServiceSid" Directory="System64Folder"
                       ExeCommand="&quot;[System64Folder]sc.exe&quot; sidtype WireVanta unrestricted"
                       Execute="deferred" Impersonate="no" Return="check" />
-        <?if $(var.InstallerVersion) = 1.0.0 ?>
+        <?if $(var.ReleaseLifecycle) = yes ?>
         <Launch Condition="NOT RollbackDisabled" Message="!(loc.RollbackRequired)" />
         <Property Id="WVPURGE" Secure="yes" />
         <Property Id="WireVantaUpgradeKey" Hidden="yes" />
@@ -52,7 +52,7 @@
         <?endif?>
         <InstallExecuteSequence>
             <Custom Action="SetWireVantaServiceSid" Before="StartServices" Condition="$WireVantaService = 3" />
-            <?if $(var.InstallerVersion) = 1.0.0 ?>
+            <?if $(var.ReleaseLifecycle) = yes ?>
             <Custom Action="CheckOwnedService" Before="StopServices" Condition="Installed AND REMOVE = &quot;ALL&quot;" />
             <Custom Action="CheckServiceStorage" After="InstallServices" Condition="$WireVantaService = 3" />
             <Custom Action="RestoreUpgradeDatabase" After="CheckServiceStorage" Condition="WIX_UPGRADE_DETECTED AND NOT Installed" />
@@ -91,7 +91,7 @@
                     </Component>
                     <Component Id="ReadersGroup" Guid="533A71FE-BA73-47AA-B36B-AA78165CE8DA">
                         <RegistryValue Root="HKLM" Key="Software\WireVanta" Name="ReadersGroup" Value="1" Type="integer" KeyPath="yes" />
-                        <?if $(var.InstallerVersion) != 1.0.0 ?>
+                        <?if $(var.ReleaseLifecycle) != yes ?>
                         <util:Group Id="WireVantaReaders" Name="WireVanta Readers" CreateGroup="yes" RemoveOnUninstall="no" />
                         <?endif?>
                     </Component>

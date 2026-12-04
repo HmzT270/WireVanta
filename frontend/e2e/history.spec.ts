@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 test('reads recorded usage and saves a quota for the selected adapter', async ({
   page,
 }) => {
+  await page.clock.setFixedTime(new Date('2026-12-04T10:07:00Z'));
   await page.addInitScript(() => {
     const events = new EventTarget();
     const browser = window as Window & { chrome?: object };
@@ -49,10 +50,10 @@ test('reads recorded usage and saves a quota for the selected adapter', async ({
             recordedMinutes: 15,
             points: [
               {
-                startUtcMs: request.payload.fromUtcMs,
+                startUtcMs: String(Number(request.payload.toUtcMs) - 900_000),
                 download: '4096',
                 upload: '1024',
-                recordedMinutes: 15,
+                recordedMinutes: 7,
               },
             ],
           },
@@ -95,6 +96,9 @@ test('reads recorded usage and saves a quota for the selected adapter', async ({
   });
   await page.goto('/#/history');
   await expect(page.getByText('4 KiB', { exact: true })).toBeVisible();
+  await expect(
+    page.getByText('The current interval includes committed measurements so far.'),
+  ).toBeVisible();
   await page.getByRole('link', { name: 'Quotas' }).click();
   await page
     .getByRole('combobox', { name: 'Network adapter' })

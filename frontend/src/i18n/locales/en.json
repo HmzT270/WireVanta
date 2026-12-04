@@ -1,4 +1,9 @@
 {
+  "adapterAdvanced": "Show virtual, loopback and inactive adapters",
+  "adapterDefaultV4": "Default IPv4 route",
+  "adapterDefaultV6": "Default IPv6 route",
+  "usagePersistenceLost": "Some measurements could not be saved. Dropped history updates: {{count}}.",
+  "usageOpenBucket": "The current interval includes committed measurements so far.",
   "monitoringGroup": "Monitoring",
   "networkGroup": "Network",
   "protectionGroup": "Protection",

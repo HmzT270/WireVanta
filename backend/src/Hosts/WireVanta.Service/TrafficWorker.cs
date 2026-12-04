@@ -15,11 +15,17 @@ internal sealed class TrafficWorker(
         var tracker = new AdapterRateTracker();
         var clock = TimeProvider.System;
         var pending = new Dictionary<(long Minute, string Category, string Key), UsageDelta>();
+        var writes = new TrafficUsageWriter();
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1), clock);
         var collect = (await settings.ReadAsync(stoppingToken)).CaptureEnabled;
         var tick = 0;
         string? lastTraceFailure = null;
         long attributedSent = 0, attributedReceived = 0, unknownSent = 0, unknownReceived = 0;
+        long previousEtwLoss = 0, previousQueueLoss = 0;
+        using var writerCancellation = new CancellationTokenSource();
+        var writer = writes.RunAsync(store.AddUsageAsync,
+            ex => logger.LogWarning("Traffic batch could not be stored ({Failure}).", ex.GetType().Name),
+            writerCancellation.Token);
         try
         {
             while (await timer.WaitForNextTickAsync(stoppingToken))
@@ -35,11 +41,11 @@ internal sealed class TrafficWorker(
                     if (!collect)
                     {
                         tracker.Reset();
-                        attribution?.Dispose();
-                        attribution = null;
+                        StopMeter(now);
                         attributedSent = attributedReceived = unknownSent = unknownReceived = 0;
-                        await FlushAsync(stoppingToken);
-                        state.Publish(new TrafficFrame(now, [], [], [], "disabled", "disabled", "disabled", 0));
+                        QueuePending();
+                        state.Publish(new TrafficFrame(now, [], [], [], "disabled", "disabled", "disabled", previousEtwLoss, previousQueueLoss,
+                            PersistenceLostBuckets: writes.LostBuckets));
                         continue;
                     }
 
@@ -87,59 +93,95 @@ internal sealed class TrafficWorker(
                         connectionStatus = "unavailable";
                     }
 
-                    state.Publish(new TrafficFrame(now, adapters, apps.Take(100).ToArray(), connections,
-                        adapters.Count == 0 ? "unavailable" : "ready", attributionStatus, connectionStatus, etwLost, queueLost, owners, diagnostics));
-                    foreach (var delta in usage.Concat(apps.GroupBy(app => app.Name, StringComparer.Ordinal)
-                        .Select(group => new UsageDelta("application", group.Key, group.Key,
-                            group.Sum(app => app.Download), group.Sum(app => app.Upload)))))
-                    {
-                        var key = (now / 60_000 * 60_000, delta.Category, delta.Key);
-                        if (pending.TryGetValue(key, out var prior))
-                        {
-                            pending[key] = delta with { Download = prior.Download + delta.Download, Upload = prior.Upload + delta.Upload };
-                        }
-                        else if (pending.Count < 500)
-                        {
-                            pending[key] = delta;
-                        }
-                    }
+                    foreach (var delta in usage) AddUsage(now, delta);
+                    AddApplicationUsage(now, apps);
 
-                    if (currentTick % 5 == 0 || pending.Count >= 500)
+                    if (currentTick % 5 == 0 || pending.Count >= TrafficUsageWriter.BucketLimit)
                     {
-                        await FlushAsync(stoppingToken);
+                        QueuePending();
                     }
+                    state.Publish(new TrafficFrame(now, adapters, apps.Take(100).ToArray(), connections,
+                        adapters.Count == 0 ? "unavailable" : "ready", attributionStatus, connectionStatus,
+                        previousEtwLoss + etwLost, previousQueueLoss + queueLost,
+                        owners, diagnostics, writes.LostBuckets));
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
                     logger.LogWarning("Traffic sample failed ({Failure}).", ex.GetType().Name);
                     tracker.Reset();
-                    state.Publish(new TrafficFrame(now, [], [], [], "unavailable", "unavailable", "unavailable", 0));
+                    state.Publish(state.Current with
+                    {
+                        ObservedUtcMs = now,
+                        Adapters = [],
+                        Applications = [],
+                        Connections = [],
+                        ConnectionOwners = [],
+                        AdapterStatus = "unavailable",
+                        AttributionStatus = "unavailable",
+                        ConnectionStatus = "unavailable",
+                        PersistenceLostBuckets = writes.LostBuckets
+                    });
                 }
             }
         }
         finally
         {
-            attribution?.Dispose();
-            using var flushTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+            StopMeter(clock.GetUtcNow().ToUnixTimeMilliseconds());
+            writerCancellation.CancelAfter(TimeSpan.FromSeconds(3));
             try
             {
-                await FlushAsync(flushTimeout.Token);
+                if (pending.Count > 0)
+                {
+                    await writes.EnqueueAsync(pending.Select(item => (item.Key.Minute, item.Value)).ToArray(), writerCancellation.Token);
+                    pending.Clear();
+                }
             }
-            catch (Exception ex)
+            catch (OperationCanceledException)
             {
-                logger.LogWarning("Final traffic write failed ({Failure}).", ex.GetType().Name);
+                writes.RecordLoss(pending.Count);
             }
+            finally { writes.Complete(); }
+            await writer;
+            if (writes.LostBuckets > 0) logger.LogWarning("Traffic persistence dropped {BucketUpdates} bucket updates.", writes.LostBuckets);
         }
 
-        async Task FlushAsync(CancellationToken cancellationToken)
+        void StopMeter(long now)
         {
-            if (pending.Count == 0)
-            {
-                return;
-            }
+            if (attribution is not { } meter) return;
+            attribution = null;
+            meter.Dispose();
+            var (apps, _, etwLoss, queueLoss) = meter.Drain();
+            AddApplicationUsage(now, apps);
+            previousEtwLoss += etwLoss;
+            previousQueueLoss += queueLoss;
+            if (etwLoss != 0 || queueLoss != 0)
+                logger.LogWarning("Stopped ETW session with {EtwLost} ETW and {QueueLost} queue losses.", etwLoss, queueLoss);
+        }
 
-            await store.AddUsageAsync(pending.Select(item => (item.Key.Minute, item.Value)).ToArray(), cancellationToken);
-            pending.Clear();
+        void AddApplicationUsage(long now, IReadOnlyList<AppTraffic> apps)
+        {
+            foreach (var group in apps.GroupBy(app => app.Name, StringComparer.Ordinal))
+                AddUsage(now, new UsageDelta("application", group.Key, group.Key,
+                    group.Sum(app => app.Download), group.Sum(app => app.Upload)));
+        }
+
+        void AddUsage(long now, UsageDelta delta)
+        {
+            var key = (now / 60_000 * 60_000, delta.Category, delta.Key);
+            if (pending.TryGetValue(key, out var prior))
+                pending[key] = delta with { Download = prior.Download + delta.Download, Upload = prior.Upload + delta.Upload };
+            else if (pending.Count < TrafficUsageWriter.BucketLimit)
+                pending[key] = delta;
+            else
+                writes.RecordLoss(1);
+        }
+
+        void QueuePending()
+        {
+            if (pending.Count > 0 && writes.TryEnqueue(pending.Select(item => (item.Key.Minute, item.Value)).ToArray()))
+            {
+                pending.Clear();
+            }
         }
     }
 }

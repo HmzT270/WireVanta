@@ -4,6 +4,7 @@
         <ServerGarbageCollection>false</ServerGarbageCollection>
     </PropertyGroup>
     <ItemGroup>
+        <InternalsVisibleTo Include="WireVanta.Service.Tests" />
         <ProjectReference Include="../../BuildingBlocks/WireVanta.Abstractions/WireVanta.Abstractions.csproj" />
         <ProjectReference Include="../../Communication/WireVanta.IPC.Server/WireVanta.IPC.Server.csproj" />
         <ProjectReference Include="../../Modules/Traffic/WireVanta.Modules.Traffic.csproj" />

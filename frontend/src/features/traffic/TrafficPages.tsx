@@ -135,6 +135,14 @@ export function ApplicationsPage() {
     <>
       <h1>{t('applications')}</h1>
       <SampleState query={query} source={query.data?.attributionStatus} />
+      {query.data?.persistenceLostBuckets &&
+        query.data.persistenceLostBuckets !== '0' && (
+          <p role="status">
+            {t('usagePersistenceLost', {
+              count: Number(query.data.persistenceLostBuckets),
+            })}
+          </p>
+        )}
       {query.data?.attributionStatus === 'degraded' && (
         <p>
           {t('droppedEvents', {

@@ -101,6 +101,50 @@ public sealed class HistoryTests : IDisposable
         Assert.Equal([75, 90, 100], await store.RecordThresholdsAsync("reader", saved, period, 100, 80, CancellationToken.None));
     }
 
+    [Fact]
+    public async Task PendingWritesStayBoundedAndFailedBatchDoesNotHideSuccessfulSqliteWrites()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var token = timeout.Token;
+        using var store = new SqliteStore(root);
+        await store.InitializeAsync(token);
+        var writer = new TrafficUsageWriter();
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var commit = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var errors = new List<Exception>();
+        const long minute = 60_000;
+        var usage = new UsageDelta("adapter", "nic", "Ethernet", 20, 3);
+        var run = writer.RunAsync(async (batch, cancellationToken) =>
+        {
+            started.TrySetResult();
+            await commit.Task.WaitAsync(cancellationToken);
+            if (batch[0].Minute == 2 * minute) throw new IOException("Fixture write failure.");
+            await store.AddUsageAsync(batch, cancellationToken);
+        }, errors.Add, token);
+
+        try
+        {
+            Assert.True(writer.TryEnqueue([(minute, usage)]));
+            await started.Task.WaitAsync(token);
+            for (var index = 2; index <= 5; index++)
+                Assert.True(writer.TryEnqueue([(index * minute, usage)]));
+            Assert.False(writer.TryEnqueue([(6 * minute, usage)]));
+            Assert.Equal(0, writer.LostBuckets);
+        }
+        finally
+        {
+            writer.Complete();
+            commit.TrySetResult();
+            await run.WaitAsync(token);
+        }
+
+        var window = await store.QueryUsageAsync(new UsageQuery("adapter", "nic", 0, 900_000, 15), token);
+        Assert.Equal(4, window.RecordedMinutes);
+        Assert.Equal(80, window.Download);
+        Assert.Equal(1, writer.LostBuckets);
+        Assert.IsType<IOException>(Assert.Single(errors));
+    }
+
     private static QuotaPolicy Policy => new("nic", 100, "monthly", 1, "UTC", 0, 0, 0);
 
     public void Dispose()

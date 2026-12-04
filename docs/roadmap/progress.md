@@ -17,8 +17,15 @@
 | 12 | DELIVERED | WPF DPI/tek örnek ve onaylı W markası. [Phase 12 raporu](reports/phase-12-report.md) |
 | 13 | DELIVERED | Geliştirme tamamlandı. Windows işlevsel ve güvenlik doğrulamaları, resmi 10 dakika idle, Dashboard p95 ve güncel C# CodeQL geçti. Normal yük, soak ve gerçek uyku/devam **DEFERRED → Phase 14 yayın öncesi nihai kabul**. [Phase 13 raporu](reports/phase-13-report.md) |
 | 14 | DELIVERED | MSI/Burn yaşam döngüsü, rollback, gerçek yükseltme, downgrade engeli, sahiplik kontrollü kaynak temizliği ve standart kullanıcıda kurulu Desktop geçti. WebView2 eksik ortam, SmartScreen ve ertelenmiş üç sonuç yayın kabulünde açık. [Phase 14 raporu](reports/phase-14-report.md) · [Üretim kabulü BLOCKED](../release/production-acceptance.md) |
+| 15 | IN PROGRESS | Kuyruk, kalıcılık, Windows adaptörleri ve sürüm için yerel ara doğrulama. LocalService ve yük matrisi BLOCKED. [Phase 15 raporu](reports/phase-15-report.md) |
+| 16 | NOT RUN | [Tasarım sistemi ve 17 ekran](phases/phase-16.md) |
+| 17 | NOT RUN | [Kimlik, sorgu ve UX](phases/phase-17.md) |
+| 18 | NOT RUN | [Installer, marka ve onboarding](phases/phase-18.md) |
+| 19 | NOT RUN | [Nihai aday ve kabul](phases/phase-19.md) |
 
 ## Yetki ve kabul kaydı
+
+- 4 Aralık 2026 v1.1.0 planı, ek regresyon koşulları ve `WireVanta-Test`/`WireVanta-Peer` sınırları açıkça onaylandı. [Bağlayıcı kapsam](v1.1.0-plan.md)
 
 - Proje kişisel ve ticari değil. Kullanıcı WiX 7.0.1 OSMF EULA v1.1'i kabul etti ve proje kapsamlı restore, MSI ve Burn build onayı verdi.
 - Kullanıcı Phase 13 işlemlerini yalnız WireVanta-Test ve WireVanta-Peer ile sınırladı. GuestControl, geçici test servisi, VM içinde izole VPN ve yerel test politikası, ilgili firewall kaynakları ve temizliğe izin verdi. Windows standart hesap ile yönetici belirteçleri ayrı tutulur. Ana Windows'ta servis ve yönetici işlemleri kapsam dışı.

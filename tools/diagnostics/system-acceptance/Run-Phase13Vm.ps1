@@ -4,6 +4,7 @@ param(
     [Parameter(Mandatory)][ValidateNotNullOrEmpty()][string] $StandardUser,
     [switch] $RepeatInteractiveChecks,
     [string] $R8PayloadRoot,
+    [ValidatePattern('^[A-Fa-f0-9]{64}$')][string] $MeasurementManifestSha256,
     [string] $Peer4 = '-',
     [string] $Peer6 = '-',
     [ValidateRange(1024,65535)][int] $PeerPort = 47170,
@@ -21,7 +22,12 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $remaining = -not [string]::IsNullOrEmpty($R8PayloadRoot)
+$currentMeasurement = -not [string]::IsNullOrEmpty($MeasurementManifestSha256)
 $runStarted = Get-Date
+if ($currentMeasurement -and ($remaining -or $RepeatInteractiveChecks -or $Reference -or $CheckSleep -or
+    $Peer4 -ne '-' -or $Peer6 -ne '-' -or $Gpo -eq 'Restricted' -or $VpnInterfaceIndex -ne 0)) {
+    throw 'The current measurement package runs only the isolated loopback and late-send cases.'
+}
 if ($remaining -and $RepeatInteractiveChecks) { throw 'Choose the Phase 13 remaining checks without repeating the interactive r5 checks.' }
 if (!$remaining -and $FollowUpCase -ne 'All') { throw 'A targeted follow-up requires the verified r8 payload.' }
 $payloadRoot = if ($remaining) { (Resolve-Path -LiteralPath $R8PayloadRoot).ProviderPath } else { $PSScriptRoot }
@@ -72,23 +78,41 @@ if (Get-NetFirewallRule -Group 'WireVanta.Managed' -ErrorAction SilentlyContinue
 foreach ($required in @('Desktop\WireVanta.Desktop.exe', 'Service\WireVanta.Service.exe', 'Probe\WireVanta.Acceptance.exe')) {
     if (-not (Test-Path -LiteralPath (Join-Path $payloadRoot $required) -PathType Leaf)) { throw "Missing $required." }
 }
+$measurementBinary = (Get-Item -LiteralPath (Join-Path $payloadRoot 'Service/WireVanta.Service.dll')).VersionInfo.ProductVersion -match '\+phase15\.measurement'
+if ($measurementBinary -ne $currentMeasurement) {
+    throw 'A current measurement payload requires the caller-supplied manifest SHA-256.'
+}
 $manifestFile = Join-Path $payloadRoot 'PAYLOAD-SHA256.txt'
+if ($currentMeasurement -and (Get-FileHash -LiteralPath $manifestFile -Algorithm SHA256).Hash -ne $MeasurementManifestSha256) {
+    throw 'The measurement payload does not match its expected manifest.'
+}
 if ($remaining -and (Get-FileHash -LiteralPath $manifestFile).Hash -ne '6A7E904577F8269D03362D928955233E81C0B9AB06547A9E0C82C16E04860531') {
     throw 'The mounted payload is not the accepted r8 package.'
 }
 $manifest = @(Get-Content -LiteralPath $manifestFile)
+$listed = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 foreach ($line in $manifest) {
     if ($line -notmatch '^([A-Fa-f0-9]{64})  (Run-Phase13Vm\.ps1|Test-EtwManifest\.ps1|(?:Desktop|Service|Probe)\\[^:]+)$') {
         throw 'Invalid package checksum entry.'
     }
     $expected = $Matches[1]
     $path = [IO.Path]::GetFullPath((Join-Path $payloadRoot $Matches[2]))
+    if (!$listed.Add($path)) { throw 'Duplicate payload checksum entry.' }
     if (-not $path.StartsWith($payloadRoot.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase) -or
         (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $expected) {
         throw 'The test ISO payload does not match its SHA-256 manifest.'
     }
 }
 if ($manifest.Count -lt 4) { throw 'The package checksum manifest is incomplete.' }
+if ($currentMeasurement) {
+    $actual = @(Get-ChildItem -LiteralPath $payloadRoot -Force -Recurse | Where-Object {
+        if ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'The measurement payload contains a reparse point.' }
+        -not $_.PSIsContainer -and $_.FullName -ne $manifestFile
+    })
+    if ($actual.Count -ne $listed.Count -or @($actual | Where-Object { !$listed.Contains($_.FullName) }).Count) {
+        throw 'The measurement payload contains files outside its verified manifest.'
+    }
+}
 if ($remaining) {
     $overlayManifest = @(Get-Content -LiteralPath (Join-Path $PSScriptRoot 'FOLLOWUP-SHA256.txt'))
     $names = @('Run-Phase13Vm.ps1','Test-EtwManifest.ps1','Run-Phase13Remaining.ps1','WireVanta.Acceptance.dll','Start-Phase13Peer.ps1')
@@ -219,7 +243,9 @@ $clientAcl = Get-Acl -LiteralPath $clientLogs
 Permit $clientAcl $reader.SID 'Modify'
 Set-Acl -LiteralPath $clientLogs -AclObject $clientAcl
 $revision = (Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -Name UBR).UBR
-Evidence "Package=Phase13-r8; FollowUp=$remaining; VM=$ConfirmVm; Windows=$($os.Caption); Build=$($os.BuildNumber); UBR=$revision; architecture=x64"
+$packageLabel = if ($currentMeasurement) { 'Phase15-measurement' } else { 'Phase13-r8' }
+Evidence "Package=$packageLabel; FollowUp=$remaining; VM=$ConfirmVm; Windows=$($os.Caption); Build=$($os.BuildNumber); UBR=$revision; architecture=x64"
+if ($currentMeasurement) { Evidence "Expected payload manifest SHA-256=$MeasurementManifestSha256" }
 Evidence "Evidence path $report"
 Evidence "Payload SHA-256 manifest PASS ($($manifest.Count) files)"
 Evidence "Interactive session=$testSession; standard Explorer PID=$($shell[0].ProcessId); requester=$($reader.SID.Value); coordinator=$($identity.User.Value)"

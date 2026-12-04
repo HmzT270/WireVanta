@@ -8,6 +8,62 @@ namespace WireVanta.Service.Tests;
 
 public sealed class TrafficTests
 {
+    [Fact]
+    public void AStalledConsumerAccountsForEveryRejectedTrafficObservation()
+    {
+        const int capacity = 16_384;
+        const int offered = capacity + 3_596;
+        const uint bytes = 512;
+        var attribution = new ApplicationAttribution(_ => null, capacity);
+        for (var index = 0; index < offered; index++)
+        {
+            attribution.Measure(0, DateTime.UnixEpoch, bytes, upload: true);
+        }
+
+        var frame = attribution.Drain("ready", 0);
+        Assert.Equal(0, frame.EtwLost);
+        Assert.Equal("degraded", frame.Status);
+        Assert.Equal(offered * (long)bytes,
+            frame.Applications.Sum(application => application.Upload) + frame.QueueLost * bytes);
+        Assert.Equal(4_620, frame.QueueLost);
+        Assert.Contains("queueHighWater=15360", attribution.Diagnostics);
+        Assert.Empty(attribution.Drain("ready", 0).Applications);
+    }
+
+    [Fact]
+    public void TrafficCannotConsumeTheLifecycleReserve()
+    {
+        var attribution = new ApplicationAttribution(_ => null, capacity: 32);
+        var now = DateTime.UnixEpoch;
+        for (var index = 0; index < 30; index++) attribution.Measure(0, now, 1, upload: true);
+        attribution.StartProcess(10, now, "fixture");
+        attribution.StopProcess(10, now, now.AddSeconds(1));
+
+        Assert.Equal(0, attribution.Drain("ready", 0).QueueLost);
+        Assert.Contains("queueHighWater=32", attribution.Diagnostics);
+        Assert.Contains("processed=32", attribution.Diagnostics);
+    }
+
+    [Theory]
+    [InlineData(System.Net.NetworkInformation.NetworkInterfaceType.Ethernet, 3, 0, "filter")]
+    [InlineData(System.Net.NetworkInformation.NetworkInterfaceType.Ethernet, 1, 0, "ethernet")]
+    [InlineData(System.Net.NetworkInformation.NetworkInterfaceType.Ethernet, 0, 0, "virtual")]
+    [InlineData(System.Net.NetworkInformation.NetworkInterfaceType.Wireless80211, 1, 0, "wifi")]
+    [InlineData(System.Net.NetworkInformation.NetworkInterfaceType.Loopback, 0, 0, "loopback")]
+    [InlineData(System.Net.NetworkInformation.NetworkInterfaceType.Tunnel, 0, 1, "tunnel")]
+    public void ClassifiesAdaptersByWindowsMetadata(System.Net.NetworkInformation.NetworkInterfaceType kind,
+        byte flags, uint tunnel, string expected) => Assert.Equal(expected, WindowsAdapterCatalog.Classify(kind, flags, tunnel));
+
+    [Fact]
+    public void ReadsSharedWindowsCatalogAndLiveCounterIdentities()
+    {
+        var details = NetworkDetails.ReadAdapters();
+        Assert.NotEmpty(details);
+        Assert.All(details, item => Assert.Contains(item.Classification, new[] { "ethernet", "wifi", "physical", "tunnel", "virtual", "loopback" }));
+        var counters = WindowsNetwork.ReadInterfaces();
+        Assert.Contains(counters, row => details.Any(item => item.Id == row.Id && item.Classification == row.Classification));
+    }
+
     [Theory]
     [InlineData(10, true)]
     [InlineData(11, false)]

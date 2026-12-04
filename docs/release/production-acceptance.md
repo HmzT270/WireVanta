@@ -28,3 +28,20 @@ Geçmiş FAIL, NOT RUN ve BLOCKED sonuçları ile PASS ölçümleri [Phase 13 ra
 - [ ] Clean Windows offline, standart hesap/UAC, üç dil, runtime yok/mevcut, MSI ve EXE, repair, upgrade ve rollback, keep/purge ve kurulum sonrası service, pipe, SQLite ve gerçek trafik smoke sonuçlarını ekle.
 - [ ] Final x64 MSI ve Burn EXE, iki uygulama EXE’si, SHA256SUMS, release notes, üçüncü taraf bildirimleri ve SBOM doğrulansın. Nihai baytlardan hash üret. Authenticode ve SmartScreen durumunu kaydet. Yerel aday doğrulaması [Phase 14 raporunda](../roadmap/reports/phase-14-report.md).
 - [ ] Bütün zorunlu sonuçları, ortamı ve doğrulanmış kanıt referanslarını Phase 14 raporuna işle. Dış yayın ve tag yetkisini kullanıcıda bırak.
+
+## WireVanta 1.1.0 aday kabulü
+
+Üretim durumu **BLOCKED**. Aşağıdaki aday sonuçları v1.0.0 tarihsel kanıtını değiştirmez. Kurulum ve performans kanıtı, Phase 19'da tek bir temiz commit'ten üretilmiş adayın dosya hash'leriyle ilişkilendirilir.
+
+| Kontrol | v1.1.0 durumu | Gereken kanıt |
+|---|---|---|
+| Resmi 30 dakika normal yük | BLOCKED | Kararlı referans Windows ve mühürlü aday |
+| Resmi 24 saat kesintisiz soak | NOT RUN | Kararlı referans Windows ve mühürlü aday |
+| Gerçek Windows uyku/devam | BLOCKED | Windows uyku durumlarını destekleyen fiziksel ortam |
+| Runtime eksikken çevrimdışı kurulum | BLOCKED | Paylaşılan WebView2 Runtime bulunmayan, ayrıca yetkilendirilmiş temiz Windows |
+| Authenticode ve SmartScreen | NOT RUN | Nihai paketlerin gerçek imza durumu ve dosya kökeniyle Windows gözlemi |
+| LocalService, ETW ölçüm matrisi ve kaynak bütçeleri | BLOCKED | Yeni ölçüm hattının kısa VM ve ayrı referans testleri |
+| Reader yardımı, WebView2 ve yeni ekranlar | NOT RUN | Güncel aday ile iki hesap, klavye, ölçek ve üç dil/tema |
+| Gerçek v1.0.0 → v1.1.0 upgrade ve rollback | NOT RUN | Referans v1.0.0 paketlerinden veri, servis SID'si, IPC ve kurulu Desktop readback |
+
+Bağlayıcı süreler, sınırlar ve geçmiş kanıtlar [v1.1.0 planında](../roadmap/v1.1.0-plan.md). Paket kimliği ve ilerleme [Phase 19 planında](../roadmap/phases/phase-19.md) izlenir.

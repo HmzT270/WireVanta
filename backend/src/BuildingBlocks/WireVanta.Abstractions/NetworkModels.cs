@@ -1,10 +1,12 @@
 namespace WireVanta.Abstractions;
 
 public sealed record NetworkAdapterInfo(string Id, string Name, string Kind, bool Up, int IndexV4, int IndexV6,
-    IReadOnlyList<string> Addresses, IReadOnlyList<string> Gateways, IReadOnlyList<string> DnsServers)
+    IReadOnlyList<string> Addresses, IReadOnlyList<string> Gateways, IReadOnlyList<string> DnsServers,
+    string Classification = "", bool DefaultV4 = false, bool DefaultV6 = false)
 {
     public bool CanReadNeighbors =>
-        Up && Kind is "Ethernet" or "GigabitEthernet" or "FastEthernetFx" or "FastEthernetT" or "Wireless80211";
+        Up && (Classification is "ethernet" or "wifi" || Classification.Length == 0 &&
+            Kind is "Ethernet" or "GigabitEthernet" or "FastEthernetFx" or "FastEthernetT" or "Wireless80211");
 }
 
 public sealed record NeighborObservation(string Id, string Address, string HardwareAddress, string State,

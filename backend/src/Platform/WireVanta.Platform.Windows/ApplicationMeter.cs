@@ -18,6 +18,16 @@ public sealed class ApplicationMeter : IDisposable
     private readonly ApplicationAttribution attribution = new(ReadLifetime);
     private readonly long[] eventCounts = new long[TrafficEvents.Length];
     private readonly Func<string, ITraceSession> startSession;
+    private readonly bool continuous;
+    private readonly object frames = new();
+    private readonly Dictionary<(int Pid, string Name), AppTraffic> accumulated = [];
+    private readonly List<EtwAttributionRejection> rejections = [];
+    private readonly List<EtwAttributionRejection> recoveries = [];
+    private IReadOnlyList<EtwAttributionRejection> frameRejections = [];
+    private IReadOnlyList<EtwAttributionRejection> frameRecoveries = [];
+    private const int FrameIdentityLimit = 16384;
+    private long frameIdentityOverflow;
+    private long etwLost, queueLost;
     private long networkRaw, unsupportedId, unsupportedSchema, invalidMeasurement, uploadBytes, downloadBytes;
     private long tcpOpens, tcpCloses, tcpSendsWithConnection, tcpSendsWithEndpoints;
     private readonly NetworkEventDiagnostics networkDetails = new();
@@ -25,23 +35,29 @@ public sealed class ApplicationMeter : IDisposable
     private long startSkewTicks, stopSkewTicks, missingExit, stopNames;
     private ITraceSession? session;
     private Task? worker;
+    private Task? processor;
+    private readonly CancellationTokenSource stopProcessing = new();
     private volatile bool subscribed;
     private bool measured;
     private volatile string? failure;
     private volatile bool stopping;
 
-    public ApplicationMeter() : this(name => new WindowsTraceSession(name)) { }
+    public ApplicationMeter() : this(name => new WindowsTraceSession(name), continuous: true) { }
 
-    internal ApplicationMeter(Func<string, ITraceSession> startSession) => this.startSession = startSession;
+    internal ApplicationMeter(Func<string, ITraceSession> startSession, bool continuous = false)
+    {
+        this.startSession = startSession;
+        this.continuous = continuous;
+    }
 
     public string? Failure => failure;
     public bool IsSubscribed => subscribed;
-    public IReadOnlyList<EtwAttributionRejection> Rejections => attribution.Rejections;
-    public IReadOnlyList<EtwAttributionRejection> Recoveries => attribution.Recoveries;
+    public IReadOnlyList<EtwAttributionRejection> Rejections => processor is null ? attribution.Rejections : frameRejections;
+    public IReadOnlyList<EtwAttributionRejection> Recoveries => processor is null ? attribution.Recoveries : frameRecoveries;
     public IReadOnlyList<string> NetworkSchema => networkDetails.Snapshot();
 
     public string Diagnostics => FormattableString.Invariant(
-        $"subscribed={subscribed}; networkProvider={NetworkProvider}; networkKeywords=0x{NetworkKeywords:X}; processProvider={ProcessProvider}; processKeywords=0x{ProcessKeywords:X}; level=4; networkRaw={Interlocked.Read(ref networkRaw)}; {EventTotals()}; unsupportedId={Interlocked.Read(ref unsupportedId)}; unsupportedSchema={Interlocked.Read(ref unsupportedSchema)}; invalidMeasurement={Interlocked.Read(ref invalidMeasurement)}; sentBytes={Interlocked.Read(ref uploadBytes)}; receivedBytes={Interlocked.Read(ref downloadBytes)}; tcpOpens={Interlocked.Read(ref tcpOpens)}; tcpCloses={Interlocked.Read(ref tcpCloses)}; tcpSendsWithConnection={Interlocked.Read(ref tcpSendsWithConnection)}; tcpSendsWithEndpoints={Interlocked.Read(ref tcpSendsWithEndpoints)}; processRaw={Interlocked.Read(ref processRaw)}; processParsed={Interlocked.Read(ref processParsed)}; processRejected={Interlocked.Read(ref processRejected)}; processStarts={Interlocked.Read(ref processStarts)}; processStops={Interlocked.Read(ref processStops)}; processRundowns={Interlocked.Read(ref processRundowns)}; startSkewTicks={Interlocked.Read(ref startSkewTicks)}; stopSkewTicks={Interlocked.Read(ref stopSkewTicks)}; missingExit={Interlocked.Read(ref missingExit)}; stopNames={Interlocked.Read(ref stopNames)}; {attribution.Diagnostics}");
+        $"subscribed={subscribed}; networkProvider={NetworkProvider}; networkKeywords=0x{NetworkKeywords:X}; processProvider={ProcessProvider}; processKeywords=0x{ProcessKeywords:X}; level=4; networkRaw={Interlocked.Read(ref networkRaw)}; {EventTotals()}; unsupportedId={Interlocked.Read(ref unsupportedId)}; unsupportedSchema={Interlocked.Read(ref unsupportedSchema)}; invalidMeasurement={Interlocked.Read(ref invalidMeasurement)}; sentBytes={Interlocked.Read(ref uploadBytes)}; receivedBytes={Interlocked.Read(ref downloadBytes)}; tcpOpens={Interlocked.Read(ref tcpOpens)}; tcpCloses={Interlocked.Read(ref tcpCloses)}; tcpSendsWithConnection={Interlocked.Read(ref tcpSendsWithConnection)}; tcpSendsWithEndpoints={Interlocked.Read(ref tcpSendsWithEndpoints)}; processRaw={Interlocked.Read(ref processRaw)}; processParsed={Interlocked.Read(ref processParsed)}; processRejected={Interlocked.Read(ref processRejected)}; processStarts={Interlocked.Read(ref processStarts)}; processStops={Interlocked.Read(ref processStops)}; processRundowns={Interlocked.Read(ref processRundowns)}; startSkewTicks={Interlocked.Read(ref startSkewTicks)}; stopSkewTicks={Interlocked.Read(ref stopSkewTicks)}; missingExit={Interlocked.Read(ref missingExit)}; stopNames={Interlocked.Read(ref stopNames)}; frameIdentityOverflow={Interlocked.Read(ref frameIdentityOverflow)}; {attribution.Diagnostics}");
 
     private string EventTotals()
     {
@@ -71,6 +87,7 @@ public sealed class ApplicationMeter : IDisposable
             session.Subscribe(ReadEvent);
             subscribed = true;
             var trace = session;
+            if (continuous) processor = Task.Run(() => ProcessAttributionAsync(trace, stopProcessing.Token));
             worker = Task.Factory.StartNew(() => Consume(trace), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
         }
         catch (Exception ex) when (IsTraceFailure(ex))
@@ -256,7 +273,9 @@ public sealed class ApplicationMeter : IDisposable
         try
         {
             using var process = Process.GetProcessById(pid);
-            return new(process.StartTime.ToUniversalTime(), process.ProcessName);
+            var started = process.StartTime.ToUniversalTime();
+            var name = process.ProcessName;
+            return process.HasExited ? null : new(started, name);
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or Win32Exception)
         {
@@ -283,10 +302,79 @@ public sealed class ApplicationMeter : IDisposable
 
     public (IReadOnlyList<WireVanta.Abstractions.AppTraffic> Applications, string Status, long EtwLost, long QueueLost) Drain()
     {
-        var (apps, _, etwLost, queueLost) = attribution.Drain("starting", session?.EventsLost ?? 0);
+        if (processor is null)
+        {
+            var (sample, _, lostByEtw, lostByQueue) = attribution.Drain("starting", session?.EventsLost ?? 0);
+            return WithStatus(sample, lostByEtw, lostByQueue);
+        }
+        AppTraffic[] apps;
+        long lostEtw, lostQueue;
+        lock (frames)
+        {
+            apps = accumulated.Values.ToArray();
+            accumulated.Clear();
+            frameRejections = rejections.ToArray();
+            frameRecoveries = recoveries.ToArray();
+            rejections.Clear();
+            recoveries.Clear();
+            lostEtw = Math.Max(etwLost, session?.EventsLost ?? 0);
+            lostQueue = Math.Max(queueLost, attribution.QueueLost);
+        }
+        Array.Sort(apps, (left, right) => (right.Download + right.Upload).CompareTo(left.Download + left.Upload));
+        return WithStatus(apps, lostEtw, lostQueue);
+    }
+
+    private (IReadOnlyList<AppTraffic>, string, long, long) WithStatus(IReadOnlyList<AppTraffic> apps, long lostEtw, long lostQueue)
+    {
         measured |= apps.Any(app => app.ProcessId > 0);
-        var status = !subscribed ? "unavailable" : etwLost > 0 || queueLost > 0 ? "degraded" : measured ? "ready" : "starting";
-        return (apps, status, etwLost, queueLost);
+        var status = !subscribed ? "unavailable" : lostEtw > 0 || lostQueue > 0 || Interlocked.Read(ref frameIdentityOverflow) > 0
+            ? "degraded" : measured ? "ready" : "starting";
+        return (apps, status, lostEtw, lostQueue);
+    }
+
+    private async Task ProcessAttributionAsync(ITraceSession trace, CancellationToken cancellationToken)
+    {
+        try
+        {
+            while (!cancellationToken.IsCancellationRequested)
+            {
+                if (!attribution.HasQueuedEvents)
+                {
+                    if (attribution.HasWaitingEvidence) await Task.Delay(20, cancellationToken);
+                    else
+                    {
+                        if (!await attribution.WaitForEventsAsync(cancellationToken)) break;
+                        await Task.Delay(2, cancellationToken);
+                    }
+                }
+                var sample = attribution.Drain("starting", trace.EventsLost, continuous: true);
+                lock (frames)
+                {
+                    etwLost = sample.EtwLost;
+                    queueLost = sample.QueueLost;
+                    foreach (var app in sample.Applications)
+                    {
+                        var key = (app.ProcessId, app.Name);
+                        if (app.ProcessId != 0 && accumulated.Count >= FrameIdentityLimit - 1 && !accumulated.ContainsKey(key))
+                        {
+                            Interlocked.Increment(ref frameIdentityOverflow);
+                            key = (0, "Unknown");
+                        }
+                        var prior = accumulated.GetValueOrDefault(key);
+                        accumulated[key] = new AppTraffic(key.Item1, key.Item2,
+                            (prior?.Download ?? 0) + app.Download, (prior?.Upload ?? 0) + app.Upload);
+                    }
+                    rejections.AddRange(attribution.Rejections.Take(32 - rejections.Count));
+                    recoveries.AddRange(attribution.Recoveries.Take(32 - recoveries.Count));
+                }
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { }
+        catch (Exception ex) when (IsTraceFailure(ex))
+        {
+            failure = Describe("attribution", ex);
+            subscribed = false;
+        }
     }
 
     public void Dispose()
@@ -300,8 +388,22 @@ public sealed class ApplicationMeter : IDisposable
         }
         finally
         {
-            session?.Dispose();
-            session = null;
+            attribution.Complete();
+            try
+            {
+                if (processor is not null && !processor.Wait(TimeSpan.FromSeconds(3)))
+                {
+                    stopProcessing.Cancel();
+                    processor.Wait();
+                }
+                if (processor is not null) attribution.DiscardAfterStop();
+            }
+            finally
+            {
+                stopProcessing.Dispose();
+                session?.Dispose();
+                session = null;
+            }
         }
     }
 
@@ -338,6 +440,7 @@ public sealed class ApplicationMeter : IDisposable
         };
         private readonly byte[] payload = new byte[ushort.MaxValue];
         private ETWTraceEventSource? source;
+        private int processingThread;
         public int EventsLost => source?.EventsLost ?? 0;
 
         public void Enable(Guid provider, ulong keywords) => native.EnableProvider(provider, TraceEventLevel.Informational, keywords);
@@ -346,6 +449,8 @@ public sealed class ApplicationMeter : IDisposable
             source = native.Source;
             source.AllEvents += trace =>
             {
+                if (Environment.CurrentManagedThreadId != processingThread)
+                    throw new InvalidOperationException("ETW callback ran outside the single ProcessTrace consumer.");
                 var provider = trace.ProviderGuid;
                 var length = PayloadLengthToCopy(provider, (int)trace.ID, trace.EventDataLength);
                 if (length < 0) return;
@@ -355,7 +460,11 @@ public sealed class ApplicationMeter : IDisposable
             };
         }
 
-        public void Process() => source!.Process();
+        public void Process()
+        {
+            processingThread = Environment.CurrentManagedThreadId;
+            source!.Process();
+        }
         public void Stop() => native.Stop();
         public void Dispose()
         {

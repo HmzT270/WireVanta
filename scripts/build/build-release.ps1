@@ -1,12 +1,20 @@
 [CmdletBinding()]
-param()
+param([string] $OutputDirectory)
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '../setup/toolchain.ps1')
-$version = '1.0.0'
+[xml]$versionProps = Get-Content -LiteralPath (Join-Path $WireVantaRoot 'Version.props') -Raw
+$version = [string]$versionProps.Project.PropertyGroup.WireVantaProductVersion
+if ($version -cnotmatch '^\d+\.\d+\.\d+$') { throw 'Invalid WireVanta product version.' }
 # Windows Installer compares the four-part file version when replacing a shared RC component.
-$fileVersion = '1.0.0.1'
-$release = Join-Path $WireVantaRoot "artifacts/releases/$version"
+$fileVersion = "$version.1"
+if (!$OutputDirectory) { $OutputDirectory = "artifacts/releases/$version" }
+if (![IO.Path]::IsPathRooted($OutputDirectory)) { $OutputDirectory = Join-Path $WireVantaRoot $OutputDirectory }
+$release = [IO.Path]::GetFullPath($OutputDirectory)
+$artifactRoot = (Join-Path $WireVantaRoot 'artifacts') + [IO.Path]::DirectorySeparatorChar
+if (!$release.StartsWith($artifactRoot, [StringComparison]::OrdinalIgnoreCase) -or (Test-Path -LiteralPath $release)) {
+    throw 'The release output must be a new directory within the repository artifacts directory.'
+}
 $work = Join-Path $WireVantaRoot ('artifacts/phase14-build/' + [guid]::NewGuid().ToString('N'))
 $output = New-Item -ItemType Directory -Path (Join-Path $work 'release') -Force
 $payload = New-Item -ItemType Directory -Path (Join-Path $work 'payload')
@@ -103,27 +111,16 @@ try {
     $node = Resolve-WireVantaTool -Name 'node.exe' -LocalPath '.tools/node/node.exe'
     & $node 'scripts/build/write-release-inventory.mjs' $payload.FullName $output.FullName $offline.FullName $version $offline.VersionInfo.FileVersion
     if ($LASTEXITCODE) { throw 'Release inventory generation failed.' }
-    Copy-Item -LiteralPath 'docs/release/release-notes.md' -Destination $output.FullName
+    Copy-Item -LiteralPath "docs/release/release-notes-$version.md" -Destination (Join-Path $output.FullName 'release-notes.md')
     Get-ChildItem -LiteralPath $output.FullName -File -Recurse | Sort-Object FullName | ForEach-Object {
         $relative = $_.FullName.Substring($output.FullName.Length + 1).Replace('\', '/')
         "$((Get-FileHash -LiteralPath $_.FullName).Hash)  $relative"
     } | Set-Content -LiteralPath (Join-Path $output.FullName 'SHA256SUMS.txt') -Encoding ascii
 
-    & (Join-Path $PSScriptRoot '../test/test-release-package.ps1') -Release $output.FullName
-    # Keep prior candidate and evidence directories. Publish only after all local checks pass.
-    $previous = Join-Path $work 'previous-release'
-    if (Test-Path -LiteralPath $release) {
-        Move-Item -LiteralPath $release -Destination $previous
-    }
-    try {
-        Move-Item -LiteralPath $output.FullName -Destination $release
-    }
-    catch {
-        if (!(Test-Path -LiteralPath $release) -and (Test-Path -LiteralPath $previous)) {
-            Move-Item -LiteralPath $previous -Destination $release
-        }
-        throw
-    }
+    & (Join-Path $PSScriptRoot '../test/test-release-package.ps1') -Release $output.FullName -ProductVersion $version
+    if (Test-Path -LiteralPath $release) { throw 'The candidate destination already exists.' }
+    [void][IO.Directory]::CreateDirectory((Split-Path -Parent $release))
+    Move-Item -LiteralPath $output.FullName -Destination $release
     foreach ($name in @($msiName, $bundleName, 'WireVanta.Desktop.exe', 'WireVanta.Service.exe')) {
         $file = Get-Item -LiteralPath (Join-Path $release $name)
         Write-Output "$name $($file.Length) bytes Authenticode=$((Get-AuthenticodeSignature -LiteralPath $file.FullName).Status)"

@@ -8,7 +8,11 @@ internal sealed record ProcessLifetime(DateTime StartedUtc, string Name);
 internal sealed class ApplicationAttribution(Func<int, ProcessLifetime?> readProcess, int capacity = 16384, TimeProvider? clock = null)
 {
     private static readonly TimeSpan ClosedRetention = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan LateEvidenceLimit = TimeSpan.FromSeconds(2);
     private const int RejectionLimit = 32;
+    private const int LateEvidenceCapacity = 2048;
+    private static readonly int[] DelayBoundsMs = [1, 5, 10, 20, 50, 100, 150, 250, 500, 1000, 2000, 5000];
+    private readonly int trafficLimit = capacity - capacity / 16;
     private readonly Channel<Observation> queue = Channel.CreateBounded<Observation>(
         new BoundedChannelOptions(capacity) { SingleReader = true, SingleWriter = true, FullMode = BoundedChannelFullMode.Wait });
     private readonly Dictionary<int, List<Lifetime>> processes = [];
@@ -18,18 +22,50 @@ internal sealed class ApplicationAttribution(Func<int, ProcessLifetime?> readPro
     private readonly HashSet<(int Pid, int EventId, string Reason)> rejectionKeys = [];
     private readonly List<Observation> batch = [];
     private readonly List<Observation> waiting = [];
+    private readonly List<Observation> retrying = [];
+    private readonly long[] delays = new long[DelayBoundsMs.Length + 1];
     private int lifetimeCount;
+    private int queued, highWater;
+    private long? lastPrune;
+    private long? lastRetry;
     private long queueLost;
+    private long accepted, processed, droppedUpload, droppedDownload, droppedLifecycle;
+    private long lateEvidenceRejected, maximumDelayMs, lifetimeRejected, connectionRejected, shutdownDiscarded;
     private long previousQueueLost;
     private long previousEtwLost;
     private long retiredMatches, lateMatches, noPidBytes, noIdentityBytes, outsideLifetimeBytes, lossBytes;
     private long tcpLifetimeMatches, rejectionOmissions;
 
     public string Diagnostics => FormattableString.Invariant(
-        $"retiredMatches={retiredMatches}; lateMatches={lateMatches}; noPidBytes={noPidBytes}; noIdentityBytes={noIdentityBytes}; outsideLifetimeBytes={outsideLifetimeBytes}; tcpLifetimeMatches={tcpLifetimeMatches}; rejectionOmissions={rejectionOmissions}; lossBytes={lossBytes}; waiting={waiting.Count}");
+        $"retiredMatches={retiredMatches}; lateMatches={lateMatches}; noPidBytes={noPidBytes}; noIdentityBytes={noIdentityBytes}; outsideLifetimeBytes={outsideLifetimeBytes}; tcpLifetimeMatches={tcpLifetimeMatches}; rejectionOmissions={rejectionOmissions}; lossBytes={lossBytes}; queueDepth={Volatile.Read(ref queued)}; queueHighWater={Volatile.Read(ref highWater)}; accepted={Interlocked.Read(ref accepted)}; processed={Interlocked.Read(ref processed)}; droppedUploadBytes={Interlocked.Read(ref droppedUpload)}; droppedDownloadBytes={Interlocked.Read(ref droppedDownload)}; droppedLifecycle={Interlocked.Read(ref droppedLifecycle)}; maximumQueueDelayMs={Interlocked.Read(ref maximumDelayMs)}; queueDelayHistogram={DelayHistogram()}; lateEvidenceRejected={lateEvidenceRejected}; lifetimeRejected={lifetimeRejected}; connectionRejected={connectionRejected}; shutdownDiscarded={Interlocked.Read(ref shutdownDiscarded)}");
+
+    private string DelayHistogram() => string.Join(",", Enumerable.Range(0, delays.Length).Select(index =>
+        FormattableString.Invariant($"{(index < DelayBoundsMs.Length ? DelayBoundsMs[index] : -1)}:{Volatile.Read(ref delays[index])}")));
 
     public IReadOnlyList<EtwAttributionRejection> Rejections { get; private set; } = [];
     public IReadOnlyList<EtwAttributionRejection> Recoveries { get; private set; } = [];
+    internal bool HasWaitingEvidence => waiting.Count != 0;
+    internal bool HasQueuedEvents => queue.Reader.TryPeek(out _);
+    internal long QueueLost => Interlocked.Read(ref queueLost);
+    internal void Complete() => queue.Writer.TryComplete();
+    internal ValueTask<bool> WaitForEventsAsync(CancellationToken cancellationToken) => queue.Reader.WaitToReadAsync(cancellationToken);
+
+    internal void DiscardAfterStop()
+    {
+        foreach (var item in waiting) RejectAtShutdown(item);
+        waiting.Clear();
+        while (queue.Reader.TryRead(out var item))
+        {
+            Interlocked.Decrement(ref queued);
+            RejectAtShutdown(item);
+        }
+    }
+
+    private void RejectAtShutdown(Observation item)
+    {
+        Interlocked.Increment(ref shutdownDiscarded);
+        RecordDrop(item);
+    }
 
     public void StartProcess(int pid, DateTime createdUtc, string name, DateTime? traceStartUtc = null) =>
         Post(new(pid, traceStartUtc ?? createdUtc, createdUtc, name, 0, false,
@@ -46,28 +82,51 @@ internal sealed class ApplicationAttribution(Func<int, ProcessLifetime?> readPro
 
     private void Post(Observation observation)
     {
-        if (!queue.Writer.TryWrite(observation)) Interlocked.Increment(ref queueLost);
+        var depth = Interlocked.Increment(ref queued);
+        var limit = observation.Bytes > 0 ? trafficLimit : capacity;
+        var time = clock ?? TimeProvider.System;
+        if (depth <= limit && queue.Writer.TryWrite(observation with { Enqueued = time.GetTimestamp() }))
+        {
+            Interlocked.Increment(ref accepted);
+            if (depth > highWater) Volatile.Write(ref highWater, depth);
+            return;
+        }
+        Interlocked.Decrement(ref queued);
+        RecordDrop(observation);
     }
 
-    public (IReadOnlyList<AppTraffic> Applications, string Status, long EtwLost, long QueueLost) Drain(string status, long etwLost)
+    private void RecordDrop(Observation observation)
+    {
+        if (observation.Bytes == 0) Interlocked.Increment(ref droppedLifecycle);
+        else if (observation.Upload) Interlocked.Add(ref droppedUpload, observation.Bytes);
+        else Interlocked.Add(ref droppedDownload, observation.Bytes);
+        Interlocked.Increment(ref queueLost);
+    }
+
+    public (IReadOnlyList<AppTraffic> Applications, string Status, long EtwLost, long QueueLost) Drain(
+        string status, long etwLost, bool continuous = false)
     {
         var time = clock ?? TimeProvider.System;
         var now = time.GetTimestamp();
-        foreach (var (pid, history) in processes)
+        if (!continuous || lastPrune is null || time.GetElapsedTime(lastPrune.Value, now) >= TimeSpan.FromSeconds(1))
         {
-            var latest = history.MaxBy(item => item.BeginUtc)!;
-            foreach (var item in history)
+            lastPrune = now;
+            foreach (var (pid, history) in processes)
             {
-                // Keep the expiration clock independent of the trace and wall clocks.
-                if (item != latest) item.RetiredAt ??= now;
+                var latest = history.MaxBy(item => item.BeginUtc)!;
+                foreach (var item in history)
+                {
+                    // Keep the expiration clock independent of the trace and wall clocks.
+                    if (item != latest) item.RetiredAt ??= now;
+                }
+                lifetimeCount -= history.RemoveAll(item =>
+                    item.RetiredAt is { } retired && time.GetElapsedTime(retired, now) >= ClosedRetention);
+                if (history.Count == 0) processes.Remove(pid);
             }
-            lifetimeCount -= history.RemoveAll(item =>
-                item.RetiredAt is { } retired && time.GetElapsedTime(retired, now) >= ClosedRetention);
-            if (history.Count == 0) processes.Remove(pid);
-        }
-        foreach (var (key, connection) in tcp)
-        {
-            if (time.GetElapsedTime(connection.ObservedAt, now) >= ClosedRetention) tcp.Remove(key);
+            foreach (var (key, connection) in tcp)
+            {
+                if (time.GetElapsedTime(connection.ObservedAt, now) >= ClosedRetention) tcp.Remove(key);
+            }
         }
 
         var totals = new Dictionary<(int Pid, string Name), (long Download, long Upload)>();
@@ -76,10 +135,17 @@ internal sealed class ApplicationAttribution(Func<int, ProcessLifetime?> readPro
         recoveries.Clear();
         rejectionKeys.Clear();
         batch.Clear();
-        for (var index = 0; index < capacity && queue.Reader.TryRead(out var row); index++)
+        var limit = continuous ? 512 : capacity;
+        for (var index = 0; index < limit && queue.Reader.TryRead(out var row); index++)
         {
+            Interlocked.Decrement(ref queued);
+            var delay = (long)Math.Ceiling(time.GetElapsedTime(row.Enqueued).TotalMilliseconds);
+            maximumDelayMs = Math.Max(maximumDelayMs, delay);
+            var bucket = Array.BinarySearch(DelayBoundsMs, (int)Math.Min(delay, int.MaxValue));
+            delays[bucket < 0 ? ~bucket : bucket]++;
             batch.Add(row);
         }
+        processed += batch.Count;
 
         var lost = Interlocked.Read(ref queueLost);
         var newLoss = lost != previousQueueLost || etwLost != previousEtwLost;
@@ -94,8 +160,15 @@ internal sealed class ApplicationAttribution(Func<int, ProcessLifetime?> readPro
             }
         }
 
-        foreach (var item in waiting) Account(item, retry: false);
-        waiting.Clear();
+        if (!continuous || newLoss || lastRetry is null || batch.Exists(item => item.Bytes == 0) ||
+            time.GetElapsedTime(lastRetry.Value, now) >= TimeSpan.FromMilliseconds(20))
+        {
+            lastRetry = now;
+            retrying.AddRange(waiting);
+            waiting.Clear();
+            foreach (var item in retrying) Account(item, retry: false);
+            retrying.Clear();
+        }
         foreach (var item in batch)
         {
             if (item.Bytes > 0) Account(item, retry: true);
@@ -140,7 +213,8 @@ internal sealed class ApplicationAttribution(Func<int, ProcessLifetime?> readPro
                     if (rejection.Reason == "recovered-after-stop" && recoveries.Count < RejectionLimit)
                         recoveries.Add(Describe(item, rejection));
                 }
-                else if (retry)
+                else if ((retry || continuous) && (!continuous || time.GetElapsedTime(item.Enqueued) < LateEvidenceLimit) &&
+                         waiting.Count < LateEvidenceCapacity)
                 {
                     // Allow the next buffer delivery to supply the missing lifecycle record.
                     waiting.Add(item);
@@ -148,6 +222,7 @@ internal sealed class ApplicationAttribution(Func<int, ProcessLifetime?> readPro
                 }
                 else
                 {
+                    if (waiting.Count >= LateEvidenceCapacity) lateEvidenceRejected++;
                     if (rejection.Reason == "no-identity") noIdentityBytes += item.Bytes;
                     else outsideLifetimeBytes += item.Bytes;
                     if (rejections.Count < RejectionLimit && rejectionKeys.Add((item.Pid, item.EventId, rejection.Reason)))
@@ -172,13 +247,13 @@ internal sealed class ApplicationAttribution(Func<int, ProcessLifetime?> readPro
     {
         if (!processes.TryGetValue(item.Pid, out var history))
         {
-            if (lifetimeCount >= capacity) return;
+            if (lifetimeCount >= capacity) { lifetimeRejected++; return; }
             processes.Add(item.Pid, history = []);
         }
         var lifetime = history.Find(sample => sample.CreatedUtc == item.CreatedUtc);
         if (lifetime is null)
         {
-            if (lifetimeCount >= capacity) return;
+            if (lifetimeCount >= capacity) { lifetimeRejected++; return; }
             lifetime = new Lifetime(item.CreatedUtc);
             history.Add(lifetime);
             lifetimeCount++;
@@ -202,7 +277,7 @@ internal sealed class ApplicationAttribution(Func<int, ProcessLifetime?> readPro
         var key = item.ConnectionKey;
         if (!tcp.TryGetValue(key, out var connection))
         {
-            if (tcp.Count >= capacity) return;
+            if (tcp.Count >= capacity) { connectionRejected++; return; }
             tcp.Add(key, connection = new TcpLifetime());
         }
         var boundary = new TcpBoundary(item.Utc, item.Connection.Id);
@@ -335,7 +410,7 @@ internal sealed class ApplicationAttribution(Func<int, ProcessLifetime?> readPro
         string? Witness = null);
     private enum Lifecycle { Start, Rundown, Stop, TcpOpen, TcpClose }
     private readonly record struct Observation(int Pid, DateTime Utc, DateTime CreatedUtc, string? Name, uint Bytes,
-        bool Upload, Lifecycle Kind, int EventId = 0, TcpEventIdentity Connection = default)
+        bool Upload, Lifecycle Kind, int EventId = 0, TcpEventIdentity Connection = default, long Enqueued = 0)
     {
         public (int Pid, bool Ipv6, TcpEndpoints Endpoints, uint Id) ConnectionKey =>
             (Pid, EventId is >= 26 and <= 29, Connection.Endpoints, Connection.Endpoints.IsComplete ? 0 : Connection.Id);

@@ -19,3 +19,8 @@ Fazlar sırayla yürütülür. Faz raporu, ayrıntılı commit ve push tamamland
 | 12 | [Desktop Experience & Branding](phases/phase-12.md) | Logo onayı, locale ve native GUI |
 | 13 | [Quality, Security & Performance Hardening](phases/phase-13.md) | Windows işlevsel ve güvenlik kanıtı, idle, Dashboard ve RC. Geliştirme teslim edildi |
 | 14 | [Windows Installer & Production Release](phases/phase-14.md) | MSI/Burn yaşam döngüsü ve kurulu Desktop Windows VM’de doğrulandı. Geliştirme teslim edildi. [Yayın kabulü BLOCKED](../release/production-acceptance.md) |
+| 15 | [Real-World Bug Fixes & Measurement Accuracy](phases/phase-15.md) | ETW, kuyruk, adaptör, geçmiş, sürüm |
+| 16 | [Design System & Complete UI Redesign](phases/phase-16.md) | 17 ekran ve gerçek WebView2 |
+| 17 | [User Experience & Functional Improvements](phases/phase-17.md) | Kimlik, sorgu ve güvenli işlevler |
+| 18 | [Installer, Branding & Installation Experience](phases/phase-18.md) | Reader onboarding, gerçek 1.0.0 upgrade ve rollback |
+| 19 | [Final Regression, Quality Assurance & v1.1.0](phases/phase-19.md) | Mühürlü aday ve nihai üretim kabulleri |

@@ -14,18 +14,20 @@ public static class NetworkDetails
     public static IReadOnlyList<NetworkAdapterInfo> ReadAdapters()
     {
         var adapters = new List<NetworkAdapterInfo>();
-        foreach (var adapter in NetworkInterface.GetAllNetworkInterfaces().Take(128))
+        foreach (var entry in WindowsAdapterCatalog.Read().Take(128))
         {
+            var adapter = entry.Interface;
             try
             {
                 var properties = adapter.GetIPProperties();
                 var index4 = adapter.Supports(NetworkInterfaceComponent.IPv4) ? properties.GetIPv4Properties()?.Index ?? 0 : 0;
                 var index6 = adapter.Supports(NetworkInterfaceComponent.IPv6) ? properties.GetIPv6Properties()?.Index ?? 0 : 0;
                 adapters.Add(new NetworkAdapterInfo(adapter.Id, adapter.Name, adapter.NetworkInterfaceType.ToString(),
-                    adapter.OperationalStatus == OperationalStatus.Up, index4, index6,
+                    entry.Up, index4, index6,
                     properties.UnicastAddresses.Select(value => value.Address.ToString()).Take(24).ToArray(),
                     properties.GatewayAddresses.Select(value => value.Address.ToString()).Take(8).ToArray(),
-                    properties.DnsAddresses.Select(value => value.ToString()).Take(8).ToArray()));
+                    properties.DnsAddresses.Select(value => value.ToString()).Take(8).ToArray(),
+                    entry.Classification, entry.DefaultV4, entry.DefaultV6));
             }
             catch (NetworkInformationException)
             {
@@ -95,7 +97,7 @@ public static class NetworkDetails
 
     public static (NetworkAdapterInfo Adapter, IPAddress Address)? FindGateway(IReadOnlyList<NetworkAdapterInfo> adapters)
     {
-        foreach (var adapter in adapters.Where(item => item.CanReadNeighbors))
+        foreach (var adapter in adapters.Where(item => item.CanReadNeighbors).OrderByDescending(item => item.DefaultV4 || item.DefaultV6))
         {
             foreach (var value in adapter.Gateways)
             {
