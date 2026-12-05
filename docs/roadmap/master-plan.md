@@ -143,6 +143,7 @@ Doğrulama durumları PASS, FAIL, BLOCKED, SKIPPED, NOT RUN ve DEFERRED. DEFERRE
 - 4 Aralık 2026 görsel ve teknik revizyon onayı, Phase 15–16 yerel açıklarının giderilmesini ve ardından Phase 17–19'un otomatik yürütülmesini kapsar. Yerel kalite eşikleri korunur. Açık sistem, görsel ve performans kabulleri [Phase 19 aday kapılarında](phases/phase-19.md) izlenir.
 - Phase 17, IPC 1.12 gözlem sorgularını, doğrulanmış uygulama kimliklerini ve Geçmiş ile Raporlar için ortak açık aralık semantiğini teslim eder. Yerel ve konuk Windows kanıtları ayrı tutulur. 28 günlük model `WV-FUT-AN01` olarak açıktır. [Phase 17 raporu](reports/phase-17-report.md)
 - Phase 18, dar Readers erişim akışı, makine kurulum dili ve yerel MSI/Burn doğrulamasını teslim eder. Gerçek iki hesaplı UAC, kullanıcı profili, v1.0.0 yükseltme ve geri alma kabulleri açık. [Phase 18 raporu](reports/phase-18-report.md)
+- Phase 19'un yerel v1.1.0 adayı temiz Git kaynağından mühürlendi. Üretim ve nihai aday dizinine aktarım zorunlu Windows kabulleri bekler. [Phase 19 raporu ve aday kimliği](reports/phase-19-report.md)
 
 - [Faz sırası](roadmap.md) ve [ilerleme](progress.md)
 - [Sürüm matrisi](../development/dependency-matrix.md) ve [Windows test VM](../development/windows-test-vm.md)

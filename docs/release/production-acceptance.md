@@ -40,7 +40,7 @@ Geçmiş FAIL, NOT RUN ve BLOCKED sonuçları ile PASS ölçümleri [Phase 13 ra
 | Resmi 24 saat kesintisiz soak | DEFERRED → Phase 19 · NOT RUN | Kararlı referans Windows ve mühürlü aday |
 | Gerçek Windows uyku/devam | DEFERRED → Phase 19 · BLOCKED | Windows uyku durumlarını destekleyen fiziksel ortam |
 | Runtime eksikken çevrimdışı kurulum | DEFERRED → Phase 19 · BLOCKED | Paylaşılan WebView2 Runtime bulunmayan, ayrıca yetkilendirilmiş temiz Windows |
-| Authenticode ve SmartScreen | DEFERRED → Phase 19 · NOT RUN | Nihai paketlerin gerçek imza durumu ve dosya kökeniyle Windows gözlemi |
+| Authenticode ve SmartScreen | Mühürlü aday MSI, Burn ve uygulama EXE'leri `NotSigned`. SmartScreen NOT RUN | Gerçek dosya kökeniyle Windows gözlemi. [Phase 19 raporu](../roadmap/reports/phase-19-report.md) |
 | LocalService ve kısa ETW doğruluk regresyonu | PASS · Phase 15 ara medya | Dört TCP/UDP IPv4/IPv6 vakası, 10 burst/120 gönderici, geç TCP IPv4/IPv6 ve sıfır ETW/kuyruk kaybı. Mühürlü adaya aktarım ayrıca değerlendirilir. [Phase 15 raporu](../roadmap/reports/phase-15-report.md) |
 | Geniş ETW yük matrisi, adaptör ±%2 ve birleşik kaynak bütçesi | DEFERRED → Phase 19. Önceki ürün matrisi NOT RUN ve bağımsız IPv6 ters yön FAIL korunur | 16 GiB referans Windows, mühürlü adayla sürekli 25 MiB/s ve üzeri, olay/s ve IPv6 yön kanıtı |
 | WebView2 ve yeni ekranlar | Phase 17 yerel WebView2 sağlık/adaptör smoke ve 17 ekran tarayıcı regresyonu PASS. Kurulu yeni ekranlar ve gerçek veri kabulü BLOCKED. %200, 2560×1440, 4K ve kalan erişilebilirlik DEFERRED → Phase 19 | Kurulu Windows adayıyla veri ve etkileşim doğrulaması. [Phase 17 raporu](../roadmap/reports/phase-17-report.md) |
@@ -49,3 +49,5 @@ Geçmiş FAIL, NOT RUN ve BLOCKED sonuçları ile PASS ölçümleri [Phase 13 ra
 | Gerçek v1.0.0 → v1.1.0 upgrade ve rollback | BLOCKED · Test VM kaynak ön kontrolü. Referans v1.0.0 MSI/Burn baytları doğrulandı | Referans v1.0.0 paketlerinden veri, servis SID'si, IPC ve kurulu Desktop readback. [Phase 18 raporu](../roadmap/reports/phase-18-report.md) |
 
 Bağlayıcı süreler, sınırlar ve geçmiş kanıtlar [v1.1.0 planında](../roadmap/v1.1.0-plan.md). Paket kimliği ve ilerleme [Phase 19 planında](../roadmap/phases/phase-19.md) izlenir.
+
+Mühürlü yerel aday `b6f933b4b15fd5db0c5ae9ef479c72a9e6b76c77` kaynaklarından üretilmiştir. Paket dosya zinciri ve beklenen kurulu EXE baytları doğrulanmıştır. Gerçek kurulu dosya okuması, tüm Windows ortam kabulleri ve `artifacts/releases/1.1.0` aktarımı açık. Kullanıcı WireVanta-Test'in 16 GiB durumuyla kapalı kalmasını ve yeni onay geldiğinde akışın başlatılmasını istedi. [Phase 19 sonuçları ve hash'ler](../roadmap/reports/phase-19-report.md)
