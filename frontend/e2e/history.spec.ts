@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 
+test.use({ timezoneId: 'Asia/Shanghai' });
+
 test('reads recorded usage and saves a quota for the selected adapter', async ({
   page,
 }) => {
@@ -58,6 +60,19 @@ test('reads recorded usage and saves a quota for the selected adapter', async ({
             ],
           },
           'quota.get': quota,
+          'report.export': {
+            outcome:
+              JSON.stringify(request.payload.window) ===
+              JSON.stringify({
+                category: 'adapter',
+                key: 'nic0',
+                fromUtcMs: String(Date.parse('2026-12-03T10:15:00Z')),
+                toUtcMs: String(Date.parse('2026-12-04T10:15:00Z')),
+                grainMinutes: 15,
+              })
+                ? 'saved'
+                : 'invalid',
+          },
         };
         if (
           request.operation === 'quota.save' &&
@@ -105,7 +120,20 @@ test('reads recorded usage and saves a quota for the selected adapter', async ({
       'The current interval includes committed measurements so far.',
     ),
   ).toBeVisible();
+  await page.getByRole('link', { name: 'Reports' }).click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Reports' }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      'The current interval includes committed measurements so far.',
+    ),
+  ).toBeVisible();
+  await expect(page.getByText('4 KiB', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Save report' }).click();
+  await expect(page.getByText('Report saved.', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Quotas' }).click();
+  await expect(page.getByText('Asia/Shanghai', { exact: false })).toBeVisible();
   await page
     .getByRole('combobox', { name: 'Network adapter' })
     .selectOption('nic0');

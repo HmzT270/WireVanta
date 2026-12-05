@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StatusNotice } from '../../shared/ui/StatusNotice';
-import { formatBytes, useAdapterRates, useTelemetry } from './telemetry';
+import { formatBytes, useAdapterRates } from './telemetry';
 
 const RateChart = lazy(() => import('./RateChart'));
 
@@ -9,7 +9,12 @@ export function SampleState({
   query,
   source,
 }: {
-  query: ReturnType<typeof useTelemetry>;
+  query: {
+    error: Error | null;
+    isError: boolean;
+    isPending: boolean;
+    data: unknown;
+  };
   source?: 'starting' | 'ready' | 'disabled' | 'degraded' | 'unavailable';
 }) {
   const { t } = useTranslation();

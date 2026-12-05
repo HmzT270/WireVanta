@@ -404,6 +404,34 @@ a {
 .overview-traffic .rate-chart {
   height: clamp(176px, 35vh, 326px);
 }
+.dashboard-activity {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(245px, 100%), 1fr));
+  align-items: start;
+  gap: 12px;
+  margin-top: 12px;
+}
+.overview-aside > .measurement-panel {
+  margin-top: 12px;
+}
+.dashboard-protection {
+  margin-top: 12px;
+}
+.dashboard-protection > p,
+.dashboard-protection > nav {
+  margin-inline: 16px;
+  margin-bottom: 12px;
+}
+.application-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.dashboard-apps dt {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 h1 {
   font-size: clamp(24px, 2.25vw, 30px);
   letter-spacing: -0.036em;
@@ -668,6 +696,13 @@ p {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+.application-icon {
+  display: inline-block;
+  margin-inline-end: 8px;
+  width: 16px;
+  height: 16px;
+  vertical-align: text-bottom;
+}
 .selection-details {
   border: 1px solid var(--line);
   border-radius: 5px;
@@ -677,6 +712,24 @@ p {
 .selection-details h2 {
   padding: 12px 16px;
   border-bottom: 1px solid var(--line);
+}
+.application-processes {
+  padding: 12px 16px;
+}
+.application-processes h3 {
+  margin-block-end: 8px;
+  font-weight: 620;
+}
+.application-processes li {
+  padding-block: 3px;
+  font-size: 0.8125rem;
+}
+.observation-controls {
+  margin-block-end: 12px;
+}
+.observation-controls .snapshot-scope {
+  margin: 0;
+  flex: 1 1 220px;
 }
 .network-adapters {
   display: grid;

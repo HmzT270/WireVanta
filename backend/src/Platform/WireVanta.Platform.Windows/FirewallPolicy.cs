@@ -15,6 +15,11 @@ public sealed class FirewallPolicy(bool production) : IFirewallOperations
     private const int Block = 0;
     private const int AllProtocols = 256;
     private const int Profiles = 7;
+    private static readonly HashSet<string> WindowsCoreImages = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "smss.exe", "csrss.exe", "wininit.exe", "winlogon.exe", "lsass.exe", "services.exe",
+        "svchost.exe", "dwm.exe", "fontdrvhost.exe", "userinit.exe", "explorer.exe"
+    };
 
     public FirewallOverview Read()
     {
@@ -73,7 +78,13 @@ public sealed class FirewallPolicy(bool production) : IFirewallOperations
         return ReadExpected(policy, id) ?? new FirewallTarget(id, path, false, false);
     }
 
-    public static (string Path, long Created)? ReadRunningImage(int processId, out string result)
+    public static (string Path, long Created)? ReadRunningImage(int processId, out string result) =>
+        ReadProcessImage(processId, requireFirewallEligibility: true, out result);
+
+    public static (string Path, long Created)? ReadLiveProcessImage(int processId, out string result) =>
+        ReadProcessImage(processId, requireFirewallEligibility: false, out result);
+
+    private static (string Path, long Created)? ReadProcessImage(int processId, bool requireFirewallEligibility, out string result)
     {
         result = "invalid-pid";
         if (processId <= 0) return null;
@@ -84,6 +95,11 @@ public sealed class FirewallPolicy(bool production) : IFirewallOperations
             return null;
         }
         var path = new StringBuilder(1025);
+        if (requireFirewallEligibility && (!IsProcessCritical(process, out var critical) || critical))
+        {
+            result = "protected-process";
+            return null;
+        }
         var size = path.Capacity;
         if (!QueryFullProcessImageName(process, 0, path, ref size))
         {
@@ -98,7 +114,8 @@ public sealed class FirewallPolicy(bool production) : IFirewallOperations
         result = "inactive";
         if (exited != 0 || created <= 0) return null;
         result = "path-policy";
-        if (!TryEligiblePath(path.ToString(), out var full)) return null;
+        if (!TryCanonicalize(path.ToString(), out var full) ||
+            (requireFirewallEligibility && !IsEligibleCanonicalImage(full))) return null;
 
         result = "verified";
         return (full, created);
@@ -108,8 +125,17 @@ public sealed class FirewallPolicy(bool production) : IFirewallOperations
         ReadRunningImage(processId, out _) is { } actual && actual.Created == createdFileTime &&
         string.Equals(path, actual.Path, StringComparison.OrdinalIgnoreCase);
 
-    private static bool TryEligiblePath(string? path, out string full) => TryCanonicalize(path, out full) &&
-        !Path.GetFileName(full).StartsWith("WireVanta.", StringComparison.OrdinalIgnoreCase);
+    internal static bool TryEligiblePath(string? path, out string full) =>
+        TryCanonicalize(path, out full) && IsEligibleCanonicalImage(full);
+
+    private static bool IsEligibleCanonicalImage(string full)
+    {
+        var image = Path.GetFileName(full);
+        if (image.StartsWith("WireVanta.", StringComparison.OrdinalIgnoreCase)) return false;
+        var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+        return !full.StartsWith(windows + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) ||
+            !WindowsCoreImages.Contains(image);
+    }
 
     public bool Verify(Guid ruleId, bool expectedEnabled, bool expectedExists)
     {
@@ -144,7 +170,8 @@ public sealed class FirewallPolicy(bool production) : IFirewallOperations
     internal static string Apply(Guid id, string path, bool previousEnabled, bool previousExists, bool enable,
         Func<object> openPolicy, Func<Guid, string, object> createRule)
     {
-        if (!TryCanonicalize(path, out var full) || GetId(full) != id || (enable && !File.Exists(full)))
+        if (!TryCanonicalize(path, out var full) || GetId(full) != id ||
+            (enable && (!IsEligibleCanonicalImage(full) || !File.Exists(full))))
         {
             throw new ArgumentException("Invalid firewall target.");
         }
@@ -289,6 +316,10 @@ public sealed class FirewallPolicy(bool production) : IFirewallOperations
 
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern SafeProcessHandle OpenProcess(uint access, [MarshalAs(UnmanagedType.Bool)] bool inherit, int processId);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsProcessCritical(SafeProcessHandle process, [MarshalAs(UnmanagedType.Bool)] out bool critical);
 
     [DllImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]

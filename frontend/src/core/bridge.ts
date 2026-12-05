@@ -15,6 +15,8 @@ const reply = z.object({
   operation: z.enum([
     'health.get',
     'telemetry.get',
+    'telemetry.applications',
+    'telemetry.connections',
     'network.get',
     'network.neighbors',
     'firewall.get',

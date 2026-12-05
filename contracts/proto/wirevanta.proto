@@ -12,6 +12,55 @@ message HealthRequest {}
 service Telemetry {
   rpc Get (TelemetryRequest) returns (TelemetrySnapshot);
   rpc Watch (TelemetryRequest) returns (stream TelemetrySnapshot);
+  rpc QueryApplications (ObservationQuery) returns (ApplicationPage);
+  rpc QueryConnections (ObservationQuery) returns (ConnectionPage);
+}
+
+message ObservationQuery {
+  string search = 1;
+  string sort = 2;
+  string protocol = 3;
+  string family = 4;
+  bool listeners_only = 5;
+  uint32 page_size = 6;
+  string cursor = 7;
+}
+message ObservationPageInfo {
+  int64 observed_utc_ms = 1;
+  uint32 observed_count = 2;
+  uint32 matched_count = 3;
+  bool truncated = 4;
+  string source_state = 5;
+  string next_cursor = 6;
+  string previous_cursor = 7;
+}
+message ApplicationPage {
+  ObservationPageInfo info = 1;
+  repeated ObservedApplication items = 2;
+}
+message ObservedApplication {
+  string id = 1;
+  ApplicationSnapshot application = 2;
+  bool metadata_verified = 3;
+  uint32 process_count = 4;
+  repeated ObservedProcess processes = 5;
+  optional string icon_data = 6;
+}
+message ObservedProcess {
+  int32 process_id = 1;
+  int64 created_file_time = 2;
+  string download_bytes = 3;
+  string upload_bytes = 4;
+}
+message ConnectionPage {
+  ObservationPageInfo info = 1;
+  repeated ObservedConnection items = 2;
+}
+message ObservedConnection {
+  string id = 1;
+  ConnectionSnapshot connection = 2;
+  optional string owner_name = 3;
+  optional string icon_data = 4;
 }
 
 message TelemetryRequest { bool include_etw_diagnostics = 1; }

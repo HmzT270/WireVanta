@@ -65,12 +65,24 @@ type FirewallTarget = { enable: boolean } & (
   { processId: number; createdFileTime: string } | { ruleId: string }
 );
 
-function useFirewall() {
+export function useFirewall(enabled = true) {
   return useQuery({
     queryKey: ['firewall'],
+    enabled,
     queryFn: ({ signal }) => requestNative('firewall.get', view, signal),
     retry: false,
     refetchInterval: 3000,
+  });
+}
+
+export function useSecurityActivity(enabled = true) {
+  return useQuery({
+    queryKey: ['security'],
+    enabled,
+    queryFn: ({ signal }) =>
+      requestNative('security.get', securityView, signal),
+    refetchInterval: 10000,
+    retry: false,
   });
 }
 
@@ -278,13 +290,7 @@ export function FirewallPage() {
 export function SecurityPage() {
   const { t, i18n } = useTranslation();
   const query = useFirewall();
-  const activity = useQuery({
-    queryKey: ['security'],
-    queryFn: ({ signal }) =>
-      requestNative('security.get', securityView, signal),
-    refetchInterval: 10000,
-    retry: false,
-  });
+  const activity = useSecurityActivity();
   const clock = new Intl.DateTimeFormat(i18n.language, {
     dateStyle: 'short',
     timeStyle: 'short',

@@ -65,6 +65,12 @@ public sealed class LocalHealthClient : IDisposable
         await telemetry.GetAsync(new TelemetryRequest { IncludeEtwDiagnostics = includeEtwDiagnostics },
             deadline: DateTime.UtcNow.AddSeconds(5), cancellationToken: cancellationToken);
 
+    public async Task<ApplicationPage> QueryApplicationsAsync(ObservationQuery query, CancellationToken cancellationToken) =>
+        await telemetry.QueryApplicationsAsync(query, deadline: DateTime.UtcNow.AddSeconds(5), cancellationToken: cancellationToken);
+
+    public async Task<ConnectionPage> QueryConnectionsAsync(ObservationQuery query, CancellationToken cancellationToken) =>
+        await telemetry.QueryConnectionsAsync(query, deadline: DateTime.UtcNow.AddSeconds(5), cancellationToken: cancellationToken);
+
     public async Task<NetworkSnapshot> GetNetworkAsync(CancellationToken cancellationToken) =>
         await network.GetAsync(new NetworkRequest(), deadline: DateTime.UtcNow.AddSeconds(5), cancellationToken: cancellationToken);
 

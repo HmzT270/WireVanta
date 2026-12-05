@@ -23,7 +23,7 @@
     "requestId": { "type": "string", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" },
     "operation": {
       "enum": [
-        "health.get", "telemetry.get", "network.get", "network.neighbors",
+        "health.get", "telemetry.get", "telemetry.applications", "telemetry.connections", "network.get", "network.neighbors",
         "firewall.get", "firewall.request", "security.get",
         "history.series", "history.query", "quota.get", "quota.save",
         "diagnostics.get", "diagnostics.run", "report.export",
@@ -38,6 +38,21 @@
   "required": ["version", "type", "requestId", "operation", "timestampUtcMs", "payload"],
   "additionalProperties": false,
   "allOf": [
+    {
+      "if": { "properties": { "operation": { "enum": ["telemetry.applications", "telemetry.connections"] } } },
+      "then": { "properties": { "payload": {
+        "properties": {
+          "search": { "type": "string", "maxLength": 128 },
+          "sort": { "enum": ["", "traffic", "name", "protocol", "pid"] },
+          "protocol": { "enum": ["", "TCP", "UDP"] },
+          "family": { "enum": ["", "4", "6"] },
+          "listenersOnly": { "type": "boolean" },
+          "pageSize": { "type": "integer", "minimum": 1, "maximum": 100 },
+          "cursor": { "type": "string", "pattern": "^(?:[A-F0-9]{32}\\.[0-9]{1,7})?$" }
+        },
+        "additionalProperties": false
+      } } }
+    },
     {
       "if": { "properties": { "operation": { "const": "network.neighbors" } } },
       "then": {

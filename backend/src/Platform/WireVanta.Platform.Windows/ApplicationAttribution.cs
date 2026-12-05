@@ -44,6 +44,7 @@ internal sealed class ApplicationAttribution(Func<int, ProcessLifetime?> readPro
 
     public IReadOnlyList<EtwAttributionRejection> Rejections { get; private set; } = [];
     public IReadOnlyList<EtwAttributionRejection> Recoveries { get; private set; } = [];
+    public IReadOnlyList<AppProcessTraffic> ObservedProcesses { get; private set; } = [];
     internal bool HasWaitingEvidence => waiting.Count != 0;
     internal bool HasQueuedEvents => queue.Reader.TryPeek(out _);
     internal long QueueLost => Interlocked.Read(ref queueLost);
@@ -104,7 +105,7 @@ internal sealed class ApplicationAttribution(Func<int, ProcessLifetime?> readPro
     }
 
     public (IReadOnlyList<AppTraffic> Applications, string Status, long EtwLost, long QueueLost) Drain(
-        string status, long etwLost, bool continuous = false)
+        string status, long etwLost, bool continuous = false, bool includeLegacyTotals = true)
     {
         var time = clock ?? TimeProvider.System;
         var now = time.GetTimestamp();
@@ -129,7 +130,7 @@ internal sealed class ApplicationAttribution(Func<int, ProcessLifetime?> readPro
             }
         }
 
-        var totals = new Dictionary<(int Pid, string Name), (long Download, long Upload)>();
+        var totals = new Dictionary<(int Pid, string Name, long Created), (long Download, long Upload)>();
         var lookups = new Dictionary<int, ProcessLifetime?>();
         rejections.Clear();
         recoveries.Clear();
@@ -186,29 +187,30 @@ internal sealed class ApplicationAttribution(Func<int, ProcessLifetime?> readPro
             var received = totals.Values.Sum(item => item.Download) + waiting.Where(item => !item.Upload).Sum(item => (long)item.Bytes);
             totals.Clear();
             waiting.Clear();
-            if (sent != 0 || received != 0) totals.Add((0, "Unknown"), (received, sent));
+            if (sent != 0 || received != 0) totals.Add((0, "Unknown", 0), (received, sent));
             if (!newLoss) lossBytes += sent + received;
             previousQueueLost = lost;
             previousEtwLost = etwLost;
         }
 
-        var apps = totals.Select(item => new AppTraffic(item.Key.Pid, item.Key.Name, item.Value.Download, item.Value.Upload))
-            .OrderByDescending(item => item.Download + item.Upload).ToArray();
+        ObservedProcesses = totals.Select(item => new AppProcessTraffic(item.Key.Pid, item.Key.Name,
+            item.Key.Created, item.Value.Download, item.Value.Upload)).ToArray();
         Rejections = rejections.Count == 0 ? [] : rejections.ToArray();
         Recoveries = recoveries.Count == 0 ? [] : recoveries.ToArray();
+        var apps = includeLegacyTotals ? LegacyTotals(ObservedProcesses) : [];
         return (apps, status == "ready" && (etwLost > 0 || lost > 0) ? "degraded" : status, etwLost, lost);
 
         void Account(Observation item, bool retry)
         {
-            var key = (Pid: 0, Name: "Unknown");
+            var key = (Pid: 0, Name: "Unknown", Created: 0L);
             if (newLoss) lossBytes += item.Bytes;
             else if (item.Pid <= 0) noPidBytes += item.Bytes;
             else
             {
-                var name = Resolve(item, lookups, out var rejection);
+                var name = Resolve(item, lookups, out var creation, out var rejection);
                 if (name is not null)
                 {
-                    key = (item.Pid, name);
+                    key = (item.Pid, name, creation.ToFileTimeUtc());
                     if (!retry) lateMatches++;
                     if (rejection.Reason == "recovered-after-stop" && recoveries.Count < RejectionLimit)
                         recoveries.Add(Describe(item, rejection));
@@ -236,6 +238,11 @@ internal sealed class ApplicationAttribution(Func<int, ProcessLifetime?> readPro
             totals[key] = item.Upload ? (prior.Download, prior.Upload + item.Bytes) : (prior.Download + item.Bytes, prior.Upload);
         }
     }
+
+    internal static AppTraffic[] LegacyTotals(IReadOnlyList<AppProcessTraffic> rows) =>
+        rows.GroupBy(item => (item.ProcessId, item.Name))
+            .Select(group => new AppTraffic(group.Key.ProcessId, group.Key.Name, group.Sum(row => row.Download), group.Sum(row => row.Upload)))
+            .OrderByDescending(item => item.Download + item.Upload).ToArray();
 
     private static EtwAttributionRejection Describe(Observation item, Rejection decision) =>
         new(item.Pid, item.EventId, item.Upload, item.Bytes, item.Utc,
@@ -306,9 +313,10 @@ internal sealed class ApplicationAttribution(Func<int, ProcessLifetime?> readPro
         connection.ObservedAt = now;
     }
 
-    private string? Resolve(Observation item, Dictionary<int, ProcessLifetime?> lookups, out Rejection rejection)
+    private string? Resolve(Observation item, Dictionary<int, ProcessLifetime?> lookups, out DateTime creation, out Rejection rejection)
     {
         rejection = default;
+        creation = default;
         Lifetime? known = null;
         Lifetime? future = null;
         var connection = item.Connection.IsKnown ? tcp.GetValueOrDefault(item.ConnectionKey) : null;
@@ -340,6 +348,7 @@ internal sealed class ApplicationAttribution(Func<int, ProcessLifetime?> readPro
                 {
                     tcpLifetimeMatches++;
                     rejection = new("recovered-after-stop", known, connection, Witness: witness);
+                    creation = known.CreatedUtc;
                     return known.Name!;
                 }
                 rejection = new("after-stop", known, connection, Witness: witness);
@@ -348,6 +357,7 @@ internal sealed class ApplicationAttribution(Func<int, ProcessLifetime?> readPro
             if (known?.Name is { } name)
             {
                 if (known.StopUtc.HasValue) retiredMatches++;
+                creation = known.CreatedUtc;
                 return name;
             }
         }
@@ -357,7 +367,10 @@ internal sealed class ApplicationAttribution(Func<int, ProcessLifetime?> readPro
             lookups.Add(item.Pid, live);
         }
         if (live is { } active && active.StartedUtc <= item.Utc && (known is null || known.CreatedUtc == active.StartedUtc))
+        {
+            creation = active.StartedUtc;
             return active.Name;
+        }
         if (known is null && future is not null) rejection = new("before-start", future, connection);
         else if (live is not null)
             rejection = new(live.StartedUtc > item.Utc ? "before-creation" : "live-generation-conflict", known, connection, live.StartedUtc);

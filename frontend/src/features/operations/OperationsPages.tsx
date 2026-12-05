@@ -8,9 +8,13 @@ import { requestNative } from '../../core/bridge';
 import { usePreferences } from '../../core/preferences';
 import { DataTable } from '../../shared/ui/DataTable';
 import {
+  includesOpenBucket,
+  usageInterval,
   useUsageSeries,
+  usageSeriesLabel,
   useUsageWindow,
   type UsageCategory,
+  type UsageRange,
 } from '../history/history';
 import { formatBytes } from '../traffic/telemetry';
 import { useNotifications } from './NotificationPump';
@@ -156,22 +160,19 @@ export function DiagnosticsPage() {
   );
 }
 
-const reportRanges = {
-  day: [1, 15],
-  week: [7, 60],
-  month: [30, 1440],
-} as const;
-
 export function ReportsPage() {
   const { t, i18n } = useTranslation();
   const [category, chooseCategory] = useState<UsageCategory>('adapter');
   const [seriesKey, chooseSeries] = useState('');
   const [format, setFormat] = useState('csv');
-  const [range, setRange] = useState<keyof typeof reportRanges>('day');
+  const [range, setRange] = useState<Exclude<UsageRange, 'year'>>('day');
   const [includeLabel, include] = useState(false);
-  const [end] = useState(() => Math.floor(Date.now() / 900000) * 900000);
-  const [days, grainMinutes] = reportRanges[range];
-  const start = end - days * 86400000;
+  const [sampledAt] = useState(Date.now);
+  const {
+    from: start,
+    to: end,
+    grainMinutes,
+  } = usageInterval(sampledAt, range);
   const options = useUsageSeries(category);
   const rows = options.data?.series ?? [];
   const key = rows.some((row) => row.key === seriesKey)
@@ -231,7 +232,7 @@ export function ReportsPage() {
               {!rows.length && <option value="">—</option>}
               {rows.map((row) => (
                 <option value={row.key} key={row.key}>
-                  {row.label}
+                  {usageSeriesLabel(row, category, t)}
                 </option>
               ))}
             </select>
@@ -241,7 +242,7 @@ export function ReportsPage() {
             <select
               value={range}
               onChange={(event) =>
-                setRange(event.target.value as keyof typeof reportRanges)
+                setRange(event.target.value as Exclude<UsageRange, 'year'>)
               }
             >
               <option value="day">{t('lastDay')}</option>
@@ -270,6 +271,9 @@ export function ReportsPage() {
         </section>
         <section className="settings">
           <h2>{t('usageTotals')}</h2>
+          {includesOpenBucket(preview.data, sampledAt, grainMinutes) && (
+            <p>{t('usageOpenBucket')}</p>
+          )}
           {options.isError || preview.isError ? (
             <p role="status">{t('unavailable')}</p>
           ) : preview.data?.recordedMinutes ? (

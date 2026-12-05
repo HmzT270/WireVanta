@@ -9,6 +9,25 @@ namespace WireVanta.Service.Tests;
 public sealed class ApplicationMeterTests
 {
     [Fact]
+    public void ProcessTotalsSeparateSameNameAndPidAcrossGenerations()
+    {
+        using var meter = new ApplicationMeter();
+        var first = DateTime.UnixEpoch.AddMinutes(1);
+        var next = first.AddSeconds(1);
+        const int pid = int.MaxValue;
+        WriteProcess(meter, pid, first, first.AddMilliseconds(5), "worker");
+        WriteTcp(meter, 10, pid, 0, 256, first.AddMilliseconds(10), sourcePort: 50100);
+        WriteProcess(meter, pid, first, first.AddMilliseconds(15), "worker", stop: true);
+        WriteProcess(meter, pid, next, next.AddMilliseconds(5), "worker");
+        WriteTcp(meter, 10, pid, 0, 1024, next.AddMilliseconds(10), sourcePort: 50100);
+        var legacy = meter.Drain();
+        Assert.Equal(1280, Assert.Single(legacy.Applications).Upload);
+        var generations = meter.ObservedProcesses.OrderBy(row => row.CreatedFileTime).ToArray();
+        Assert.Equal(new[] { first.ToFileTimeUtc(), next.ToFileTimeUtc() }, generations.Select(row => row.CreatedFileTime));
+        Assert.Equal(new long[] { 256, 1024 }, generations.Select(row => row.Upload));
+    }
+
+    [Fact]
     public void IndependentConsumerAccountsFor120SendersWithoutMergingProcessGenerations()
     {
         using var trace = new TraceSession();

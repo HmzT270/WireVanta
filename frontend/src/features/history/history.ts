@@ -44,6 +44,57 @@ export type QuotaInfo = z.infer<typeof quotaSchema>;
 export type UsageWindow = z.infer<typeof windowSchema>;
 export type UsageCategory = 'adapter' | 'application';
 
+export function usageSeriesLabel(
+  series: { key: string; label: string },
+  category: UsageCategory,
+  t: (key: string) => string,
+) {
+  if (category === 'adapter') return series.label;
+  if (series.key === 'image:unverified') return t('unknownProcess');
+  if (series.key === 'Unknown')
+    return `${t('unknownProcess')} · ${t('legacyUsageSeries')}`;
+  if (series.key.startsWith('image:'))
+    return `${series.label} · ${series.key.slice(6, 14)}`;
+  return `${series.label} · ${t('legacyUsageSeries')}`;
+}
+
+export const usageRanges = {
+  day: [1, 15],
+  week: [7, 60],
+  month: [30, 1440],
+  year: [180, 1440],
+} as const;
+export type UsageRange = keyof typeof usageRanges;
+
+export function usageInterval(sampledAt: number, range: UsageRange) {
+  const [days, grainMinutes] = usageRanges[range];
+  const size = days * 86_400_000;
+  const quarter = 900_000;
+  const to = Math.ceil(sampledAt / quarter) * quarter;
+  const closedTo = Math.floor(sampledAt / quarter) * quarter;
+  return {
+    from: to - size,
+    to,
+    closedTo,
+    closedFrom: closedTo - size,
+    size,
+    grainMinutes,
+  };
+}
+
+export function includesOpenBucket(
+  window: UsageWindow | undefined,
+  sampledAt: number,
+  grainMinutes: number,
+): boolean {
+  return (
+    window?.points.some(({ startUtcMs }) => {
+      const start = Number(startUtcMs);
+      return start <= sampledAt && start + grainMinutes * 60_000 > sampledAt;
+    }) ?? false
+  );
+}
+
 export function useUsageSeries(category: UsageCategory) {
   return useQuery({
     queryKey: ['history', 'series', category],

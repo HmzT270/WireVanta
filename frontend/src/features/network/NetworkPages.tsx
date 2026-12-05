@@ -56,7 +56,7 @@ const neighbor = z.object({
 const neighborsSchema = z.object({ neighbors: z.array(neighbor).max(200) });
 const QualityChart = lazy(() => import('../traffic/RateChart'));
 
-function useNetwork() {
+export function useNetwork() {
   return useQuery({
     queryKey: ['network'],
     queryFn: ({ signal }) =>

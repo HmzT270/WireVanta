@@ -16,6 +16,65 @@ namespace WireVanta.Service.Tests;
 public sealed class PipeTelemetryContractTests
 {
     [Fact]
+    public async Task ObservationQueriesFilterBeyondLegacyLimitsAndKeepTheOriginalSnapshot()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        var token = timeout.Token;
+        var pipe = "wirevanta-test-" + Guid.NewGuid().ToString("N");
+        var observed = Enumerable.Range(1, 260).Select(id => new AppTraffic(id, $"Process-{id:000}", id, 0)).ToArray();
+        var traffic = new TrafficState();
+        traffic.Publish(TrafficFrame.Empty with
+        {
+            ObservedUtcMs = 15,
+            ConnectionStatus = "ready",
+            AttributionStatus = "ready",
+            Applications = observed[..100],
+            ObservedProcesses = observed.Select(row => new AppProcessTraffic(row.ProcessId, row.Name, 100, row.Download, row.Upload)).ToArray()
+        });
+        var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
+        PipeTransport.Configure(builder, pipe, production: false);
+        builder.Services.AddSingleton<ITrafficReader>(traffic);
+        builder.Services.AddSingleton<IConnectionObservationSource>(new ConnectionSamples());
+        await using var app = builder.Build();
+        PipeTransport.Map(app);
+        await app.StartAsync(token);
+        using var channel = Connect(pipe);
+        var client = new Telemetry.TelemetryClient(channel);
+
+        var legacy = await client.GetAsync(new TelemetryRequest(), cancellationToken: token);
+        Assert.Equal(100, legacy.Applications.Count);
+        var filtered = await client.QueryApplicationsAsync(new ObservationQuery { Search = "Process-250" }, cancellationToken: token);
+        Assert.Equal(260u, filtered.Info.ObservedCount);
+        Assert.Equal(250, Assert.Single(filtered.Items).Application.ProcessId);
+        var start = await client.QueryApplicationsAsync(new ObservationQuery { Sort = "name" }, cancellationToken: token);
+        Assert.Equal(50, start.Items.Count);
+        Assert.NotEmpty(start.Info.NextCursor);
+        traffic.Publish(traffic.Current with { ObservedUtcMs = 20, ObservedProcesses = [] });
+        var next = await client.QueryApplicationsAsync(new ObservationQuery { Sort = "name", Cursor = start.Info.NextCursor },
+            cancellationToken: token);
+        Assert.Equal(15, next.Info.ObservedUtcMs);
+        Assert.Equal(51, next.Items[0].Application.ProcessId);
+        await AssertStatus(StatusCode.FailedPrecondition, () => client.QueryApplicationsAsync(
+            new ObservationQuery { Search = "different", Sort = "name", Cursor = start.Info.NextCursor },
+            cancellationToken: token).ResponseAsync);
+        await AssertStatus(StatusCode.InvalidArgument, () => client.QueryConnectionsAsync(
+            new ObservationQuery { PageSize = 101 }, cancellationToken: token).ResponseAsync);
+        var connections = await client.QueryConnectionsAsync(new ObservationQuery { Search = "45250", Family = "6", Protocol = "TCP", ListenersOnly = true },
+            cancellationToken: token);
+        Assert.Equal(260u, connections.Info.ObservedCount);
+        Assert.Equal(45250, Assert.Single(connections.Items).Connection.LocalPort);
+        Assert.True(connections.Info.Truncated);
+        await app.StopAsync(token);
+    }
+
+    private sealed class ConnectionSamples : IConnectionObservationSource
+    {
+        public ConnectionObservation Read() =>
+            new(18, Enumerable.Range(1, 260)
+                .Select(id => new NetworkConnection(id, "TCP", "fd00::1", 45000 + id, "::", 0, "Listen")).ToArray(), true);
+    }
+
+    [Fact]
     public async Task NetworkContractRetainsZeroAndMissingMeasurementsAndMapsNeighborFailures()
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));

@@ -7,7 +7,8 @@ using WireVanta.Platform.Windows;
 namespace WireVanta.Service;
 
 internal sealed class TrafficWorker(
-    SqliteStore store, TrafficState state, IMachineSettingsStore settings, ILogger<TrafficWorker> logger) : BackgroundService
+    SqliteStore store, TrafficState state, IMachineSettingsStore settings, ILogger<TrafficWorker> logger,
+    IApplicationMetadata? metadata = null) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -111,7 +112,8 @@ internal sealed class TrafficWorker(
                     }
 
                     foreach (var delta in usage) AddUsage(now, delta);
-                    AddApplicationUsage(now, apps);
+                    var generations = attribution?.ObservedProcesses ?? [];
+                    AddApplicationUsage(now, generations);
 
                     if (currentTick % 5 == 0 || pending.Count >= TrafficUsageWriter.BucketLimit)
                     {
@@ -120,7 +122,10 @@ internal sealed class TrafficWorker(
                     state.Publish(new TrafficFrame(now, adapters, apps.Take(100).ToArray(), connections,
                         adapters.Count == 0 ? "unavailable" : "ready", attributionStatus, connectionStatus,
                         previousEtwLoss + etwLost, previousQueueLoss + queueLost,
-                        owners, diagnostics, writes.LostBuckets));
+                        owners, diagnostics, writes.LostBuckets,
+                        ApplicationsTruncated: generations.Count > 4096,
+                        ObservedProcesses: generations.Count <= 4096 ? generations :
+                            generations.OrderByDescending(row => row.Download + row.Upload).Take(4096).ToArray()));
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
@@ -131,6 +136,8 @@ internal sealed class TrafficWorker(
                         ObservedUtcMs = now,
                         Adapters = [],
                         Applications = [],
+                        ObservedProcesses = [],
+                        ApplicationsTruncated = false,
                         Connections = [],
                         ConnectionOwners = [],
                         AdapterStatus = "unavailable",
@@ -167,19 +174,22 @@ internal sealed class TrafficWorker(
             if (attribution is not { } meter) return;
             attribution = null;
             meter.Dispose();
-            var (apps, _, etwLoss, queueLoss) = meter.Drain();
-            AddApplicationUsage(now, apps);
+            var (_, _, etwLoss, queueLoss) = meter.Drain();
+            AddApplicationUsage(now, meter.ObservedProcesses);
             previousEtwLoss += etwLoss;
             previousQueueLoss += queueLoss;
             if (etwLoss != 0 || queueLoss != 0)
                 logger.LogWarning("Stopped ETW session with {EtwLost} ETW and {QueueLost} queue losses.", etwLoss, queueLoss);
         }
 
-        void AddApplicationUsage(long now, IReadOnlyList<AppTraffic> apps)
+        void AddApplicationUsage(long now, IReadOnlyList<AppProcessTraffic> processes)
         {
-            foreach (var group in apps.GroupBy(app => app.Name, StringComparer.Ordinal))
-                AddUsage(now, new UsageDelta("application", group.Key, group.Key,
-                    group.Sum(app => app.Download), group.Sum(app => app.Upload)));
+            foreach (var process in processes)
+            {
+                var image = metadata?.FindOrSchedule(process);
+                AddUsage(now, new UsageDelta("application", image is null ? "image:unverified" : $"image:{image.Id}",
+                    image?.DisplayName ?? "Unknown", process.Download, process.Upload));
+            }
         }
 
         void AddUsage(long now, UsageDelta delta)

@@ -240,6 +240,8 @@ internal sealed class DesktopWindow : Window
             IMessage? result = operation switch
             {
                 "telemetry.get" => await client.GetTelemetryAsync(cancellation.Token),
+                "telemetry.applications" => await client.QueryApplicationsAsync(JsonParser.Default.Parse<ObservationQuery>(requestPayload), cancellation.Token),
+                "telemetry.connections" => await client.QueryConnectionsAsync(JsonParser.Default.Parse<ObservationQuery>(requestPayload), cancellation.Token),
                 "network.get" => await client.GetNetworkAsync(cancellation.Token),
                 "network.neighbors" => await client.GetNeighborsAsync(adapterId!, cancellation.Token),
                 "firewall.get" => await client.FirewallCommands.GetAsync(new FirewallRequest(),
@@ -323,6 +325,10 @@ internal sealed class DesktopWindow : Window
         catch (InvalidDataException)
         {
             Post(requestId, operation, "error", null, new { code = "VERSION_MISMATCH", messageKey = "service.versionMismatch" });
+        }
+        catch (RpcException ex) when (ex.Status is { StatusCode: StatusCode.FailedPrecondition, Detail: "OBSERVATION_EXPIRED" })
+        {
+            Post(requestId, operation, "error", null, new { code = "OBSERVATION_EXPIRED", messageKey = "observationExpired" });
         }
         catch (RpcException ex) when (ex.StatusCode == StatusCode.FailedPrecondition)
         {

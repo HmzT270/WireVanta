@@ -18,6 +18,15 @@ public sealed class FirewallTests
     }
 
     [Fact]
+    public void ProtectsCoreWindowsAndWireVantaImagesBeforeAnEnableOperation()
+    {
+        var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+        Assert.False(FirewallPolicy.TryEligiblePath(Path.Combine(windows, "System32", "lsass.exe"), out _));
+        Assert.False(FirewallPolicy.TryEligiblePath(@"C:\Apps\WireVanta.Desktop.exe", out _));
+        Assert.True(FirewallPolicy.TryEligiblePath(@"C:\Apps\fixture.exe", out _));
+    }
+
+    [Fact]
     public void ReadsRealWindowsFirewallPolicyWithoutEnablingChangesInDevelopment()
     {
         var view = new FirewallPolicy(false).Read();

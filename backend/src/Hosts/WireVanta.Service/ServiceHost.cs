@@ -53,11 +53,15 @@ public static class ServiceHost
         builder.Services.AddHostedService<StartupWorker>();
         builder.Services.AddSingleton<TrafficState>();
         builder.Services.AddSingleton<ITrafficReader>(services => services.GetRequiredService<TrafficState>());
+        builder.Services.AddSingleton<IConnectionObservationSource, WindowsConnectionObservations>();
+        builder.Services.AddSingleton<ApplicationMetadataWorker>();
+        builder.Services.AddSingleton<IApplicationMetadata>(services => services.GetRequiredService<ApplicationMetadataWorker>());
         builder.Services.AddSingleton<NetworkWorker>();
         builder.Services.AddSingleton<INetworkReader>(services => services.GetRequiredService<NetworkWorker>());
         if (!settings.CheckOnly)
         {
             builder.Services.AddHostedService<TrafficWorker>();
+            builder.Services.AddHostedService(services => services.GetRequiredService<ApplicationMetadataWorker>());
             builder.Services.AddHostedService(services => services.GetRequiredService<NetworkWorker>());
             builder.Services.AddHostedService<UsageMaintenance>();
             builder.Services.AddHostedService<AnomalyWorker>();

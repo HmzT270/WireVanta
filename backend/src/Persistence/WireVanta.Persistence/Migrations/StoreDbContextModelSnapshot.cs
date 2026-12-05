@@ -167,6 +167,23 @@ namespace WireVanta.Persistence.Migrations
                     b.ToTable("FirewallAudits", (string)null);
                 });
 
+            modelBuilder.Entity("WireVanta.Persistence.ApplicationIdentityKeyRow", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<byte[]>("Key")
+                        .IsRequired()
+                        .HasColumnType("BLOB");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ApplicationIdentityKeys", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ApplicationIdentityKeys_Singleton", "Id = 1 AND length(Key) = 32");
+                        });
+                });
+
             modelBuilder.Entity("WireVanta.Persistence.MachineSettingsRow", b =>
                 {
                     b.Property<int>("Id")

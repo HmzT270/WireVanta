@@ -19,6 +19,7 @@ public sealed class StoreDbContext(DbContextOptions<StoreDbContext> options) : D
     internal DbSet<OutageRow> Outages => Set<OutageRow>();
     internal DbSet<AnomalyRow> Anomalies => Set<AnomalyRow>();
     internal DbSet<AnomalyFeedbackRow> AnomalyFeedback => Set<AnomalyFeedbackRow>();
+    internal DbSet<ApplicationIdentityKeyRow> ApplicationIdentityKeys => Set<ApplicationIdentityKeyRow>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -66,6 +67,12 @@ public sealed class StoreDbContext(DbContextOptions<StoreDbContext> options) : D
         builder.Entity<AnomalyRow>().HasIndex(row => row.StartUtcMs);
         builder.Entity<AnomalyFeedbackRow>().ToTable("AnomalyFeedback").HasKey(row => new { row.RequesterSid, row.Id });
         builder.Entity<AnomalyFeedbackRow>().HasOne<AnomalyRow>().WithMany().HasForeignKey(row => row.Id).OnDelete(DeleteBehavior.Cascade);
+
+        var applicationKey = builder.Entity<ApplicationIdentityKeyRow>();
+        applicationKey.ToTable("ApplicationIdentityKeys",
+            table => table.HasCheckConstraint("CK_ApplicationIdentityKeys_Singleton", "Id = 1 AND length(Key) = 32"));
+        applicationKey.Property(row => row.Id).ValueGeneratedNever();
+        applicationKey.Property(row => row.Key).IsRequired();
     }
 }
 
@@ -75,6 +82,12 @@ internal sealed class MachineSettingsRow
     public bool CaptureEnabled { get; set; }
     public int RetentionDays { get; set; }
     public long Revision { get; set; }
+}
+
+internal sealed class ApplicationIdentityKeyRow
+{
+    public int Id { get; set; }
+    public byte[] Key { get; set; } = [];
 }
 
 internal sealed class UserSettingsRow

@@ -25,7 +25,7 @@ import {
   Target,
   Sun,
 } from 'lucide-react';
-import { Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, NavLink, Route, Routes } from 'react-router';
 import brandDark from '../assets/brand/wirevanta-dark.svg?no-inline';
@@ -141,6 +141,21 @@ const navigation = [
 ] as const;
 const groups = Array.from(new Set(navigation.map((item) => item.group)));
 const themeIcons = { light: Sun, dark: Moon, system: Monitor };
+const DashboardActivity = lazy(() =>
+  import('../features/traffic/DashboardActivity').then((module) => ({
+    default: module.DashboardActivity,
+  })),
+);
+const DashboardMeasurementHealth = lazy(() =>
+  import('../features/traffic/DashboardActivity').then((module) => ({
+    default: module.DashboardMeasurementHealth,
+  })),
+);
+const DashboardProtection = lazy(() =>
+  import('../features/traffic/DashboardActivity').then((module) => ({
+    default: module.DashboardProtection,
+  })),
+);
 
 export function App() {
   const { t, i18n } = useTranslation();
@@ -311,6 +326,9 @@ export function App() {
                     <div className="overview-layout">
                       <div className="overview-traffic">
                         <RatePanel overview />
+                        <Suspense fallback={null}>
+                          <DashboardActivity />
+                        </Suspense>
                       </div>
                       <div className="overview-aside">
                         <section
@@ -366,7 +384,13 @@ export function App() {
                             </dl>
                           </details>
                         </section>
+                        <Suspense fallback={null}>
+                          <DashboardMeasurementHealth />
+                        </Suspense>
                         <DashboardQuota />
+                        <Suspense fallback={null}>
+                          <DashboardProtection />
+                        </Suspense>
                       </div>
                     </div>
                   </>

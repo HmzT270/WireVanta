@@ -18,3 +18,9 @@ Firewall işlemi giden uygulama engeliyle sınırlıdır. Servis ETW veya IP Hel
 ## Phase 14 kurulum işlemleri
 
 MSI, sabit Program Files konumundaki Service EXE’sini ayrı bir LocalSystem sürecinde allowlist ile çağırır. Bu giriş ProgramData ACL ve yönlendirme kontrolü, SQLite transaction snapshot’ı, rollback veya SCM ile eşlenen Named Pipe sağlık okuması içindir. Kurulu LocalService çalışma modu, React ve üretim IPC yüzeyi bu işlemleri açmaz. Normal kurulum ve ayrı Windows kimlikleriyle UAC Phase 14 VM kanıtı gerektirir.
+
+## Phase 17 gözlem ve hedef doğrulaması
+
+- Gözlem imleci tahmin edilemeyen 128 bit kimlik ve ofset kullanır. Erişim her çağrıda mevcut pipe kimliğine tabidir. İmleç yalnız aynı SID ve aynı sorgu için 15 saniye boyunca kullanılabilir.
+- Uygulama grubu süreç neslinin oluşturulma zamanını canlı Windows imajıyla eşleştirir. Makineye özel HMAC anahtarı servis veri ACL'si altındaki SQLite'ta tutulur. Ham yürütülebilir yolu bridge, rapor veya günlüğe yazılmaz. İkonlar yerel sabit sürücülerden, reparse noktaları elenerek ve 32×32 BMP ile sınırlandırılarak okunur.
+- Yeni firewall hedefi için Windows kritik süreçleri ve korumalı imajlar elenir. Bu kural, WireVanta'ya ait olduğu doğrulanmış mevcut kuralları devre dışı bırakma işlemini engellemez. Bağlantı sahibinin ekranda gösterilmesi operasyon yetkisi vermez. Yerel ACL, UAC, iki SID ve bağımsız Windows readback geçerlidir.

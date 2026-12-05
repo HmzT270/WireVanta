@@ -20,7 +20,8 @@ public sealed class ApplicationMeter : IDisposable
     private readonly Func<string, ITraceSession> startSession;
     private readonly bool continuous;
     private readonly object frames = new();
-    private readonly Dictionary<(int Pid, string Name), AppTraffic> accumulated = [];
+    private readonly Dictionary<(int Pid, string Name, long Created), AppProcessTraffic> accumulated = [];
+    public IReadOnlyList<AppProcessTraffic> ObservedProcesses { get; private set; } = [];
     private readonly List<EtwAttributionRejection> rejections = [];
     private readonly List<EtwAttributionRejection> recoveries = [];
     private IReadOnlyList<EtwAttributionRejection> frameRejections = [];
@@ -305,13 +306,13 @@ public sealed class ApplicationMeter : IDisposable
         if (processor is null)
         {
             var (sample, _, lostByEtw, lostByQueue) = attribution.Drain("starting", session?.EventsLost ?? 0);
+            ObservedProcesses = attribution.ObservedProcesses;
             return WithStatus(sample, lostByEtw, lostByQueue);
         }
-        AppTraffic[] apps;
         long lostEtw, lostQueue;
         lock (frames)
         {
-            apps = accumulated.Values.ToArray();
+            ObservedProcesses = accumulated.Values.ToArray();
             accumulated.Clear();
             frameRejections = rejections.ToArray();
             frameRecoveries = recoveries.ToArray();
@@ -320,7 +321,7 @@ public sealed class ApplicationMeter : IDisposable
             lostEtw = Math.Max(etwLost, session?.EventsLost ?? 0);
             lostQueue = Math.Max(queueLost, attribution.QueueLost);
         }
-        Array.Sort(apps, (left, right) => (right.Download + right.Upload).CompareTo(left.Download + left.Upload));
+        var apps = ApplicationAttribution.LegacyTotals(ObservedProcesses);
         return WithStatus(apps, lostEtw, lostQueue);
     }
 
@@ -347,21 +348,21 @@ public sealed class ApplicationMeter : IDisposable
                         await Task.Delay(2, cancellationToken);
                     }
                 }
-                var sample = attribution.Drain("starting", trace.EventsLost, continuous: true);
+                var sample = attribution.Drain("starting", trace.EventsLost, continuous: true, includeLegacyTotals: false);
                 lock (frames)
                 {
                     etwLost = sample.EtwLost;
                     queueLost = sample.QueueLost;
-                    foreach (var app in sample.Applications)
+                    foreach (var app in attribution.ObservedProcesses)
                     {
-                        var key = (app.ProcessId, app.Name);
+                        var key = (app.ProcessId, app.Name, app.CreatedFileTime);
                         if (app.ProcessId != 0 && accumulated.Count >= FrameIdentityLimit - 1 && !accumulated.ContainsKey(key))
                         {
                             Interlocked.Increment(ref frameIdentityOverflow);
-                            key = (0, "Unknown");
+                            key = (0, "Unknown", 0);
                         }
                         var prior = accumulated.GetValueOrDefault(key);
-                        accumulated[key] = new AppTraffic(key.Item1, key.Item2,
+                        accumulated[key] = new AppProcessTraffic(key.Item1, key.Item2, key.Item3,
                             (prior?.Download ?? 0) + app.Download, (prior?.Upload ?? 0) + app.Upload);
                     }
                     rejections.AddRange(attribution.Rejections.Take(32 - rejections.Count));

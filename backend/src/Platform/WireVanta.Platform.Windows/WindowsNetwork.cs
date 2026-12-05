@@ -25,21 +25,24 @@ public static class WindowsNetwork
 
     public static IReadOnlyList<NetworkConnection> ReadConnections(int limit = 200) => ReadConnections(out _, limit);
 
-    public static IReadOnlyList<NetworkConnection> ReadConnections(out IReadOnlyList<int> owners, int limit = 200)
+    public static IReadOnlyList<NetworkConnection> ReadConnections(out IReadOnlyList<int> owners, int limit = 200) =>
+        ReadConnections(out owners, out _, limit);
+
+    public static IReadOnlyList<NetworkConnection> ReadConnections(out IReadOnlyList<int> owners, out bool truncated, int limit)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(limit, 4);
         var rows = new List<NetworkConnection>();
         var liveOwners = new HashSet<int>();
         var quota = limit / 4;
-        ReadTable(rows, liveOwners, 2, tcp: true, rows.Count + quota);
-        ReadTable(rows, liveOwners, 23, tcp: true, rows.Count + quota);
-        ReadTable(rows, liveOwners, 2, tcp: false, rows.Count + quota);
-        ReadTable(rows, liveOwners, 23, tcp: false, rows.Count + quota);
+        truncated = ReadTable(rows, liveOwners, 2, tcp: true, rows.Count + quota);
+        truncated |= ReadTable(rows, liveOwners, 23, tcp: true, rows.Count + quota);
+        truncated |= ReadTable(rows, liveOwners, 2, tcp: false, rows.Count + quota);
+        truncated |= ReadTable(rows, liveOwners, 23, tcp: false, rows.Count + quota);
         owners = liveOwners.ToArray();
         return rows;
     }
 
-    private static void ReadTable(List<NetworkConnection> result, HashSet<int> owners, int family, bool tcp, int limit)
+    private static bool ReadTable(List<NetworkConnection> result, HashSet<int> owners, int family, bool tcp, int limit)
     {
         var size = 0;
         var error = QueryTable(IntPtr.Zero, ref size, family, tcp);
@@ -73,7 +76,7 @@ public static class WindowsNetwork
                     if (pid > 0 && (!tcp || IsLive((TcpState)Marshal.ReadInt32(row, ipv6 ? 48 : 0))))
                         owners.Add(pid);
                 }
-                return;
+                return count > remaining;
             }
             finally
             {
@@ -85,6 +88,7 @@ public static class WindowsNetwork
         {
             throw new Win32Exception(error);
         }
+        return error == 50;
     }
 
     internal static bool IsLive(TcpState state) => state is not (TcpState.Closed or TcpState.TimeWait or TcpState.DeleteTcb);

@@ -145,6 +145,21 @@ public sealed class HistoryTests : IDisposable
         Assert.IsType<IOException>(Assert.Single(errors));
     }
 
+    [Fact]
+    public async Task ApplicationIdentityKeyPersistsAcrossStoreOwners()
+    {
+        byte[] first;
+        using (var store = new SqliteStore(root))
+        {
+            await store.InitializeAsync(CancellationToken.None);
+            first = await store.ReadApplicationIdentityKeyAsync(CancellationToken.None);
+            Assert.Equal(32, first.Length);
+        }
+        using var reopened = new SqliteStore(root);
+        await reopened.InitializeAsync(CancellationToken.None);
+        Assert.Equal(first, await reopened.ReadApplicationIdentityKeyAsync(CancellationToken.None));
+    }
+
     private static QuotaPolicy Policy => new("nic", 100, "monthly", 1, "UTC", 0, 0, 0);
 
     public void Dispose()

@@ -26,13 +26,13 @@ const adapter = z.object({
   downloadPerSecond: z.number().nonnegative().optional(),
   uploadPerSecond: z.number().nonnegative().optional(),
 });
-const app = z.object({
+export const applicationSchema = z.object({
   processId: z.number().int().nonnegative(),
   name: z.string(),
   downloadBytes: decimal,
   uploadBytes: decimal,
 });
-const connection = z.object({
+export const connectionSchema = z.object({
   processId: z.number().int().nonnegative(),
   protocol: z.enum(['TCP', 'UDP']),
   localAddress: z.string(),
@@ -47,15 +47,15 @@ const snapshot = z.object({
   attributionStatus: status,
   connectionStatus: status,
   adapters: z.array(adapter).max(256),
-  applications: z.array(app).max(100),
-  connections: z.array(connection).max(200),
+  applications: z.array(applicationSchema).max(100),
+  connections: z.array(connectionSchema).max(200),
   etwLostEvents: decimal,
   queueLostEvents: decimal,
   persistenceLostBuckets: decimal.optional(),
 });
 export type Adapter = z.infer<typeof adapter>;
-export type Application = z.infer<typeof app>;
-export type Connection = z.infer<typeof connection>;
+export type Application = z.infer<typeof applicationSchema>;
+export type Connection = z.infer<typeof connectionSchema>;
 
 export interface Point {
   at: number;

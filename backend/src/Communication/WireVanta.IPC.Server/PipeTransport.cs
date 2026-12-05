@@ -15,6 +15,7 @@ public static class PipeTransport
 {
     public static void Configure(WebApplicationBuilder builder, string pipeName, bool production)
     {
+        builder.Services.AddSingleton(new ObservationQueries(TimeProvider.System));
         builder.WebHost.UseKestrelCore();
         builder.WebHost.ConfigureKestrel(options =>
         {

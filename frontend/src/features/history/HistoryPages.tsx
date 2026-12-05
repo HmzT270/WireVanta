@@ -6,39 +6,34 @@ import { formatBytes } from '../traffic/telemetry';
 import { AnomalyPanel } from '../analytics/AnomalyPanel';
 import {
   usageChart,
+  usageInterval,
+  includesOpenBucket,
   useUsageSeries,
+  usageSeriesLabel,
   useUsageWindow,
   type UsageCategory,
+  type UsageRange,
 } from './history';
 
 const AmountChart = lazy(() => import('../traffic/RateChart'));
-const ranges = {
-  day: [1, 15],
-  week: [7, 60],
-  month: [30, 1440],
-  year: [180, 1440],
-} as const;
-const quarterMs = 900_000;
 
 export function HistoryPage({ analytics = false }: { analytics?: boolean }) {
   const { t, i18n } = useTranslation();
   const [category, setCategory] = useState<UsageCategory>('adapter');
   const [selected, select] = useState('');
-  const [range, setRange] = useState<keyof typeof ranges>('day');
+  const [range, setRange] = useState<UsageRange>('day');
   const [sampledAt, refresh] = useState(Date.now);
   // The service queries aligned intervals, including committed minutes from the open bucket.
-  const to = Math.ceil(sampledAt / quarterMs) * quarterMs;
-  const [days, grainMinutes] = ranges[range];
-  const size = days * 86_400_000;
-  const from = to - size;
+  const { from, to, closedFrom, closedTo, size, grainMinutes } = usageInterval(
+    sampledAt,
+    range,
+  );
   const series = useUsageSeries(category);
   const available = series.data?.series ?? [];
   const key = available.some((item) => item.key === selected)
     ? selected
     : (available[0]?.key ?? '');
   const query = useUsageWindow(category, key, from, to, grainMinutes);
-  const closedTo = Math.floor(sampledAt / quarterMs) * quarterMs;
-  const closedFrom = closedTo - size;
   const currentComparison = useUsageWindow(
     category,
     analytics && closedTo !== to ? key : '',
@@ -55,11 +50,7 @@ export function HistoryPage({ analytics = false }: { analytics?: boolean }) {
   );
   const data = query.data;
   const grainMs = grainMinutes * 60_000;
-  const hasOpenBucket = data?.points.some(
-    ({ startUtcMs }) =>
-      Number(startUtcMs) <= sampledAt &&
-      Number(startUtcMs) + grainMs > sampledAt,
-  );
+  const hasOpenBucket = includesOpenBucket(data, sampledAt, grainMinutes);
   const locale = i18n.language;
   const utcFormat = new Intl.DateTimeFormat(locale, {
     dateStyle: 'short',
@@ -121,7 +112,7 @@ export function HistoryPage({ analytics = false }: { analytics?: boolean }) {
             {available.length === 0 && <option value="">—</option>}
             {available.map((item) => (
               <option key={item.key} value={item.key}>
-                {item.label}
+                {usageSeriesLabel(item, category, t)}
               </option>
             ))}
           </select>
@@ -130,9 +121,7 @@ export function HistoryPage({ analytics = false }: { analytics?: boolean }) {
           {t('usageRange')}
           <select
             value={range}
-            onChange={(event) =>
-              setRange(event.target.value as keyof typeof ranges)
-            }
+            onChange={(event) => setRange(event.target.value as UsageRange)}
           >
             <option value="day">{t('lastDay')}</option>
             <option value="week">{t('lastWeek')}</option>

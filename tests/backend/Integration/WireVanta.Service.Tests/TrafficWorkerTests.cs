@@ -20,7 +20,8 @@ public sealed class TrafficWorkerTests : IDisposable
         using var store = new SqliteStore(root);
         await store.InitializeAsync(token);
         var state = new TrafficState();
-        using var worker = new TrafficWorker(store, state, store, NullLogger<TrafficWorker>.Instance);
+        using var worker = new TrafficWorker(store, state, store, NullLogger<TrafficWorker>.Instance, new FixtureMetadata());
+        await store.AddUsageAsync([(0, new UsageDelta("application", "fixture", "fixture", 7, 8))], token);
         var clock = new SampleClock();
         using var firstTrace = new ApplicationMeterTests.TraceSession { EventsLost = 3 };
         using var secondTrace = new ApplicationMeterTests.TraceSession();
@@ -90,7 +91,20 @@ public sealed class TrafficWorkerTests : IDisposable
         Assert.Equal(new[] { 9 }, frames[10].ConnectionOwners);
         Assert.True(secondTrace.Stopped);
         var history = await store.QueryUsageAsync(new UsageQuery("application", "fixture", 0, 600_000, 10), token);
-        Assert.Equal(32, history.Upload);
+        Assert.Equal(8, history.Upload);
+        var identified = await store.QueryUsageAsync(new UsageQuery("application", "image:fixture-image", 0, 600_000, 10), token);
+        Assert.Equal(32, identified.Upload);
+        var unknown = await store.QueryUsageAsync(new UsageQuery("application", "image:unverified", 0, 600_000, 10), token);
+        Assert.Equal(15390, unknown.Upload);
+        var security = await store.ReadObservationsAsync("reader", 0, token);
+        Assert.Equal(2, security.Count);
+        Assert.All(security, item => Assert.Equal("fixture", item.Label));
+    }
+
+    private sealed class FixtureMetadata : IApplicationMetadata
+    {
+        public ApplicationMetadata? FindOrSchedule(AppProcessTraffic process) =>
+            process.ProcessId == int.MaxValue - 1 ? new("fixture-image", "fixture") : null;
     }
 
     [Fact]

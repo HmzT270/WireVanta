@@ -5,13 +5,20 @@ using System.Globalization;
 
 namespace WireVanta.IPC.Server;
 
-internal sealed class TelemetryEndpoint(ITrafficReader traffic) : Telemetry.TelemetryBase
+internal sealed class TelemetryEndpoint(ITrafficReader traffic, ObservationQueries queries,
+    IConnectionObservationSource? connections = null, IApplicationMetadata? metadata = null) : Telemetry.TelemetryBase
 {
     public override Task<TelemetrySnapshot> Get(TelemetryRequest request, ServerCallContext context)
     {
         HealthEndpoint.RequireLocalIdentity(context);
         return Task.FromResult(ToReply(traffic.Current, request.IncludeEtwDiagnostics));
     }
+
+    public override Task<ApplicationPage> QueryApplications(ObservationQuery request, ServerCallContext context) =>
+        Task.FromResult(queries.Applications(request, LocalCaller.Read(context).Sid, traffic, metadata));
+
+    public override Task<ConnectionPage> QueryConnections(ObservationQuery request, ServerCallContext context) =>
+        Task.FromResult(queries.Connections(request, LocalCaller.Read(context).Sid, traffic, connections, metadata));
 
     public override async Task Watch(TelemetryRequest request, IServerStreamWriter<TelemetrySnapshot> response, ServerCallContext context)
     {
@@ -76,27 +83,11 @@ internal sealed class TelemetryEndpoint(ITrafficReader traffic) : Telemetry.Tele
         }
         foreach (var app in frame.Applications)
         {
-            reply.Applications.Add(new ApplicationSnapshot
-            {
-                ProcessId = app.ProcessId,
-                Name = app.Name,
-                DownloadBytes = app.Download.ToString(CultureInfo.InvariantCulture),
-                UploadBytes = app.Upload.ToString(CultureInfo.InvariantCulture)
-            });
+            reply.Applications.Add(ObservationQueries.ToApplication(app));
         }
         foreach (var row in frame.Connections)
         {
-            var message = new ConnectionSnapshot
-            {
-                ProcessId = row.ProcessId,
-                Protocol = row.Protocol,
-                LocalAddress = row.LocalAddress,
-                LocalPort = row.LocalPort
-            };
-            if (row.State is { } state) message.State = state;
-            if (row.RemoteAddress is { } address) message.RemoteAddress = address;
-            if (row.RemotePort is { } port) message.RemotePort = port;
-            reply.Connections.Add(message);
+            reply.Connections.Add(ObservationQueries.ToConnection(row));
         }
         return reply;
     }

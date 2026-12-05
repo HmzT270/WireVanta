@@ -300,11 +300,11 @@ public sealed partial class SqliteStore : IMachineSettingsStore, IFirewallAuditS
         EnsureOpen();
         await using var db = new StoreDbContext(options);
         var apps = await db.Database.SqlQuery<SecurityObservation>($"""
-            SELECT 'application' AS Kind, Key AS Label, min(BucketStartUtcMs) AS ObservedUtcMs
+            SELECT 'application' AS Kind, min(Label) AS Label, min(BucketStartUtcMs) AS ObservedUtcMs
             FROM (
-              SELECT Key, BucketStartUtcMs FROM UsageBuckets WHERE Category = 'application' AND Key != 'Unknown'
+              SELECT Key, Label, BucketStartUtcMs FROM UsageBuckets WHERE Category = 'application' AND Key NOT IN ('Unknown', 'image:unverified')
               UNION ALL
-              SELECT Key, BucketStartUtcMs FROM UsageRollups WHERE Category = 'application' AND Key != 'Unknown'
+              SELECT Key, Label, BucketStartUtcMs FROM UsageRollups WHERE Category = 'application' AND Key NOT IN ('Unknown', 'image:unverified')
             )
             GROUP BY Key HAVING min(BucketStartUtcMs) >= {since}
             ORDER BY ObservedUtcMs DESC LIMIT 25
