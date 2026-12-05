@@ -250,7 +250,7 @@ export function ApplicationsPage() {
                   accessorKey: 'processId',
                   header: server.enabled ? t('applicationProcesses') : 'PID',
                   cell: ({ row }) => (
-                    <span className="mono">
+                    <span className="mono application-traffic-value">
                       {server.enabled
                         ? (row.original.processCount ?? '—')
                         : row.original.processId || '—'}
@@ -260,14 +260,20 @@ export function ApplicationsPage() {
                 {
                   accessorKey: 'downloadBytes',
                   header: t('download'),
-                  cell: ({ row }) =>
-                    formatBytes(row.original.downloadBytes, i18n.language),
+                  cell: ({ row }) => (
+                    <span className="mono application-traffic-value">
+                      {formatBytes(row.original.downloadBytes, i18n.language)}
+                    </span>
+                  ),
                 },
                 {
                   accessorKey: 'uploadBytes',
                   header: t('upload'),
-                  cell: ({ row }) =>
-                    formatBytes(row.original.uploadBytes, i18n.language),
+                  cell: ({ row }) => (
+                    <span className="mono application-traffic-value">
+                      {formatBytes(row.original.uploadBytes, i18n.language)}
+                    </span>
+                  ),
                 },
               ]}
             />
@@ -486,7 +492,7 @@ export function ConnectionsPage() {
                   header: t('localEndpoint'),
                   cell: ({ row }) => (
                     <button
-                      className="table-link mono"
+                      className="table-link mono connection-endpoint"
                       type="button"
                       aria-pressed={rowKey(row.original) === selection}
                       onClick={() => select(rowKey(row.original))}
@@ -513,10 +519,14 @@ export function ConnectionsPage() {
                         className="connection-listener"
                         title={value === '—' ? undefined : value}
                       >
-                        {t('noRemoteListener')}
+                        {t(
+                          row.original.protocol === 'UDP'
+                            ? 'udpLocalEndpoint'
+                            : 'noRemoteListener',
+                        )}
                       </span>
                     ) : (
-                      <span className="mono">{value}</span>
+                      <span className="mono connection-endpoint">{value}</span>
                     );
                   },
                 },

@@ -337,7 +337,7 @@ export function SecurityPage() {
               columns={[
                 {
                   accessorKey: 'observedUtcMs',
-                  header: t('update'),
+                  header: t('eventTime'),
                   cell: ({ row }) =>
                     clock.format(Number(row.original.observedUtcMs)),
                 },

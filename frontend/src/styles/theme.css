@@ -387,6 +387,9 @@ a {
   padding: 16px;
   border-bottom: 1px solid var(--line);
 }
+.reader-access .action-button {
+  margin-block-start: 8px;
+}
 .service-details summary {
   cursor: pointer;
   color: var(--muted);
@@ -638,6 +641,7 @@ p {
   overflow-x: auto;
   border: 1px solid var(--line);
   border-radius: 5px;
+  scrollbar-color: var(--control-line) var(--panel);
 }
 .data-table {
   width: 100%;
@@ -655,6 +659,14 @@ p {
   color: var(--muted);
   background: var(--table-heading);
   font-weight: 640;
+}
+.application-traffic-value {
+  display: block;
+  text-align: end;
+}
+.connection-endpoint {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .data-table tbody tr:nth-child(even) {
   background: color-mix(in srgb, var(--table-heading) 35%, var(--panel));
@@ -898,6 +910,24 @@ p {
 }
 .anomaly-panel {
   margin-block: 16px;
+  min-width: 0;
+}
+.anomaly-panel .data-table :is(th, td) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.anomaly-panel .data-table {
+  min-width: 520px;
+}
+.anomaly-panel .action-button {
+  white-space: normal;
+}
+.analytics-layout .metric-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 128px), 1fr));
+}
+.analytics-layout .metric-grid span {
+  display: block;
+  min-block-size: 2.8em;
 }
 .analytics-layout {
   display: grid;
@@ -914,9 +944,9 @@ p {
 .history-intervals h2 {
   margin-bottom: 8px;
 }
-@media (min-width: 1280px) {
+@media (min-width: 1440px) {
   .analytics-layout {
-    grid-template-columns: minmax(0, 1fr) minmax(360px, 0.6fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
   }
   .analytics-layout > .anomaly-panel {
     margin: 0;
@@ -932,9 +962,21 @@ p {
   accent-color: var(--accent);
 }
 .quota-card progress {
+  appearance: none;
   inline-size: 100%;
-  accent-color: var(--accent);
+  block-size: 10px;
   margin-block: 10px 4px;
+}
+.quota-card progress::-webkit-progress-bar {
+  background: var(--line);
+  border-radius: 3px;
+}
+.quota-card progress::-webkit-progress-value {
+  background: var(--accent);
+  border-radius: 3px;
+}
+.notice-unread {
+  font-weight: 650;
 }
 .quota-field input {
   width: min(220px, 58%);

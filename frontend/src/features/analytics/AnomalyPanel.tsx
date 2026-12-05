@@ -83,7 +83,7 @@ export function AnomalyPanel() {
           columns={[
             {
               accessorKey: 'startUtcMs',
-              header: t('update'),
+              header: t('eventTime'),
               cell: ({ row }) => date.format(Number(row.original.startUtcMs)),
             },
             { accessorKey: 'adapterName', header: t('adapter') },

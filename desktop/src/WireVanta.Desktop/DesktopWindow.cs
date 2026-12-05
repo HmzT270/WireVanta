@@ -263,6 +263,16 @@ internal sealed class DesktopWindow : Window
         pending.Add(requestId, cancellation);
         try
         {
+            if (operation == "desktop.readers")
+            {
+                Post(requestId, operation, "ok", new
+                {
+                    outcome = installedProfile ? ReadersElevation.Status() : "unavailable",
+                    serviceState = installedProfile ? WireVantaServiceControl.ReadLocalState() : "unknown"
+                });
+                return;
+            }
+
             var deadline = DateTime.UtcNow.AddSeconds(5);
             IMessage? result = operation switch
             {
@@ -300,7 +310,6 @@ internal sealed class DesktopWindow : Window
                 "desktop.get" => ReadDesktop("ok"),
                 "desktop.save" => SaveDesktop(JsonParser.Default.Parse<DesktopOptionsRequest>(requestPayload)),
                 "desktop.locale" => SetLocale(JsonParser.Default.Parse<DesktopLocaleRequest>(requestPayload).Locale),
-                "desktop.readers" => new OperationsResult { Outcome = installedProfile ? ReadersElevation.Status() : "unavailable" },
                 "desktop.readers.request" => new OperationsResult
                 {
                     Outcome = installedProfile

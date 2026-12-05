@@ -220,7 +220,7 @@ internal static partial class Program
         {
             var baseline = await client.GetTelemetryAsync(token);
             var frames = new Dictionary<long, TelemetrySnapshot>();
-            var transfers = new List<(long Bytes, int Sender)>(Protocols.Length);
+            var transfers = new List<(long Bytes, int Sender, long CreationFileTime)>(Protocols.Length);
             using var sampler = CancellationTokenSource.CreateLinkedTokenSource(token);
             var collecting = CollectAsync(client, frames, sampler.Token);
             try

@@ -12,11 +12,13 @@
 - IPC 1.12 ile Uygulamalar ve Bağlantılar sunucuda filtrelenir, sıralanır ve sayfalanır. Arama, eski ilk 100/200 satır sınırının ötesindeki gözlemleri kapsar. Gözlem zamanı, eşleşen kayıt ve kırpılma durumu görünür. Eski IPC istemcileri mevcut alanları okuyabilir.
 - Kimliği doğrulanan uygulama grupları, süreç ayrıntıları ve varsa yerel ikon gösterir. İmaj yolu dışarı verilmez. Bağlantı sahipliği Windows üzerinden doğrulandığında isim gösterilir. Geçmiş eski uygulama adı kayıtlarını korur ve yeni doğrulanmış imaj serilerini ayrı gösterir.
 - Genel bakış adaptör hızı, bağlantı, ağ geçidi, uygulama, kota, ölçüm sağlığı ve açılır güvenlik özeti gösterir. Geçmiş ile Raporlar aynı kayıtlı UTC aralığını kullanır. Kota, kayıtlı zaman dilimine bağlıdır. Analiz mevcut 60 dakikalık yöntemini açıklar. 28 günlük sapma `WV-FUT-AN01` olarak açık.
+- Analiz tablosu referans ortalamasını ve eylemleri dar pencerede klavyeyle kaydırılabilir alanda tutar. Trafik görünümü gerçek örnek aralığını, kota görünümü kalan kullanımı ve UTC dönem sınırlarını gösterir. Cihaz etiketlerinde kaydetme ve iptal ayrıdır.
 
 ## Kurulum ve erişim
 
 - MSI ve çevrimdışı WebView2 içeren Burn, Windows 11 x64 içindir. MSI, kullanılabilir WebView2 Runtime bulunan sistemler için ayrı paket olarak sunulur. W işareti kurulum arayüzünde görünür. Kurulum dili, mevcut kullanıcı tercihinin ardından yeni profil için başlangıç dilidir.
 - Standart kullanıcı kendi Windows hesabı için yerel ölçüm erişimi isteyebilir. Ayrı yönetici UAC ve native onay verir. Üyelik bağımsız olarak doğrulanır. Yeni üyelik için kullanıcı Windows oturumunu yeniler.
+- Yerel bağlantı görünümü doğrulanmış hizmet durumunu gösterir. Yeni Readers üyeliğinde hizmeti başlatma talimatı yerine Windows oturum yenileme adımı görünür.
 - Normal kaldırma veri dizinini korur. Açık `WVPURGE=1` seçeneği sahipliği doğrulanan WireVanta verilerini kaldırır. Paylaşılan WebView2 Runtime korunur.
 
 ## Aday kabul durumu

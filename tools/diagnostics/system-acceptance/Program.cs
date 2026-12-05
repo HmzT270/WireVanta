@@ -21,6 +21,7 @@ internal static partial class Program
     private const int DatagramBytes = 512;
     private const int Datagrams = 64;
     private const int BurstRuns = 10;
+    private const int RequiredLateTcpRecoveries = 8;
     private const string ImageName = "WireVanta.Acceptance";
 
     private static async Task<int> Main(string[] args)
@@ -41,7 +42,7 @@ internal static partial class Program
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(90));
             foreach (var mode in Protocols)
             {
-                var (bytes, _) = await TransferAsync(mode, timeout.Token);
+                var (bytes, _, _) = await TransferAsync(mode, timeout.Token);
                 Console.WriteLine($"{mode} loopback payload={bytes}");
             }
             for (var run = 1; run <= BurstRuns; run++)
@@ -152,7 +153,7 @@ internal static partial class Program
         var ready = await client.GetTelemetryAsync(cancellationToken, includeEtwDiagnostics: true);
         await output.WriteLineAsync($"Before workload: ETW={ready.AttributionStatus}; adapters={ready.AdapterStatus}; connections={ready.ConnectionStatus}");
         var passed = await WriteTraceAsync(output, "before traffic", ready);
-        var proved = new HashSet<int>();
+        var proved = new HashSet<(int EventId, int ProcessId, long CreationFileTime, long SendTicks, long Bytes)>();
         TelemetrySnapshot? lastFrame = ready;
         foreach (var mode in Protocols.Concat(Enumerable.Range(1, BurstRuns).Select(run => $"burst-{run}")))
         {
@@ -163,7 +164,7 @@ internal static partial class Program
             using var sampler = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             var collection = CollectAsync(client, frames, sampler.Token);
             var samplerFailed = false;
-            (long Bytes, int Sender)[] transfers;
+            (long Bytes, int Sender, long CreationFileTime)[] transfers;
             try
             {
                 transfers = burst
@@ -236,9 +237,11 @@ internal static partial class Program
             await WriteDecisionsAsync(output, recoveries, "recovered");
             if (correct)
             {
+                var generations = transfers.ToDictionary(transfer => transfer.Sender, transfer => transfer.CreationFileTime);
                 foreach (var row in recoveries.Where(IsVerifiedRecovery))
                 {
-                    if (sentByPid[row.ProcessId] >= row.Bytes) proved.Add(row.EventId);
+                    if (generations[row.ProcessId] == row.ProcessCreationFileTime && sentByPid[row.ProcessId] >= row.Bytes)
+                        proved.Add((row.EventId, row.ProcessId, row.ProcessCreationFileTime, row.NetworkHeaderUtcTicks, row.Bytes));
                 }
             }
             passed &= correct;
@@ -248,10 +251,14 @@ internal static partial class Program
             await output.WriteLineAsync($"  {row}");
         foreach (var (id, family) in new[] { (10, "IPv4"), (26, "IPv6") })
         {
-            var exercised = proved.Contains(id);
-            await output.WriteLineAsync($"Late TCP {family} {(exercised ? "PASS verified fixture recovery" : "BLOCKED no verified after-stop fixture recovery")}.");
+            var count = proved.Count(recovery => recovery.EventId == id);
+            var exercised = count > 0;
+            await output.WriteLineAsync($"Late TCP {family} {(exercised ? "PASS verified fixture recovery" : "BLOCKED no verified after-stop fixture recovery")}; distinct events={count}.");
             passed &= exercised;
         }
+        var sufficientEvidence = proved.Count >= RequiredLateTcpRecoveries;
+        await output.WriteLineAsync($"Late TCP combined {(sufficientEvidence ? "PASS" : "BLOCKED")}; distinct verified events={proved.Count}; required={RequiredLateTcpRecoveries}.");
+        passed &= sufficientEvidence;
         return passed ? 0 : 1;
     }
 
@@ -317,10 +324,10 @@ internal static partial class Program
         } while (await clock.WaitForNextTickAsync(token));
     }
 
-    private static Task<(long Bytes, int Sender)[]> TransferBurstAsync(CancellationToken token) =>
+    private static Task<(long Bytes, int Sender, long CreationFileTime)[]> TransferBurstAsync(CancellationToken token) =>
         Task.WhenAll(Enumerable.Range(0, 12).Select(index => TransferAsync(Protocols[index % Protocols.Length], token)));
 
-    private static async Task<(long Bytes, int Sender)> TransferAsync(string protocol, CancellationToken cancellationToken)
+    private static async Task<(long Bytes, int Sender, long CreationFileTime)> TransferAsync(string protocol, CancellationToken cancellationToken)
     {
         var address = Address(protocol);
         var tcp = protocol.StartsWith("tcp", StringComparison.Ordinal);
@@ -334,6 +341,7 @@ internal static partial class Program
         { UseShellExecute = false, CreateNoWindow = true }) ?? throw new InvalidOperationException("Sender process did not start.");
         try
         {
+            var creationFileTime = sender.StartTime.ToUniversalTime().ToFileTimeUtc();
             long total = 0;
             if (tcp)
             {
@@ -354,7 +362,7 @@ internal static partial class Program
             await sender.WaitForExitAsync(cancellationToken);
             var expected = tcp ? TcpBytes : DatagramBytes * Datagrams;
             if (sender.ExitCode != 0 || total != expected) throw new IOException($"Unexpected socket payload for {protocol}.");
-            return (total, sender.Id);
+            return (total, sender.Id, creationFileTime);
         }
         finally
         {

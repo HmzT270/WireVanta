@@ -127,7 +127,7 @@ export function DiagnosticsPage() {
               columns={[
                 {
                   accessorKey: 'observedUtcMs',
-                  header: t('update'),
+                  header: t('eventTime'),
                   cell: ({ row }) =>
                     clock.format(Number(row.original.observedUtcMs)),
                 },
@@ -392,39 +392,49 @@ export function NotificationsPage() {
             columns={[
               {
                 accessorKey: 'observedUtcMs',
-                header: t('update'),
+                header: t('eventTime'),
                 cell: ({ row }) =>
                   clock.format(Number(row.original.observedUtcMs)),
               },
               {
                 accessorKey: 'kind',
                 header: t('event'),
-                cell: ({ row }) =>
-                  row.original.kind === 'quota'
-                    ? t('quotaThreshold', { percent: row.original.code })
-                    : row.original.kind === 'outage'
-                      ? t('gatewayNotice')
-                      : t(
-                          row.original.kind === 'anomaly'
-                            ? 'anomalyNotice'
-                            : 'firewallNotice',
-                        ),
+                cell: ({ row }) => {
+                  const label =
+                    row.original.kind === 'quota'
+                      ? t('quotaThreshold', { percent: row.original.code })
+                      : row.original.kind === 'outage'
+                        ? t('gatewayNotice')
+                        : t(
+                            row.original.kind === 'anomaly'
+                              ? 'anomalyNotice'
+                              : 'firewallNotice',
+                          );
+                  return row.original.read ? (
+                    label
+                  ) : (
+                    <span className="notice-unread">{label}</span>
+                  );
+                },
               },
               {
                 id: 'read',
-                header: t('connectionState'),
+                header: t('notificationState'),
                 cell: ({ row }) =>
                   row.original.read ? (
                     t('noticeRead')
                   ) : (
-                    <button
-                      className="action-button"
-                      type="button"
-                      disabled={mark.isPending}
-                      onClick={() => mark.mutate(row.original.id)}
-                    >
-                      {t('markRead')}
-                    </button>
+                    <span className="page-actions">
+                      <span className="notice-unread">{t('noticeUnread')}</span>
+                      <button
+                        className="action-button"
+                        type="button"
+                        disabled={mark.isPending}
+                        onClick={() => mark.mutate(row.original.id)}
+                      >
+                        {t('markRead')}
+                      </button>
+                    </span>
                   ),
               },
             ]}

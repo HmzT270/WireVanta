@@ -206,6 +206,28 @@ export function App() {
         second: '2-digit',
       }).format(query.dataUpdatedAt)
     : t('noResponse');
+  const connectionCopy = (
+    <>
+      <h2 id="connection-title">
+        {t(state === 'ready' ? 'connected' : status)}
+      </h2>
+      {status !== 'versionMismatch' && (
+        <p>
+          {t(
+            state === 'ready'
+              ? 'readyHint'
+              : status === 'permissionRequired'
+                ? 'readersExplanation'
+                : state === 'stopped'
+                  ? 'serviceStoppedHint'
+                  : query.isPending || state === 'starting'
+                    ? 'working'
+                    : 'waitingHint',
+          )}
+        </p>
+      )}
+    </>
+  );
 
   return (
     <div className="workspace" data-compact={compact}>
@@ -328,11 +350,6 @@ export function App() {
                 element={
                   <>
                     <PageHeader title={t('overview')} />
-                    {query.isError && status !== 'versionMismatch' && (
-                      <Suspense fallback={null}>
-                        <DesktopReaders />
-                      </Suspense>
-                    )}
                     <div className="overview-layout">
                       <div className="overview-traffic">
                         <RatePanel overview />
@@ -343,31 +360,16 @@ export function App() {
                       <div className="overview-aside">
                         <section
                           className="overview-status"
-                          aria-labelledby="connection-title"
+                          aria-label={t('serviceConnection')}
                         >
                           <div className="connection-copy">
-                            <h2 id="connection-title">
-                              {t(
-                                status === 'permissionRequired' ||
-                                  status === 'versionMismatch'
-                                  ? status
-                                  : state === 'ready'
-                                    ? 'connected'
-                                    : 'waiting',
-                              )}
-                            </h2>
-                            {status !== 'permissionRequired' &&
-                              status !== 'versionMismatch' && (
-                                <p>
-                                  {t(
-                                    query.isPending
-                                      ? 'working'
-                                      : state === 'ready'
-                                        ? 'readyHint'
-                                        : 'waitingHint',
-                                  )}
-                                </p>
-                              )}
+                            {query.isError && status !== 'versionMismatch' ? (
+                              <Suspense fallback={connectionCopy}>
+                                <DesktopReaders fallback={connectionCopy} />
+                              </Suspense>
+                            ) : (
+                              connectionCopy
+                            )}
                           </div>
                           <details className="service-details">
                             <summary>

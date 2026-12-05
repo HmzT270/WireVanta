@@ -7,7 +7,9 @@ test('shows disconnected state and keeps theme and language at narrow desktop wi
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
   await expect(
-    page.getByRole('heading', { name: 'Waiting for WireVanta Service' }),
+    page.getByText(
+      'Could not reach the local service. Refresh the connection.',
+    ),
   ).toBeVisible();
   await page.screenshot({ path: '../artifacts/frontend-overview.png' });
   await page.getByRole('link', { name: 'Settings' }).click();

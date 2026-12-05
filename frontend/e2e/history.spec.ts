@@ -80,7 +80,7 @@ test('reads recorded usage and saves a quota for the selected adapter', async ({
         ) {
           quota = {
             policy: { ...request.payload, revision: '1' },
-            usedBytes: '1024',
+            usedBytes: '536870912',
             thresholds: [],
             periodStartUtcMs: '1700000000000',
             periodEndUtcMs: '1700086400000',
@@ -140,5 +140,10 @@ test('reads recorded usage and saves a quota for the selected adapter', async ({
   await page.getByRole('spinbutton', { name: 'Limit (GiB)' }).fill('2');
   await page.getByRole('button', { name: 'Save quota' }).click();
   await expect(page.getByText('2 GiB', { exact: true })).toBeVisible();
-  await expect(page.getByText('1 KiB', { exact: true })).toBeVisible();
+  await expect(page.getByText('512 MiB', { exact: true })).toBeVisible();
+  await expect(page.getByText('1.5 GiB', { exact: true })).toBeVisible();
+  await expect(page.getByRole('progressbar')).toHaveAttribute(
+    'aria-valuetext',
+    '25%',
+  );
 });

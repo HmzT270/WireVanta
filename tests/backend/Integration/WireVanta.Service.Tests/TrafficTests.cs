@@ -8,6 +8,26 @@ namespace WireVanta.Service.Tests;
 
 public sealed class TrafficTests
 {
+    [Theory]
+    [InlineData(100)]
+    [InlineData(500)]
+    public async Task ADelayedConsumerKeepsAcceptedBytesAndProcessGeneration(int milliseconds)
+    {
+        const int pid = int.MaxValue - 1;
+        var now = DateTime.UnixEpoch;
+        var attribution = new ApplicationAttribution(_ => null, capacity: 32);
+        attribution.StartProcess(pid, now, "fixture");
+        attribution.Measure(pid, now.AddMilliseconds(1), 512, upload: true);
+        await Task.Delay(milliseconds);
+        attribution.Measure(pid, now.AddMilliseconds(2), 256, upload: false);
+
+        var frame = attribution.Drain("ready", 0);
+        Assert.Equal(new AppTraffic(pid, "fixture", 256, 512), Assert.Single(frame.Applications));
+        Assert.Equal(0, frame.EtwLost);
+        Assert.Equal(0, frame.QueueLost);
+        Assert.Empty(attribution.Drain("ready", 0).Applications);
+    }
+
     [Fact]
     public void AStalledConsumerAccountsForEveryRejectedTrafficObservation()
     {

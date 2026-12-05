@@ -72,9 +72,10 @@ export function RatePanel({ overview = false }: { overview?: boolean }) {
     overview || lastPoint === undefined
       ? points
       : points.filter((point) => point.at >= lastPoint - minutes * 60_000);
-  const hasMeasurements = visible.some(
+  const measured = visible.filter(
     (point) => point.down !== null || point.up !== null,
   );
+  const clock = new Intl.DateTimeFormat(locale, { timeStyle: 'medium' });
   return (
     <section className="measurement-panel" aria-label={t('liveTraffic')}>
       <div className="measurement-heading">
@@ -154,8 +155,18 @@ export function RatePanel({ overview = false }: { overview?: boolean }) {
           </div>
         )}
       </div>
-      {hasMeasurements ? (
+      {!overview && current && <p>{t('adapterCounterScope')}</p>}
+      {measured.length > 0 ? (
         <>
+          {!overview && (
+            <p>
+              {t('trafficSampleSpan', {
+                count: measured.length,
+                start: clock.format(measured[0].at),
+                end: clock.format(measured[measured.length - 1].at),
+              })}
+            </p>
+          )}
           <div className="rate-legend">
             <span>{t('download')}</span>
             <span>{t('upload')}</span>

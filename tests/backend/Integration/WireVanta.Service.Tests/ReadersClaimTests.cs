@@ -107,6 +107,26 @@ public sealed class ReadersClaimTests
         Assert.Equal(0, writes);
     }
 
+    [Fact]
+    public void MembershipIsUnconfirmedWhenOwnershipChangesAfterTheWrite()
+    {
+        var owner = Group;
+        var written = false;
+        var confirmed = InstallerReaders.GrantVerifiedReader(Group, User, () => owner,
+            (_, _) =>
+            {
+                Assert.False(written);
+                return false;
+            },
+            _ =>
+            {
+                written = true;
+                owner = Other;
+            });
+        Assert.True(written);
+        Assert.False(confirmed);
+    }
+
     private sealed class Clock : TimeProvider
     {
         private long ticks;

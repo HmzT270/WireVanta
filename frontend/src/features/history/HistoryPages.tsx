@@ -245,7 +245,7 @@ export function HistoryPage({ analytics = false }: { analytics?: boolean }) {
                 columns={[
                   {
                     accessorKey: 'startUtcMs',
-                    header: t('update'),
+                    header: t('intervalStartUtc'),
                     cell: ({ row }) =>
                       utcFormat.format(Number(row.original.startUtcMs)),
                   },

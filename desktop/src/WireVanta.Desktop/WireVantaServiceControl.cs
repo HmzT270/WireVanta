@@ -13,7 +13,9 @@ internal static class WireVantaServiceControl
     private const uint QueryStatus = 4;
     private const uint StartRight = 0x10;
     private const uint StopRight = 0x20;
+    private const int ServiceDoesNotExist = 1060;
     private const uint Stopped = 1;
+    private const uint StartPending = 2;
     private const uint Running = 4;
     private const uint OwnProcess = 0x10;
 
@@ -23,6 +25,25 @@ internal static class WireVantaServiceControl
         if (manager.IsInvalid) return false;
         using var service = OpenService(manager, "WireVanta", QueryConfig);
         return !service.IsInvalid && HasExpectedConfiguration(service);
+    }
+
+    public static string ReadLocalState()
+    {
+        using var manager = OpenSCManager(null, null, Connect);
+        if (manager.IsInvalid) return "unknown";
+
+        using var service = OpenService(manager, "WireVanta", QueryConfig | QueryStatus);
+        if (service.IsInvalid)
+            return Marshal.GetLastPInvokeError() == ServiceDoesNotExist ? "not-installed" : "unknown";
+
+        if (!HasExpectedConfiguration(service)) return "unknown";
+        return State(service) switch
+        {
+            Stopped => "stopped",
+            StartPending => "starting",
+            Running => "running",
+            _ => "unknown"
+        };
     }
 
     public static bool Verify(ServiceAction action)
@@ -129,7 +150,7 @@ internal static class WireVantaServiceControl
 
     [DllImport("advapi32.dll", EntryPoint = "OpenSCManagerW", CharSet = CharSet.Unicode, ExactSpelling = true)]
     private static extern ScmHandle OpenSCManager(string? machine, string? database, uint access);
-    [DllImport("advapi32.dll", EntryPoint = "OpenServiceW", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    [DllImport("advapi32.dll", EntryPoint = "OpenServiceW", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
     private static extern ScmHandle OpenService(ScmHandle manager, string serviceName, uint access);
     [DllImport("advapi32.dll", EntryPoint = "QueryServiceConfigW", ExactSpelling = true)]
     [return: MarshalAs(UnmanagedType.Bool)]

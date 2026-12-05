@@ -90,6 +90,15 @@ test('requires an adapter for passive discovery and keeps a local device label',
   const label = page.getByRole('textbox', { name: 'Device label 192.168.1.1' });
   await label.pressSequentially('Gateway');
   await expect(label).toHaveValue('Gateway');
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(label).toHaveValue('');
+  await label.fill('Gateway');
+  await page.getByRole('button', { name: 'Save label' }).click();
+  await expect(
+    page
+      .getByRole('status')
+      .filter({ hasText: 'Label saved on this profile.' }),
+  ).toBeVisible();
   await page.reload();
   await page.locator('main').getByRole('combobox').selectOption('nic0');
   await refresh.click();

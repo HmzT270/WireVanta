@@ -61,5 +61,11 @@ for (const scenario of scenarios) {
         label,
       ).toBeLessThanOrEqual(width);
     }
+    const opposite = colorScheme === 'dark' ? 'light' : 'dark';
+    await page.emulateMedia({ colorScheme: opposite });
+    await expect(page.locator('html')).toHaveAttribute(
+      'data-theme',
+      theme === 'system' ? opposite : theme,
+    );
   });
 }

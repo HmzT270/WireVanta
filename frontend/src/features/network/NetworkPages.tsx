@@ -176,21 +176,22 @@ function readLabels(): Record<string, string> {
 
 const useDeviceLabels = create<{
   labels: Record<string, string>;
-  save: (id: string, text: string) => void;
-}>((set) => ({
+  save: (id: string, text: string) => boolean;
+}>((set, get) => ({
   labels: readLabels(),
-  save: (id, text) =>
-    set(({ labels }) => {
-      const next = { ...labels, [id]: text };
-      if (!text) delete next[id];
-      const limited = Object.fromEntries(Object.entries(next).slice(-256));
-      try {
-        localStorage.setItem(labelsKey, JSON.stringify(limited));
-      } catch {
-        /* Keep the session label. */
-      }
-      return { labels: limited };
-    }),
+  save: (id, text) => {
+    const next = { ...get().labels };
+    delete next[id];
+    if (text) next[id] = text;
+    const labels = Object.fromEntries(Object.entries(next).slice(-256));
+    try {
+      localStorage.setItem(labelsKey, JSON.stringify(labels));
+    } catch {
+      return false;
+    }
+    set({ labels });
+    return true;
+  },
 }));
 
 type Neighbor = z.infer<typeof neighbor>;
@@ -199,14 +200,61 @@ function DeviceLabel({ device }: { device: Neighbor }) {
   const { t } = useTranslation();
   const label = useDeviceLabels((state) => state.labels[device.id] ?? '');
   const save = useDeviceLabels((state) => state.save);
+  const [draft, setDraft] = useState<string | null>(null);
+  const [status, setStatus] = useState<'saved' | 'error'>();
   return (
-    <input
-      className="device-label"
-      maxLength={64}
-      aria-label={`${t('deviceLabel')} ${device.address}`}
-      value={label}
-      onChange={(event) => save(device.id, event.target.value)}
-    />
+    <form
+      className="device-label-editor"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (draft === null) return;
+        if (save(device.id, draft)) {
+          setDraft(null);
+          setStatus('saved');
+        } else {
+          setStatus('error');
+        }
+      }}
+    >
+      <input
+        className="device-label"
+        maxLength={64}
+        aria-label={`${t('deviceLabel')} ${device.address}`}
+        value={draft ?? label}
+        onChange={(event) => {
+          setDraft(event.target.value);
+          setStatus(undefined);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            setDraft(null);
+            setStatus(undefined);
+          }
+        }}
+      />
+      {draft !== null && (
+        <span className="page-actions">
+          <button className="action-button" type="submit">
+            {t('saveDeviceLabel')}
+          </button>
+          <button
+            className="action-button"
+            type="button"
+            onClick={() => {
+              setDraft(null);
+              setStatus(undefined);
+            }}
+          >
+            {t('cancelDeviceLabel')}
+          </button>
+        </span>
+      )}
+      {status && (
+        <span role="status">
+          {t(status === 'saved' ? 'deviceLabelSaved' : 'deviceLabelSaveError')}
+        </span>
+      )}
+    </form>
   );
 }
 
@@ -256,6 +304,7 @@ export function DevicesPage() {
       <PageHeader title={t('devices')} />
       <section className="device-source">
         <p>{t('devicesScope')}</p>
+        <p>{t('deviceLabelScope')}</p>
         <NetworkStatus query={network} />
         <div className="measurement-filters">
           <label className="measurement-filter">

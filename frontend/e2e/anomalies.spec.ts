@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 test('explains an anomaly and lets the user mark or restore it', async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
   await page.addInitScript(() => {
     const bus = new EventTarget();
     const browser = window as Window & { chrome?: object };
@@ -68,6 +69,19 @@ test('explains an anomaly and lets the user mark or restore it', async ({
   await page.goto('/#/analytics');
   await expect(page.getByRole('cell', { name: '512 KiB' })).toBeVisible();
   await expect(page.getByText('45 measured minutes')).toBeVisible();
+  const region = page.getByRole('region', { name: /unusual usage/i }).last();
+  const fits = () =>
+    region.evaluate((element) => element.scrollWidth <= element.clientWidth);
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await expect.poll(fits).toBe(true);
+  await page.setViewportSize({ width: 640, height: 420 });
+  await expect.poll(fits).toBe(false);
+  await region.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect
+    .poll(() => region.evaluate((element) => element.scrollLeft))
+    .toBeGreaterThan(0);
+  await page.setViewportSize({ width: 1920, height: 1080 });
   await page
     .getByRole('combobox', { name: 'View sensitivity' })
     .selectOption('high');
@@ -79,4 +93,27 @@ test('explains an anomaly and lets the user mark or restore it', async ({
   await expect(
     page.getByRole('button', { name: 'Mark as false positive' }),
   ).toBeVisible();
+
+  for (const [language, heading] of [
+    ['de', 'Referenzmittelwert'],
+    ['tr', 'Referans ortalaması'],
+  ]) {
+    await page.evaluate((language) => {
+      localStorage.setItem(
+        'wirevanta.preferences',
+        JSON.stringify({ language, theme: 'light' }),
+      );
+    }, language);
+    await page.reload();
+    const header = page.getByRole('columnheader', { name: heading });
+    await expect(header).toBeVisible();
+    await expect
+      .poll(() =>
+        header.evaluate((element) => {
+          const region = element.closest('.table-scroll')!;
+          return region.scrollWidth <= region.clientWidth;
+        }),
+      )
+      .toBe(true);
+  }
 });

@@ -107,6 +107,57 @@ public sealed class TrafficWorkerTests : IDisposable
             process.ProcessId == int.MaxValue - 1 ? new("fixture-image", "fixture") : null;
     }
 
+    [Theory]
+    [InlineData(250)]
+    [InlineData(2000)]
+    [InlineData(5000)]
+    public async Task PublishesWhileTheSqliteWriterIsDelayed(int milliseconds)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        using var store = new SqliteStore(root);
+        await store.InitializeAsync(timeout.Token);
+        var state = new TrafficState();
+        using var worker = new TrafficWorker(store, state, store, NullLogger<TrafficWorker>.Instance);
+        var clock = new SampleClock();
+        var writerStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var snapshotObserved = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var writerCompleted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var sources = new TrafficSources(
+            () => null,
+            () => [new("nic", "Fixture", "Ethernet", true, clock.Tick * 10, clock.Tick * 4, 1000)],
+            () => ([], []),
+            async (batch, token) =>
+            {
+                if (writerStarted.TrySetResult())
+                    await Task.WhenAll(Task.Delay(milliseconds, token), snapshotObserved.Task.WaitAsync(token));
+                await store.AddUsageAsync(batch, token);
+                writerCompleted.TrySetResult();
+            });
+
+        await worker.SampleAsync(sources, clock, async token =>
+        {
+            if (clock.Tick == 5) await writerStarted.Task.WaitAsync(token);
+            if (clock.Tick == 6)
+            {
+                Assert.Equal(clock.GetUtcNow().ToUnixTimeMilliseconds(), state.Current.ObservedUtcMs);
+                Assert.Equal(10, Assert.Single(state.Current.Adapters).ReceiveBytesPerSecond);
+                Assert.Equal(0, state.Current.EtwLost);
+                Assert.Equal(0, state.Current.QueueLost);
+                Assert.Equal(0, state.Current.PersistenceLostBuckets);
+                Assert.False(writerCompleted.Task.IsCompleted);
+                snapshotObserved.TrySetResult();
+                await writerCompleted.Task.WaitAsync(token);
+                return false;
+            }
+            clock.Advance();
+            return true;
+        }, timeout.Token);
+
+        var history = await store.QueryUsageAsync(new UsageQuery("adapter", "nic", 0, 60_000, 1), timeout.Token);
+        Assert.Equal(50, history.Download);
+        Assert.Equal(20, history.Upload);
+    }
+
     [Fact]
     public async Task PublishingContinuesWhileWritesAreBoundedAndIndependentFailureIsCounted()
     {

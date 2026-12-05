@@ -31,7 +31,7 @@ test('reader onboarding sends no identity and requires Windows sign-in after mem
                 type: 'response',
                 status: payload ? 'ok' : 'error',
                 payload,
-                error: payload ? null : { code: 'PERMISSION_REQUIRED' },
+                error: payload ? null : { code: 'UNAVAILABLE' },
               },
             }),
           ),
@@ -52,7 +52,62 @@ test('reader onboarding sends no identity and requires Windows sign-in after mem
   await expect(
     dialogue.getByRole('button', { name: 'Request access' }),
   ).toHaveCount(0);
+  await expect(page.getByText(/Start the WireVanta service/)).toHaveCount(0);
+  await expect(page.getByText(/Could not reach the local service/)).toHaveCount(
+    0,
+  );
 });
+
+for (const [state, copy] of [
+  ['not-installed', 'WireVanta service is not installed'],
+  ['stopped', 'Start the WireVanta service, then refresh the connection.'],
+  ['running', 'Could not reach the local service. Refresh the connection.'],
+  ['unknown', 'Could not reach the local service. Refresh the connection.'],
+] as const) {
+  test(`uses only verified SCM information for ${state} service guidance`, async ({
+    page,
+  }) => {
+    await page.addInitScript((serviceState) => {
+      const bus = new EventTarget();
+      const webview = Object.assign(bus, {
+        postMessage(request: {
+          operation: string;
+          type: string;
+          version: number;
+        }) {
+          if (request.type !== 'request') return;
+          const isAccess = request.operation === 'desktop.readers';
+          queueMicrotask(() =>
+            bus.dispatchEvent(
+              new MessageEvent('message', {
+                data: {
+                  ...request,
+                  type: 'response',
+                  status: isAccess ? 'ok' : 'error',
+                  payload: isAccess
+                    ? { outcome: 'unavailable', serviceState }
+                    : null,
+                  error: isAccess ? null : { code: 'UNAVAILABLE' },
+                },
+              }),
+            ),
+          );
+        },
+      });
+      const browser = (window as Window & { chrome?: object }).chrome;
+      Object.defineProperty(browser ?? window, browser ? 'webview' : 'chrome', {
+        value: browser ? webview : { webview },
+      });
+    }, state);
+    await page.goto('/');
+    await expect(page.getByText(copy, { exact: true })).toBeVisible();
+    if (state !== 'stopped') {
+      await expect(page.getByText(/^Start the WireVanta service/)).toHaveCount(
+        0,
+      );
+    }
+  });
+}
 
 test('uses the native install language for a new profile and preserves existing preferences', async ({
   page,
