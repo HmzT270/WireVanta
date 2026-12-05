@@ -21,7 +21,7 @@
 | 16 | DELIVERED | Yerel tasarım revizyonu, tarayıcıda 17 ekran, yerel WebView2 smoke ve giriş paketi optimizasyonu. Gerçek verili nihai görsel inceleme Phase 17 sonrasında, kalan Windows kabulleri Phase 19'da açık. [Phase 16 raporu](reports/phase-16-report.md) |
 | 17 | DELIVERED · VM kabulü açık | IPC 1.12, doğrulanmış uygulama kimliği, sunucu sayfalama ve 17 ekranın yerel regresyonu. [Phase 17 raporu](reports/phase-17-report.md) |
 | 18 | DELIVERED · VM kabulü açık | Dar Readers akışı, makine kurulum dili, MSI/Burn ve yerel içerik denetimi. [Phase 18 raporu](reports/phase-18-report.md) |
-| 19 | NOT RUN | [Nihai aday ve kabul](phases/phase-19.md) |
+| 19 | IN PROGRESS | [Nihai aday ve kabul](phases/phase-19.md) |
 
 ## Yetki ve kabul kaydı
 

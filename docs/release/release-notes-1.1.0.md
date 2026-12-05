@@ -1,5 +1,24 @@
-# WireVanta 1.1.0 geliştirme adayı
+# WireVanta 1.1.0 adayı
 
-Ölçüm doğruluğu, 17 ekranın yenilenmesi, sınırlı uygulama ve bağlantı listeleri ve güvenli Readers ilk kullanım akışı Phase 15–19 kapsamındadır. Başarılı görülen değişiklikler ve üretim kabul durumu mühürlü adayla birlikte güncellenir.
+## Ölçüm ve doğruluk
 
-Üretim **BLOCKED**. Geçmiş v1.0.0 paketleri ve kabul kanıtları korunur.
+- ETW tüketimi, snapshot yayını ve SQLite yazımı ayrı çalışır. Trafik ve süreç yaşam döngüsü için sınırlı FIFO, ayrı kabul sınırları ve ayrı ETW, kuyruk ve kalıcılık sayaçları kullanılır. Yakalama yeniden açıldığında adaptör hızının ilk örneği yeniden alınır.
+- Süreç atfı PID ile Windows oluşturulma zamanını birlikte kullanır. Gecikmiş TCP atfı yalnız doğrulanabilir süreç nesli ve bağlantı kanıtıyla yapılır. Belirsiz trafik Unknown kalır. PID tekrar kullanımında farklı nesiller ayrı kalır.
+- Birden fazla IPv4/IPv6 varsayılan rota kaydı gösterilir. Kaynak seçimi gerektiğinde kullanıcı adaptörü belirler, seçimi geçici kesintide korunur. Windows'un belirli bir hedef için seçtiği rota ayrı bilgidir.
+
+## Masaüstü ve veriler
+
+- 17 ekran için ortak gezinme, grafik, form, tablo ve kaynak durumları yenilendi. Türkçe, İngilizce ve Almanca ile Açık, Koyu ve Sistem temaları korunur. Grafik renkleri, çizgi biçimleri, eksen yoğunluğu ve tek örnek davranışı tutarlıdır. WebView2 bağlantı durum çubuğu yerel uygulama görünümünde gizlenir.
+- IPC 1.12 ile Uygulamalar ve Bağlantılar sunucuda filtrelenir, sıralanır ve sayfalanır. Arama, eski ilk 100/200 satır sınırının ötesindeki gözlemleri kapsar. Gözlem zamanı, eşleşen kayıt ve kırpılma durumu görünür. Eski IPC istemcileri mevcut alanları okuyabilir.
+- Kimliği doğrulanan uygulama grupları, süreç ayrıntıları ve varsa yerel ikon gösterir. İmaj yolu dışarı verilmez. Bağlantı sahipliği Windows üzerinden doğrulandığında isim gösterilir. Geçmiş eski uygulama adı kayıtlarını korur ve yeni doğrulanmış imaj serilerini ayrı gösterir.
+- Genel bakış adaptör hızı, bağlantı, ağ geçidi, uygulama, kota, ölçüm sağlığı ve açılır güvenlik özeti gösterir. Geçmiş ile Raporlar aynı kayıtlı UTC aralığını kullanır. Kota, kayıtlı zaman dilimine bağlıdır. Analiz mevcut 60 dakikalık yöntemini açıklar. 28 günlük sapma `WV-FUT-AN01` olarak açık.
+
+## Kurulum ve erişim
+
+- MSI ve çevrimdışı WebView2 içeren Burn, Windows 11 x64 içindir. MSI, kullanılabilir WebView2 Runtime bulunan sistemler için ayrı paket olarak sunulur. W işareti kurulum arayüzünde görünür. Kurulum dili, mevcut kullanıcı tercihinin ardından yeni profil için başlangıç dilidir.
+- Standart kullanıcı kendi Windows hesabı için yerel ölçüm erişimi isteyebilir. Ayrı yönetici UAC ve native onay verir. Üyelik bağımsız olarak doğrulanır. Yeni üyelik için kullanıcı Windows oturumunu yeniler.
+- Normal kaldırma veri dizinini korur. Açık `WVPURGE=1` seçeneği sahipliği doğrulanan WireVanta verilerini kaldırır. Paylaşılan WebView2 Runtime korunur.
+
+## Aday kabul durumu
+
+Üretim **BLOCKED**. v1.0.0 tarihsel kanıtları ayrı korunur. v1.1.0 için gerçek kurulum, iki hesaplı UAC, yükseltme/rollback ve protokol smoke, süreli performans, uyku/devam, temiz imajda offline runtime, gerçek yüksek çözünürlük ve erişilebilirlik ile SmartScreen kabulleri aday hash'i üzerinden kaydedilir. İmza durumu mühür kaydında gösterilir. Sonuçlar proje üretim kabul belgesinde izlenir.
