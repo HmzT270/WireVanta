@@ -17,27 +17,39 @@ internal sealed class DesktopWindow : Window
 {
     internal const string LocalHost = "app.wirevanta.local";
     private readonly LocalHealthClient client;
+#if WIREVANTA_ACCEPTANCE
     private readonly string? smokeReport;
     private readonly string smokeMode;
+    private readonly DesktopAcceptanceEvidence? evidence;
+    private bool IsSmoke => smokeReport is not null;
+#else
+    private const bool IsSmoke = false;
+#endif
     private readonly WebView2 browser = new();
     private readonly Dictionary<Guid, CancellationTokenSource> pending = [];
     private readonly JsonSchema schema;
     private readonly NotificationTray notifications = new();
     private readonly DesktopProfile profile;
-    private readonly DesktopAcceptanceEvidence? evidence;
+    private readonly bool installedProfile;
     private static readonly JsonFormatter ProtoJson = new(new JsonFormatter.Settings(formatDefaultValues: true));
     private bool closed;
     private bool exiting;
     private bool changingService;
     private readonly CancellationTokenSource closingScope = new();
 
-    public DesktopWindow(LocalHealthClient client, string? dataRoot, string? smokeReport, string smokeMode, bool autoStart,
-        DesktopAcceptanceEvidence? evidence = null)
+    public DesktopWindow(LocalHealthClient client, string? dataRoot, bool autoStart
+#if WIREVANTA_ACCEPTANCE
+        , string? smokeReport, string smokeMode, DesktopAcceptanceEvidence? evidence
+#endif
+    )
     {
         this.client = client;
+#if WIREVANTA_ACCEPTANCE
         this.smokeReport = smokeReport;
         this.smokeMode = smokeMode;
         this.evidence = evidence;
+#endif
+        installedProfile = dataRoot is null && FirewallElevation.IsInstalledImage();
         profile = new DesktopProfile(dataRoot);
         using var resource = typeof(DesktopWindow).Assembly.GetManifestResourceStream("WireVanta.BridgeRequest")
             ?? throw new InvalidOperationException("Bridge schema resource is missing.");
@@ -69,7 +81,7 @@ internal sealed class DesktopWindow : Window
         Loaded += InitializeAsync;
         StateChanged += (_, _) =>
         {
-            if (smokeReport is null && !exiting && profile.Current.CloseToTray && WindowState == WindowState.Minimized)
+            if (!IsSmoke && !exiting && profile.Current.CloseToTray && WindowState == WindowState.Minimized)
             {
                 Hide();
             }
@@ -77,7 +89,7 @@ internal sealed class DesktopWindow : Window
         Closing += (_, eventArgs) =>
         {
             RememberPlacement();
-            if (smokeReport is null && !exiting && profile.Current.CloseToTray)
+            if (!IsSmoke && !exiting && profile.Current.CloseToTray)
             {
                 eventArgs.Cancel = true;
                 Hide();
@@ -130,7 +142,11 @@ internal sealed class DesktopWindow : Window
             };
             core.SetVirtualHostNameToFolderMapping(LocalHost, Path.Combine(AppContext.BaseDirectory, "Assets"),
                 CoreWebView2HostResourceAccessKind.Deny);
+            await core.AddScriptToExecuteOnDocumentCreatedAsync(
+                $"Object.defineProperty(window, 'wirevantaInitialLocale', {{ value: {JsonSerializer.Serialize(profile.Current.Locale)} }});");
+            if (closed) return;
             core.WebMessageReceived += HandleMessageAsync;
+#if WIREVANTA_ACCEPTANCE
             evidence?.Record("WebViewReady", "initialized=True");
             var route = evidence?.HasFirewallFixture == true || smokeMode == "--smoke-firewall" ? "#/firewall" : "";
             evidence?.Record("InitialRoute", route.Length == 0 ? "overview" : "firewall");
@@ -151,10 +167,19 @@ internal sealed class DesktopWindow : Window
 
                 await evidence!.MeasureDashboardAsync(core, closingScope.Token);
             }
+#else
+            core.Navigate($"https://{LocalHost}/index.html");
+#endif
         }
+#if WIREVANTA_ACCEPTANCE
         catch (Exception ex)
+#else
+        catch (Exception)
+#endif
         {
+#if WIREVANTA_ACCEPTANCE
             evidence?.Record("WebViewError", $"code=0x{ex.HResult:X8}");
+#endif
             if (!closed)
             {
                 Content = new TextBlock
@@ -163,11 +188,13 @@ internal sealed class DesktopWindow : Window
                     Margin = new Thickness(24)
                 };
             }
+#if WIREVANTA_ACCEPTANCE
             if (smokeReport is not null)
             {
                 File.WriteAllText(smokeReport, $"FAIL {ex.GetType().Name}");
                 Application.Current.Shutdown(1);
             }
+#endif
         }
     }
 
@@ -232,7 +259,7 @@ internal sealed class DesktopWindow : Window
             return;
         }
 
-        using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(operation is "firewall.request" or "report.export" ? 122 : 5));
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(operation is "firewall.request" or "report.export" or "desktop.readers.request" ? 122 : 5));
         pending.Add(requestId, cancellation);
         try
         {
@@ -273,18 +300,29 @@ internal sealed class DesktopWindow : Window
                 "desktop.get" => ReadDesktop("ok"),
                 "desktop.save" => SaveDesktop(JsonParser.Default.Parse<DesktopOptionsRequest>(requestPayload)),
                 "desktop.locale" => SetLocale(JsonParser.Default.Parse<DesktopLocaleRequest>(requestPayload).Locale),
+                "desktop.readers" => new OperationsResult { Outcome = installedProfile ? ReadersElevation.Status() : "unavailable" },
+                "desktop.readers.request" => new OperationsResult
+                {
+                    Outcome = installedProfile
+                        ? await ReadersElevation.RequestAsync(DesktopProfile.Culture(profile.Current.Locale), this, cancellation.Token)
+                        : "unavailable"
+                },
                 _ => null
             };
             if (result is not null)
             {
                 if (result is FirewallSnapshot firewall)
                 {
-                    if (evidence is null) FirewallCandidates.Resolve(firewall, FirewallPolicy.ReadRunningImage);
-                    else evidence.Resolve(firewall);
+#if WIREVANTA_ACCEPTANCE
+                    if (evidence is not null) evidence.Resolve(firewall);
+                    else
+#endif
+                        FirewallCandidates.Resolve(firewall, FirewallPolicy.ReadRunningImage);
                     firewall.CanModify &= FirewallElevation.IsInstalledImage();
                 }
                 using var payload = JsonDocument.Parse(ProtoJson.Format(result));
                 Post(requestId, operation, "ok", payload.RootElement);
+#if WIREVANTA_ACCEPTANCE
                 if (result is FirewallSnapshot && evidence is not null)
                     await evidence.ObserveFirewallDomAsync(browser.CoreWebView2, closingScope.Token);
                 if (smokeReport is not null && smokeMode == "--smoke-firewall" &&
@@ -301,6 +339,7 @@ internal sealed class DesktopWindow : Window
                     File.WriteAllText(smokeReport, "PASS WebView2 requested and received actual adapter rates over gRPC Named Pipes.");
                     Application.Current.Shutdown();
                 }
+#endif
                 return;
             }
 
@@ -312,11 +351,13 @@ internal sealed class DesktopWindow : Window
                 protocolMinor = health.ProtocolMinor,
                 capabilities = health.Capabilities.ToArray()
             });
+#if WIREVANTA_ACCEPTANCE
             if (smokeReport is not null && smokeMode == "--smoke" && health.State == "ready")
             {
                 File.WriteAllText(smokeReport, "PASS WebView2 JSON bridge received ready over gRPC Named Pipes.");
                 Application.Current.Shutdown();
             }
+#endif
         }
         catch (RpcException ex) when (ex.StatusCode == StatusCode.PermissionDenied)
         {
@@ -361,28 +402,32 @@ internal sealed class DesktopWindow : Window
         if (!IsVisible) Show();
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
         Activate();
+#if WIREVANTA_ACCEPTANCE
         if (smokeReport is not null && smokeMode == "--smoke-shell")
         {
             File.WriteAllText(smokeReport, "PASS Existing WPF window handled a second-launch activation.");
             Application.Current.Shutdown();
         }
+#endif
     }
 
     private void ApplyTray()
     {
-        var visible = smokeReport is null;
+        var visible = !IsSmoke;
         var serviceControls = FirewallElevation.IsInstalledImage() && WireVantaServiceControl.IsTrustedService();
         notifications.Configure(visible, DesktopProfile.Culture(profile.Current.Locale), ShowFromTray, () =>
         {
             AllowExit();
             Close();
         }, serviceControls ? ChangeServiceAsync : null);
+#if WIREVANTA_ACCEPTANCE
         if (evidence is not null)
         {
             using var current = System.Diagnostics.Process.GetCurrentProcess();
             evidence.Record("TrayInitialized", FormattableString.Invariant(
                 $"pid={current.Id}; session={current.SessionId}; requested={visible}; configured={notifications.ConfiguredVisible}; closeToTray={profile.Current.CloseToTray}; scmMenu={serviceControls}"));
         }
+#endif
     }
 
     private async void ChangeServiceAsync(ServiceAction action)

@@ -4,7 +4,8 @@
             UpgradeCode="922F2DEE-2EA6-49E7-89EA-888EA55C48B5" Compressed="yes"
             IconSourceFile="../../desktop/src/WireVanta.Desktop/Branding/WireVanta.ico">
         <BootstrapperApplication>
-            <bal:WixStandardBootstrapperApplication Theme="hyperlinkLicense" LicenseUrl="" SuppressOptionsUI="yes" />
+            <bal:WixStandardBootstrapperApplication Theme="hyperlinkLicense" LicenseUrl="" SuppressOptionsUI="yes"
+                                                    LogoFile="Branding/WireVanta.png" ShowVersion="yes" />
             <?if $(var.ReleaseLifecycle) = yes ?>
             <Payload Name="1031\thm.wxl" SourceFile="Localization/de-de.theme.wxl" />
             <Payload Name="1055\thm.wxl" SourceFile="Localization/tr-tr.theme.wxl" />

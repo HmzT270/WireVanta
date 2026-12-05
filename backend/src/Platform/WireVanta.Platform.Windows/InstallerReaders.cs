@@ -12,6 +12,71 @@ public static class InstallerReaders
     private const string Comment = "WireVanta installed reader access";
     private const int NotFound = 2220;
 
+    public static SecurityIdentifier ReadOwnedSid()
+    {
+        using var machine = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
+        using var key = machine.OpenSubKey(Key);
+        var recorded = key?.GetValue("ReadersSid") as string;
+        var current = ReadGroup();
+        if (current is null || !MatchesOwner(current, recorded))
+            throw new InvalidOperationException("The Readers group could not be attributed to WireVanta.");
+        return new SecurityIdentifier(current.Sid);
+    }
+
+    public static bool HasOwnedMembership(SecurityIdentifier group, SecurityIdentifier user)
+    {
+        if (!ReadOwnedSid().Equals(group) || !user.IsAccountSid()) return false;
+        var resume = IntPtr.Zero;
+        var totalRead = 0L;
+        do
+        {
+            var status = NetLocalGroupGetMembers(null, Group, 0, out var buffer, 16384,
+                out var read, out _, ref resume);
+            try
+            {
+                if (status is not (0 or 234)) throw new Win32Exception(status);
+                if (status == 234 && read == 0 || (totalRead += read) > 4096)
+                    throw new InvalidOperationException("The Readers membership could not be fully inspected.");
+                for (var index = 0; index < read; index++)
+                {
+                    var sid = Marshal.ReadIntPtr(buffer, index * IntPtr.Size);
+                    if (sid != IntPtr.Zero && new SecurityIdentifier(sid).Equals(user)) return ReadOwnedSid().Equals(group);
+                }
+                if (status == 0) return false;
+            }
+            finally { if (buffer != IntPtr.Zero) _ = NetApiBufferFree(buffer); }
+        } while (resume != IntPtr.Zero);
+        throw new InvalidOperationException("The Readers membership enumeration ended without a final page.");
+    }
+
+    public static bool GrantOwnedMembership(SecurityIdentifier group, SecurityIdentifier user) =>
+        GrantVerifiedReader(group, user, ReadOwnedSid, HasOwnedMembership, AddReader);
+
+    internal static bool GrantVerifiedReader(SecurityIdentifier group, SecurityIdentifier user,
+        Func<SecurityIdentifier> readOwner, Func<SecurityIdentifier, SecurityIdentifier, bool> readMembership,
+        Action<SecurityIdentifier> add)
+    {
+        if (!user.IsAccountSid() || !readOwner().Equals(group)) return false;
+        if (readMembership(group, user)) return true;
+        if (!readOwner().Equals(group)) return false;
+        add(user);
+        return readOwner().Equals(group) && readMembership(group, user);
+    }
+
+    private static void AddReader(SecurityIdentifier user)
+    {
+        var sid = new byte[user.BinaryLength];
+        user.GetBinaryForm(sid, 0);
+        var member = Marshal.AllocHGlobal(sid.Length);
+        try
+        {
+            Marshal.Copy(sid, 0, member, sid.Length);
+            var status = NetLocalGroupAddMembers(null, Group, 0, in member, 1);
+            if (status is not (0 or 1378)) throw new Win32Exception(status);
+        }
+        finally { Marshal.FreeHGlobal(member); }
+    }
+
     public static void Ensure(Guid transaction, bool existingInstallation)
     {
         using var machine = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
@@ -109,6 +174,13 @@ public static class InstallerReaders
 
     [DllImport("netapi32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
     private static extern int NetLocalGroupDel(string? server, string group);
+
+    [DllImport("netapi32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern int NetLocalGroupGetMembers(string? server, string group, int level, out IntPtr buffer,
+        int maxLength, out int read, out int total, ref IntPtr resume);
+
+    [DllImport("netapi32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern int NetLocalGroupAddMembers(string? server, string group, int level, in IntPtr member, int count);
 
     [DllImport("netapi32.dll", ExactSpelling = true)]
     private static extern int NetApiBufferFree(IntPtr buffer);

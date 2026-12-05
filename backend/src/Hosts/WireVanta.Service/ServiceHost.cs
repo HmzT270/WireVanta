@@ -22,7 +22,8 @@ public static class ServiceHost
             Args = [],
             ContentRootPath = AppContext.BaseDirectory
         });
-        PipeTransport.Configure(builder, serviceMode ? PipeAddress.Production : PipeAddress.ForDevelopment(settings.DataRoot), serviceMode);
+        PipeTransport.Configure(builder, serviceMode ? PipeAddress.Production : PipeAddress.ForDevelopment(settings.DataRoot),
+            serviceMode, InstallerReaders.ReadOwnedSid);
 
         builder.Services.AddWindowsService(options => options.ServiceName = ServiceName);
         builder.Logging.ClearProviders();

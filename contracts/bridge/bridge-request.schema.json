@@ -29,7 +29,7 @@
         "diagnostics.get", "diagnostics.run", "report.export",
         "notifications.get", "notifications.read", "notifications.popup",
         "analytics.anomalies", "analytics.feedback",
-        "desktop.get", "desktop.save", "desktop.locale"
+        "desktop.get", "desktop.save", "desktop.locale", "desktop.readers", "desktop.readers.request"
       ]
     },
     "timestampUtcMs": { "type": "integer", "minimum": 0 },
@@ -38,6 +38,10 @@
   "required": ["version", "type", "requestId", "operation", "timestampUtcMs", "payload"],
   "additionalProperties": false,
   "allOf": [
+    {
+      "if": { "properties": { "operation": { "enum": ["desktop.readers", "desktop.readers.request"] } } },
+      "then": { "properties": { "payload": { "maxProperties": 0 } } }
+    },
     {
       "if": { "properties": { "operation": { "enum": ["telemetry.applications", "telemetry.connections"] } } },
       "then": { "properties": { "payload": {

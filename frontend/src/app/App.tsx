@@ -156,6 +156,11 @@ const DashboardProtection = lazy(() =>
     default: module.DashboardProtection,
   })),
 );
+const DesktopReaders = lazy(() =>
+  import('../features/settings/DesktopReaders').then((module) => ({
+    default: module.DesktopReaders,
+  })),
+);
 
 export function App() {
   const { t, i18n } = useTranslation();
@@ -323,6 +328,11 @@ export function App() {
                 element={
                   <>
                     <PageHeader title={t('overview')} />
+                    {query.isError && status !== 'versionMismatch' && (
+                      <Suspense fallback={null}>
+                        <DesktopReaders />
+                      </Suspense>
+                    )}
                     <div className="overview-layout">
                       <div className="overview-traffic">
                         <RatePanel overview />

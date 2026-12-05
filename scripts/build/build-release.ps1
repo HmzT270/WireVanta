@@ -46,7 +46,7 @@ try {
         $directory = Join-Path $payload.FullName $name
         Invoke-WireVantaDotNet -Arguments (@('publish', $project, '-c', 'Release', '--no-restore', '-o', $directory,
             "-p:Version=$version", "-p:FileVersion=$fileVersion", "-p:InformationalVersion=$version",
-            '-p:DebugType=None', '-p:DebugSymbols=false') + $rid)
+            '-p:DebugType=None', '-p:DebugSymbols=false', '-p:WireVantaDistribution=true') + $rid)
         $published = Get-Item -LiteralPath (Join-Path $directory "WireVanta.$name.dll")
         if (($published.VersionInfo.ProductVersion -split '\+', 2)[0] -ne $version) { throw "Unexpected $name build version." }
         foreach ($ownedAssembly in Get-ChildItem -LiteralPath $directory -File -Filter 'WireVanta.*.dll') {
@@ -56,6 +56,13 @@ try {
         Copy-Item -LiteralPath (Join-Path $directory "WireVanta.$name.exe") -Destination $output.FullName
     }
     [void](Get-Item -LiteralPath (Join-Path $payload.FullName 'Desktop/Assets/index.html'))
+    $desktopAssembly = [IO.File]::ReadAllBytes((Join-Path $payload.FullName 'Desktop/WireVanta.Desktop.dll'))
+    $desktopMetadata = [Text.Encoding]::ASCII.GetString($desktopAssembly)
+    $desktopArguments = [Text.Encoding]::Unicode.GetString($desktopAssembly)
+    $desktopArgumentsUnaligned = [Text.Encoding]::Unicode.GetString($desktopAssembly, 1, $desktopAssembly.Length - 1)
+    if ($desktopMetadata.Contains('DesktopAcceptanceEvidence') -or $desktopArguments.Contains('--phase13-shell-report') -or
+        $desktopArgumentsUnaligned.Contains('--phase13-shell-report') -or $desktopArguments.Contains('--smoke-telemetry') -or
+        $desktopArgumentsUnaligned.Contains('--smoke-telemetry')) { throw 'Acceptance instrumentation was included in the distributed desktop assembly.' }
 
     $cleanupProject = 'installer/WireVanta.Uninstall/WireVanta.Uninstall.csproj'
     $cleanup = Join-Path $payload.FullName 'Uninstall'

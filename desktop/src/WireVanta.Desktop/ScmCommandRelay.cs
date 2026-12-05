@@ -100,10 +100,10 @@ internal static class ScmCommandRelay
             pipe.ReadExactlyAsync(claim, deadline.Token).AsTask().GetAwaiter().GetResult();
             if (claim[0] != 1 || deadline.IsCancellationRequested) return 3;
 
-            if (!Audit(id, action, requester, admin.Value, "claimed")) return 3;
+            if (!Audit(id, action.ToString(), requester, admin.Value, "claimed")) return 3;
             using var execution = new CancellationTokenSource(TimeSpan.FromSeconds(30));
             var verified = WireVantaServiceControl.Apply(action, execution.Token);
-            return Audit(id, action, requester, admin.Value, verified ? "verified" : "needs-reconciliation") && verified ? 0 : 3;
+            return Audit(id, action.ToString(), requester, admin.Value, verified ? "verified" : "needs-reconciliation") && verified ? 0 : 3;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Win32Exception or ArgumentException
             or InvalidOperationException or OperationCanceledException)
@@ -119,7 +119,7 @@ internal static class ScmCommandRelay
         _ => "TrayRestart"
     };
 
-    private static bool IsElevatedPeer(NamedPipeServerStream pipe, int session)
+    internal static bool IsElevatedPeer(NamedPipeServerStream pipe, int session)
     {
         var valid = false;
         pipe.RunAsClient(() =>
@@ -130,12 +130,21 @@ internal static class ScmCommandRelay
         return valid;
     }
 
-    private static bool IsElevated(WindowsIdentity identity, out uint session)
+    internal static bool IsElevated(WindowsIdentity identity, out uint session)
     {
         session = 0;
         return GetTokenInformation(identity.AccessToken, 12, out session, sizeof(uint), out _) &&
             GetTokenInformation(identity.AccessToken, 20, out var elevated, sizeof(uint), out _) &&
             elevated != 0 && new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
+    }
+
+    internal static bool IsStandardInteractiveAccount(WindowsIdentity identity, uint session)
+    {
+        var interactive = new SecurityIdentifier(WellKnownSidType.InteractiveSid, null);
+        return session != 0 && identity.User?.IsAccountSid() == true && identity.Groups?.Contains(interactive) == true &&
+            GetTokenInformation(identity.AccessToken, 12, out var actual, sizeof(uint), out _) && actual == session &&
+            GetTokenInformation(identity.AccessToken, 18, out var elevationType, sizeof(uint), out _) && elevationType == 1 &&
+            GetTokenInformation(identity.AccessToken, 20, out var elevated, sizeof(uint), out _) && elevated == 0;
     }
 
     private static string? FindRequester(SafePipeHandle pipe, uint session)
@@ -150,7 +159,7 @@ internal static class ScmCommandRelay
             return identity.User?.Value;
     }
 
-    private static NamedPipeServerStream CreateLocalPipe(string name, SecurityIdentifier owner)
+    internal static NamedPipeServerStream CreateLocalPipe(string name, SecurityIdentifier owner)
     {
         var acl = new PipeSecurity();
         acl.AddAccessRule(new PipeAccessRule(owner, PipeAccessRights.FullControl, AccessControlType.Allow));
@@ -178,7 +187,10 @@ internal static class ScmCommandRelay
         }
     }
 
-    private static bool Audit(string id, ServiceAction action, string requester, string approver, string outcome)
+    internal static bool AuditReader(string id, string requester, string approver, string outcome) =>
+        Audit(id, "GrantReader", requester, approver, outcome);
+
+    private static bool Audit(string id, string action, string requester, string approver, string outcome)
     {
         var source = RegisterEventSource(null, "WireVanta");
         if (source == IntPtr.Zero) return false;
@@ -203,13 +215,13 @@ internal static class ScmCommandRelay
         uint maxInstances, uint outboundBuffer, uint inboundBuffer, uint timeout, ref SecurityAttributes attributes);
     [DllImport("kernel32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool GetNamedPipeClientProcessId(SafePipeHandle pipe, out uint processId);
+    internal static extern bool GetNamedPipeClientProcessId(SafePipeHandle pipe, out uint processId);
     [DllImport("kernel32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool GetNamedPipeServerProcessId(SafePipeHandle pipe, out uint processId);
+    internal static extern bool GetNamedPipeServerProcessId(SafePipeHandle pipe, out uint processId);
     [DllImport("advapi32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool OpenProcessToken(SafeProcessHandle process, uint desiredAccess, out SafeAccessTokenHandle token);
+    internal static extern bool OpenProcessToken(SafeProcessHandle process, uint desiredAccess, out SafeAccessTokenHandle token);
     [DllImport("advapi32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetTokenInformation(SafeAccessTokenHandle token, int kind, out uint value, int length, out int required);

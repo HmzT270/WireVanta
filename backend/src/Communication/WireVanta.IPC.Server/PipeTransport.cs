@@ -13,7 +13,8 @@ namespace WireVanta.IPC.Server;
 
 public static class PipeTransport
 {
-    public static void Configure(WebApplicationBuilder builder, string pipeName, bool production)
+    public static void Configure(WebApplicationBuilder builder, string pipeName, bool production,
+        Func<SecurityIdentifier>? readOwnedReaders = null)
     {
         builder.Services.AddSingleton(new ObservationQueries(TimeProvider.System));
         builder.WebHost.UseKestrelCore();
@@ -27,8 +28,8 @@ public static class PipeTransport
             if (production)
             {
                 using var identity = WindowsIdentity.GetCurrent();
-                var security = ProductionSecurity(identity.User, () =>
-                    (SecurityIdentifier)new NTAccount(Environment.MachineName, "WireVanta Readers").Translate(typeof(SecurityIdentifier)));
+                var security = ProductionSecurity(identity.User, readOwnedReaders ??
+                    throw new InvalidOperationException("An owned Readers SID is required for the installed service."));
                 options.CurrentUserOnly = false;
                 options.CreateNamedPipeServerStream = context =>
                     CreateLocalPipe(context.NamedPipeEndPoint.PipeName, security);

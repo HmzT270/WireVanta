@@ -24,3 +24,7 @@ MSI, sabit Program Files konumundaki Service EXE’sini ayrı bir LocalSystem s�
 - Gözlem imleci tahmin edilemeyen 128 bit kimlik ve ofset kullanır. Erişim her çağrıda mevcut pipe kimliğine tabidir. İmleç yalnız aynı SID ve aynı sorgu için 15 saniye boyunca kullanılabilir.
 - Uygulama grubu süreç neslinin oluşturulma zamanını canlı Windows imajıyla eşleştirir. Makineye özel HMAC anahtarı servis veri ACL'si altındaki SQLite'ta tutulur. Ham yürütülebilir yolu bridge, rapor veya günlüğe yazılmaz. İkonlar yerel sabit sürücülerden, reparse noktaları elenerek ve 32×32 BMP ile sınırlandırılarak okunur.
 - Yeni firewall hedefi için Windows kritik süreçleri ve korumalı imajlar elenir. Bu kural, WireVanta'ya ait olduğu doğrulanmış mevcut kuralları devre dışı bırakma işlemini engellemez. Bağlantı sahibinin ekranda gösterilmesi operasyon yetkisi vermez. Yerel ACL, UAC, iki SID ve bağımsız Windows readback geçerlidir.
+
+## Phase 18 Readers ilk kullanım
+
+Standart kullanıcının erişim isteği ayrı native UAC ve bağımsız Windows üyelik doğrulaması kullanır. Üretim pipe ACL'si yalnız sahipliği doğrulanan Readers SID'sine erişim verir. [Readers tehdit modeli ve kabul vakaları](readers-access.md)

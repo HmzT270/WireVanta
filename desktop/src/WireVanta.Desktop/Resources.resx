@@ -13,4 +13,6 @@
   <data name="ConfirmService" xml:space="preserve"><value>Allow this change to the installed WireVanta service?</value></data>
   <data name="ServiceVerified" xml:space="preserve"><value>Windows confirmed the requested service state.</value></data>
   <data name="ServiceUnverified" xml:space="preserve"><value>The service change could not be confirmed.</value></data>
+  <data name="ReadersRequest" xml:space="preserve"><value>Request permission for this Windows account to read local WireVanta measurements?</value></data>
+  <data name="ReadersApprove" xml:space="preserve"><value>Allow {0} to read local WireVanta measurements? Windows will add this account to the installed WireVanta Readers group.</value></data>
 </root>

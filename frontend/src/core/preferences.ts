@@ -22,11 +22,17 @@ const defaults: z.infer<typeof schema> = {
 };
 
 function readPreferences() {
+  const supplied = (window as Window & { wirevantaInitialLocale?: unknown })
+    .wirevantaInitialLocale;
+  const fallback =
+    typeof supplied === 'string' && isLanguage(supplied)
+      ? { ...defaults, language: supplied }
+      : defaults;
   try {
     const raw = localStorage.getItem(storageKey);
-    return raw ? schema.parse(JSON.parse(raw)) : defaults;
+    return raw ? schema.parse(JSON.parse(raw)) : fallback;
   } catch {
-    return defaults;
+    return fallback;
   }
 }
 

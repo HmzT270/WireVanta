@@ -37,6 +37,8 @@ const reply = z.object({
     'desktop.get',
     'desktop.save',
     'desktop.locale',
+    'desktop.readers',
+    'desktop.readers.request',
   ]),
   status: z.enum(['ok', 'error']),
   payload: z.unknown(),
@@ -114,7 +116,9 @@ export function requestNative<T>(
         webview.postMessage({ ...message, type: 'cancel' });
         reject(new Error('UNAVAILABLE'));
       },
-      operation === 'firewall.request' || operation === 'report.export'
+      operation === 'firewall.request' ||
+        operation === 'report.export' ||
+        operation === 'desktop.readers.request'
         ? 123000
         : 5500,
     );

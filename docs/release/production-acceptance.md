@@ -45,7 +45,7 @@ Geçmiş FAIL, NOT RUN ve BLOCKED sonuçları ile PASS ölçümleri [Phase 13 ra
 | Geniş ETW yük matrisi, adaptör ±%2 ve birleşik kaynak bütçesi | DEFERRED → Phase 19. Önceki ürün matrisi NOT RUN ve bağımsız IPv6 ters yön FAIL korunur | 16 GiB referans Windows, mühürlü adayla sürekli 25 MiB/s ve üzeri, olay/s ve IPv6 yön kanıtı |
 | WebView2 ve yeni ekranlar | Phase 17 yerel WebView2 sağlık/adaptör smoke ve 17 ekran tarayıcı regresyonu PASS. Kurulu yeni ekranlar ve gerçek veri kabulü BLOCKED. %200, 2560×1440, 4K ve kalan erişilebilirlik DEFERRED → Phase 19 | Kurulu Windows adayıyla veri ve etkileşim doğrulaması. [Phase 17 raporu](../roadmap/reports/phase-17-report.md) |
 | IPC 1.12 gözlem sorguları ve hedef koruması | Phase 17 geliştirme pipe'ı ve yerel Windows doğrulaması PASS. Üretim LocalService, Reader ACL, iki hesaplı UAC/GPO, SCM ve VPN yeniden kabulü BLOCKED | WireVanta-Test'te güncel binary, iki kimlik ve bağımsız Windows readback. [Phase 17 raporu](../roadmap/reports/phase-17-report.md) |
-| Reader yardımı | NOT RUN | Güncel aday ve iki Windows hesabı ile Phase 18 güvenlik matrisi |
-| Gerçek v1.0.0 → v1.1.0 upgrade ve rollback | NOT RUN | Referans v1.0.0 paketlerinden veri, servis SID'si, IPC ve kurulu Desktop readback |
+| Reader yardımı | Phase 18 yerel claim ve onboarding regresyonu PASS. Konuk Windows BLOCKED | Güncel aday ve iki Windows hesabı ile gerçek UAC, üyelik, oturum yenileme ve pipe readback. [Phase 18 raporu](../roadmap/reports/phase-18-report.md) |
+| Gerçek v1.0.0 → v1.1.0 upgrade ve rollback | BLOCKED · Test VM kaynak ön kontrolü. Referans v1.0.0 MSI/Burn baytları doğrulandı | Referans v1.0.0 paketlerinden veri, servis SID'si, IPC ve kurulu Desktop readback. [Phase 18 raporu](../roadmap/reports/phase-18-report.md) |
 
 Bağlayıcı süreler, sınırlar ve geçmiş kanıtlar [v1.1.0 planında](../roadmap/v1.1.0-plan.md). Paket kimliği ve ilerleme [Phase 19 planında](../roadmap/phases/phase-19.md) izlenir.

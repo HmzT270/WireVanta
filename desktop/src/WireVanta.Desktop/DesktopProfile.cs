@@ -22,12 +22,13 @@ internal sealed class DesktopProfile
         try
         {
             Current = File.Exists(file) && new FileInfo(file).Length < 4096
-                ? JsonSerializer.Deserialize<SavedDesktopProfile>(File.ReadAllText(file)) ?? Defaults()
-                : Defaults();
+                ? JsonSerializer.Deserialize<SavedDesktopProfile>(File.ReadAllText(file)) ?? Defaults(dataRoot)
+                : Defaults(dataRoot);
+            if (Current.Locale is not ("en" or "de" or "tr")) Current = Current with { Locale = DefaultLocale(dataRoot) };
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
-            Current = Defaults();
+            Current = Defaults(dataRoot);
         }
     }
 
@@ -88,5 +89,22 @@ internal sealed class DesktopProfile
     }
 
     private static string StartupCommand() => $"\"{Environment.ProcessPath}\" --start-minimized";
-    private static SavedDesktopProfile Defaults() => new(false, null);
+    private static SavedDesktopProfile Defaults(string? dataRoot) => new(false, null, DefaultLocale(dataRoot));
+
+    private static string DefaultLocale(string? dataRoot)
+    {
+        if (dataRoot is null && FirewallElevation.IsInstalledImage())
+        {
+            try
+            {
+                using var machine = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
+                using var product = machine.OpenSubKey(@"Software\WireVanta");
+                if (product?.GetValue("InstallLanguage") is int language && language is 1033 or 1031 or 1055)
+                    return language == 1055 ? "tr" : language == 1031 ? "de" : "en";
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException) { }
+        }
+        return CultureInfo.CurrentUICulture.TwoLetterISOLanguageName is "tr" or "de" ?
+            CultureInfo.CurrentUICulture.TwoLetterISOLanguageName : "en";
+    }
 }

@@ -20,11 +20,16 @@ internal static class Program
         {
             return ScmCommandRelay.Execute(lifecycleId);
         }
+        if (args is ["--privileged-readers", var readersId])
+        {
+            return ReadersElevation.Execute(readersId);
+        }
 
         string? dataRoot = null;
+        var autoStart = args is ["--start-minimized"] && FirewallElevation.IsInstalledImage();
+#if WIREVANTA_ACCEPTANCE
         string? smokeReport = null;
         DesktopAcceptanceEvidence? evidence = null;
-        var autoStart = args is ["--start-minimized"] && FirewallElevation.IsInstalledImage();
         if (args is ["--data-dir", _] or ["--data-dir", _, "--smoke" or "--smoke-telemetry" or "--smoke-shell" or "--smoke-firewall", _])
         {
             dataRoot = Path.GetFullPath(args[1]);
@@ -41,29 +46,43 @@ internal static class Program
             evidence = new DesktopAcceptanceEvidence(shellReport, fixturePid, fixture == "dashboard");
             dataRoot = Path.Combine(Path.GetDirectoryName(shellReport)!, "DesktopProfile");
         }
-        else if (args.Length != 0 && !autoStart)
+        var acceptanceArguments = dataRoot is not null;
+#else
+        const bool acceptanceArguments = false;
+#endif
+        if (args.Length != 0 && !autoStart && !acceptanceArguments)
         {
             return 2;
         }
 
         using var user = WindowsIdentity.GetCurrent();
-        var pipe = dataRoot is null || evidence is not null ? PipeAddress.Production : PipeAddress.ForDevelopment(dataRoot);
+        var pipe = dataRoot is null ? PipeAddress.Production : PipeAddress.ForDevelopment(dataRoot);
+#if WIREVANTA_ACCEPTANCE
+        if (evidence is not null) pipe = PipeAddress.Production;
+#endif
         var name = $@"Local\{pipe}.{user.User?.Value}";
         using var activate = new EventWaitHandle(false, EventResetMode.AutoReset, name + ".activate");
         using var instance = new Mutex(initiallyOwned: true, name, out var entered);
         if (!entered)
         {
+#if WIREVANTA_ACCEPTANCE
             evidence?.Record("DesktopActivation", "existing-instance=True");
+#endif
             activate.Set();
             return 0;
         }
 
+#if WIREVANTA_ACCEPTANCE
         using var current = Process.GetCurrentProcess();
         evidence?.Record("DesktopStart", FormattableString.Invariant($"pid={current.Id}; session={current.SessionId}"));
+#endif
         using var client = new LocalHealthClient(pipe);
         var app = new Application();
-        var window = new DesktopWindow(client, dataRoot, smokeReport,
-            args.Length == 4 ? args[2] : "", autoStart, evidence);
+        var window = new DesktopWindow(client, dataRoot, autoStart
+#if WIREVANTA_ACCEPTANCE
+            , smokeReport, args.Length == 4 ? args[2] : "", evidence
+#endif
+        );
         app.SessionEnding += (_, _) => window.AllowExit();
         var wait = ThreadPool.RegisterWaitForSingleObject(activate, (_, _) =>
         {

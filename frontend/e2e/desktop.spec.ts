@@ -1,5 +1,81 @@
 import { expect, test } from '@playwright/test';
 
+test('reader onboarding sends no identity and requires Windows sign-in after membership changes', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const transport = new EventTarget();
+    let granted = false;
+    const webview = Object.assign(transport, {
+      postMessage(request: {
+        type: string;
+        operation: string;
+        payload: Record<string, unknown>;
+      }) {
+        if (request.type !== 'request') return;
+        if (
+          request.operation === 'desktop.readers.request' &&
+          Object.keys(request.payload).length === 0
+        )
+          granted = true;
+        const payload =
+          request.operation === 'desktop.readers' ||
+          request.operation === 'desktop.readers.request'
+            ? { outcome: granted ? 'sign-in-required' : 'eligible' }
+            : undefined;
+        queueMicrotask(() =>
+          transport.dispatchEvent(
+            new MessageEvent('message', {
+              data: {
+                ...request,
+                type: 'response',
+                status: payload ? 'ok' : 'error',
+                payload,
+                error: payload ? null : { code: 'PERMISSION_REQUIRED' },
+              },
+            }),
+          ),
+        );
+      },
+    });
+    const browser = (window as Window & { chrome?: object }).chrome;
+    Object.defineProperty(browser ?? window, browser ? 'webview' : 'chrome', {
+      value: browser ? webview : { webview },
+    });
+  });
+  await page.goto('/');
+  const dialogue = page.getByRole('region', { name: 'Local service access' });
+  await dialogue.getByRole('button', { name: 'Request access' }).click();
+  await expect(dialogue.getByRole('status')).toHaveText(
+    /Sign out of Windows and sign back in/,
+  );
+  await expect(
+    dialogue.getByRole('button', { name: 'Request access' }),
+  ).toHaveCount(0);
+});
+
+test('uses the native install language for a new profile and preserves existing preferences', async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(window, 'wirevantaInitialLocale', { value: 'tr' }),
+  );
+  await page.goto('/');
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Genel bakış' }),
+  ).toBeVisible();
+  await page.evaluate(() =>
+    localStorage.setItem(
+      'wirevanta.preferences',
+      JSON.stringify({ theme: 'dark', language: 'de' }),
+    ),
+  );
+  await page.reload();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Übersicht' }),
+  ).toBeVisible();
+});
+
 test('desktop preferences, keyboard skip and brand survive responsive navigation', async ({
   page,
 }) => {

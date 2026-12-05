@@ -20,7 +20,7 @@
 | 15 | DELIVERED | Yerel işçi, kalıcılık ve rota regresyonları PASS. TrafficWorker %93,28 satır / %91,07 dal. Önceki kısa gerçek VM kanıtı korunur. Geniş yük ve kaynak kabulleri DEFERRED → Phase 19. [Phase 15 raporu](reports/phase-15-report.md) |
 | 16 | DELIVERED | Yerel tasarım revizyonu, tarayıcıda 17 ekran, yerel WebView2 smoke ve giriş paketi optimizasyonu. Gerçek verili nihai görsel inceleme Phase 17 sonrasında, kalan Windows kabulleri Phase 19'da açık. [Phase 16 raporu](reports/phase-16-report.md) |
 | 17 | DELIVERED · VM kabulü açık | IPC 1.12, doğrulanmış uygulama kimliği, sunucu sayfalama ve 17 ekranın yerel regresyonu. [Phase 17 raporu](reports/phase-17-report.md) |
-| 18 | NOT RUN | [Installer, marka ve onboarding](phases/phase-18.md) |
+| 18 | DELIVERED · VM kabulü açık | Dar Readers akışı, makine kurulum dili, MSI/Burn ve yerel içerik denetimi. [Phase 18 raporu](reports/phase-18-report.md) |
 | 19 | NOT RUN | [Nihai aday ve kabul](phases/phase-19.md) |
 
 ## Yetki ve kabul kaydı

@@ -80,6 +80,12 @@
                                       Description="!(loc.StartShortcut)" WorkingDirectory="DesktopDirectory" />
                         </File>
                     </Component>
+                    <?if $(var.ReleaseLifecycle) = yes ?>
+                    <Component Id="InstallLanguage" Guid="6BFACC68-0B19-4AD8-B247-536FF5A26AA2" Bitness="always64">
+                        <RegistryValue Root="HKLM" Key="Software\WireVanta" Name="InstallLanguage"
+                                       Value="[ProductLanguage]" Type="integer" KeyPath="yes" />
+                    </Component>
+                    <?endif?>
                 </Directory>
                 <Directory Id="ServiceDirectory" Name="Service">
                     <Component Id="WireVantaService" Guid="0ABDE50E-33ED-4AF9-AE17-333297688A3F">
@@ -114,6 +120,9 @@
 
         <Feature Id="WireVanta" Title="WireVanta">
             <ComponentRef Id="DesktopExecutable" />
+            <?if $(var.ReleaseLifecycle) = yes ?>
+            <ComponentRef Id="InstallLanguage" />
+            <?endif?>
             <ComponentRef Id="WireVantaService" />
             <ComponentRef Id="ReadersGroup" />
             <ComponentRef Id="SqliteRuntime" />

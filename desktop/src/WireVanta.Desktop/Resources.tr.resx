@@ -13,4 +13,6 @@
   <data name="ConfirmService" xml:space="preserve"><value>Kurulu WireVanta hizmetindeki bu değişikliğe izin verilsin mi?</value></data>
   <data name="ServiceVerified" xml:space="preserve"><value>Windows istenen hizmet durumunu doğruladı.</value></data>
   <data name="ServiceUnverified" xml:space="preserve"><value>Hizmet değişikliği doğrulanamadı.</value></data>
+  <data name="ReadersRequest" xml:space="preserve"><value>Bu Windows hesabı için yerel WireVanta ölçümlerini okuma izni istensin mi?</value></data>
+  <data name="ReadersApprove" xml:space="preserve"><value>{0} hesabı yerel WireVanta ölçümlerini okuyabilsin mi? Windows bu hesabı kurulu WireVanta Readers grubuna ekleyecek.</value></data>
 </root>

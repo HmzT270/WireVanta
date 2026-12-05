@@ -9,8 +9,10 @@
         <NoWarn>$(NoWarn);WFO0003</NoWarn>
         <ApplicationIcon>Branding\WireVanta.ico</ApplicationIcon>
         <FrontendBundleDir>$(MSBuildThisFileDirectory)../../../frontend/dist</FrontendBundleDir>
+        <DefineConstants Condition="'$(WireVantaDistribution)' != 'true'">$(DefineConstants);WIREVANTA_ACCEPTANCE</DefineConstants>
     </PropertyGroup>
     <ItemGroup>
+        <Compile Remove="DesktopAcceptanceEvidence.cs" Condition="'$(WireVantaDistribution)' == 'true'" />
         <Using Remove="System.Windows.Forms" />
         <Using Remove="System.Drawing" />
         <EmbeddedResource Include="Branding\*.ico" />
