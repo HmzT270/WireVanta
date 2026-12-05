@@ -31,7 +31,7 @@ Geçmiş FAIL, NOT RUN ve BLOCKED sonuçları ile PASS ölçümleri [Phase 13 ra
 
 ## WireVanta 1.1.0 aday kabulü
 
-Üretim durumu **BLOCKED**. Aşağıdaki aday sonuçları v1.0.0 tarihsel kanıtını değiştirmez. Kurulum ve performans kanıtı, Phase 19'da tek bir temiz commit'ten üretilmiş adayın dosya hash'leriyle ilişkilendirilir.
+Üretim durumu **BLOCKED**. İlk tablo `b6f933b4b15fd5db0c5ae9ef479c72a9e6b76c77` adayının tarihsel sonuçlarını korur. Güncel mühürlü adayın sonuçları son bölümde kendi hash'leriyle izlenir. v1.0.0 tarihsel kayıtları yukarıdadır.
 
 | Kontrol | v1.1.0 durumu | Gereken kanıt |
 |---|---|---|
@@ -52,3 +52,21 @@ Geçmiş FAIL, NOT RUN ve BLOCKED sonuçları ile PASS ölçümleri [Phase 13 ra
 Bağlayıcı süreler, sınırlar ve geçmiş kanıtlar [v1.1.0 planında](../roadmap/v1.1.0-plan.md). Paket kimliği ve ilerleme [Phase 19 planında](../roadmap/phases/phase-19.md) izlenir.
 
 Mühürlü yerel aday `b6f933b4b15fd5db0c5ae9ef479c72a9e6b76c77` kaynaklarından üretilmiştir. Paket dosya zinciri ile yükseltme ve onarım sonrasında kurulu EXE baytları doğrulanmıştır. Zorunlu açık kabuller ve `artifacts/releases/1.1.0` aktarımı bekliyor. [Phase 19 sonuçları ve hash'ler](../roadmap/reports/phase-19-report.md)
+
+### Güncel mühürlü aday
+
+Kaynak `9e73a0110163fb8107ba9ad09c2432973c86d039`, mühür SHA-256 `46B6666A32459C28357EA5AD278E027EE7627B158045CD4E48034DA5977CD881`. Önceki adayın paketleri ve Windows sonuçları kendi kimliğini korur. [Yeni paket dosyaları ve hash'ler](../roadmap/reports/phase-19-report.md#güncel-mühür-ve-doğrulama)
+
+| Güncel kontrol | Durum | Kanıt veya engel |
+|---|---|---|
+| Yerel kalite, CI ve CodeQL, paket içeriği, yalıtılmış galeri | PASS | Sekiz aday dosyası, gömülü MSI, 37 frontend dosyası, 17 ekran × dokuz dil/tema tarayıcı regresyonu |
+| Gerçek LocalService, ACL, dört protokol/aile, 10 burst/120 gönderici, sekiz ayrı geç TCP | BLOCKED | 16 GiB VM için yetersiz ana makine belleği. Yeni adayda koşulmadı |
+| Gerçek kurulu WebView2, Windows Sistem teması, UI/DPI/erişilebilirlik | BLOCKED | Aynı kısa VM ön koşulu. Yalıtılmış geliştirme smoke'u PASS |
+| Readers, üç kurulum dili, gerçek yeni oturum, profil, kurulum, upgrade ve rollback | BLOCKED | Aynı kısa VM ön koşulu. Kurulu binary geri okuması NOT RUN |
+| Gerçek firewall/SCM, GPO ve VPN | BLOCKED | Aynı kısa VM ön koşulu |
+| Phase 15 tam ölçüm matrisi, birleştirilmiş kaynak ve p95 | NOT RUN | Uygun referans Windows ve bağımsız peer gerekir |
+| Resmi 10 dk idle, 30 dk normal, 24 saat soak | NOT RUN | Kararlı 16 GiB referans Windows ve aynı mühürlü paket gerekir. Tarihsel normal yük FAIL ve soak NOT RUN korunur |
+| Gerçek Windows uyku/devam | BLOCKED | Fiziksel Windows uyku durumu gerekir |
+| Runtime yokken offline kurulum | BLOCKED | Ayrıca yetkilendirilmiş temiz Windows imajı gerekir |
+| SmartScreen ve imza | NOT RUN · NotSigned | SmartScreen gerçek dosya kökeni ve mevcut güvenlik politikasıyla gözlemlenecek. WireVanta MSI, Burn ve uygulama EXE'leri imzasız |
+| `artifacts/releases/1.1.0` aktarımı | BLOCKED | Zorunlu üretim kabulleri açık |

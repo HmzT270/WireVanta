@@ -21,7 +21,7 @@
 | 16 | DELIVERED | Yerel tasarım revizyonu, tarayıcıda 17 ekran, yerel WebView2 smoke ve giriş paketi optimizasyonu. Gerçek verili nihai görsel inceleme Phase 17 sonrasında, kalan Windows kabulleri Phase 19'da açık. [Phase 16 raporu](reports/phase-16-report.md) |
 | 17 | DELIVERED · VM kabulü açık | IPC 1.12, doğrulanmış uygulama kimliği, sunucu sayfalama ve 17 ekranın yerel regresyonu. [Phase 17 raporu](reports/phase-17-report.md) |
 | 18 | DELIVERED · VM kabulü açık | Dar Readers akışı, makine kurulum dili, MSI/Burn ve yerel içerik denetimi. [Phase 18 raporu](reports/phase-18-report.md) |
-| 19 | BLOCKED · Görsel ve işlevsel düzeltme | Önceki mühürlü adayın kısa Windows kanıtları korunur. Güncel yerel regresyonlar tamamlandı. Yeni mühür, gerçek Windows ve referans kabulleri ayrı izlenir. [Phase 19 raporu](reports/phase-19-report.md) |
+| 19 | BLOCKED · Yeni aday mühürlü | `9e73a01` için CI, CodeQL, yerel regresyon ve 103 PNG'lik karşılaştırma doğrulandı. Kısa Windows VM kabulü host bellek, referans koşuları ortam engeli nedeniyle açık. Önceki adayın kanıtları korunur. [Phase 19 raporu](reports/phase-19-report.md) |
 
 ## Yetki ve kabul kaydı
 

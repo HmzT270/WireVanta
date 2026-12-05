@@ -144,6 +144,7 @@ Doğrulama durumları PASS, FAIL, BLOCKED, SKIPPED, NOT RUN ve DEFERRED. DEFERRE
 - Phase 17, IPC 1.12 gözlem sorgularını, doğrulanmış uygulama kimliklerini ve Geçmiş ile Raporlar için ortak açık aralık semantiğini teslim eder. Yerel ve konuk Windows kanıtları ayrı tutulur. 28 günlük model `WV-FUT-AN01` olarak açıktır. [Phase 17 raporu](reports/phase-17-report.md)
 - Phase 18, dar Readers erişim akışı, makine kurulum dili ve yerel MSI/Burn doğrulamasını teslim eder. Gerçek iki hesaplı UAC, kullanıcı profili, v1.0.0 yükseltme ve geri alma kabulleri açık. [Phase 18 raporu](reports/phase-18-report.md)
 - Phase 19'un yerel v1.1.0 adayı temiz Git kaynağından mühürlendi. Üretim ve nihai aday dizinine aktarım zorunlu Windows kabulleri bekler. [Phase 19 raporu ve aday kimliği](reports/phase-19-report.md)
+- 6 Aralık 2026. Görsel ve işlevsel düzeltmelerden sonraki `9e73a01` adayı ayrı mühürlendi. Önceki aday, test sonuçları ve eşikler korunur. Güncel kısa Windows ve referans koşuları ile üretim aktarımı açık. [Üretim kabul matrisi](../release/production-acceptance.md#güncel-mühürlü-aday)
 
 - [Faz sırası](roadmap.md) ve [ilerleme](progress.md)
 - [Sürüm matrisi](../development/dependency-matrix.md) ve [Windows test VM](../development/windows-test-vm.md)
