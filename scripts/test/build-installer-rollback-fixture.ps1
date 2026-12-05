@@ -1,12 +1,13 @@
 [CmdletBinding()]
-param([string] $Release = 'artifacts/releases/1.0.0')
+param([string] $Release = 'artifacts/releases/1.0.0', [ValidateSet('1.0.0','1.1.0')][string] $ProductVersion = '1.0.0')
 
 $ErrorActionPreference = 'Stop'
-& (Join-Path $PSScriptRoot 'test-release-package.ps1') -Release $Release
+& (Join-Path $PSScriptRoot 'test-release-package.ps1') -Release $Release -ProductVersion $ProductVersion
 $root = (Resolve-Path -LiteralPath $Release).Path
-$msi = Join-Path $root 'WireVanta-1.0.0-win-x64.msi'
+$msi = Join-Path $root "WireVanta-$ProductVersion-win-x64.msi"
+$sourceHash = (Get-FileHash -LiteralPath $msi).Hash
 $fixture = New-Item -ItemType Directory -Path (Join-Path $PSScriptRoot ('../../artifacts/phase14-acceptance/rollback-' + [guid]::NewGuid().ToString('N'))) -Force
-$testPackage = Join-Path $fixture.FullName 'WireVanta-1.0.0-win-x64-ROLLBACK-TEST.msi'
+$testPackage = Join-Path $fixture.FullName "WireVanta-$ProductVersion-win-x64-ROLLBACK-TEST.msi"
 Copy-Item -LiteralPath $msi -Destination $testPackage
 $installer = New-Object -ComObject WindowsInstaller.Installer
 $database = $installer.OpenDatabase($testPackage, 1)
@@ -55,5 +56,7 @@ finally {
 }
 
 $hash = (Get-FileHash -LiteralPath $testPackage).Hash
+if ($hash -ceq $sourceHash -or (Get-FileHash -LiteralPath $msi).Hash -cne $sourceHash) { throw 'The isolated rollback fixture or original candidate is inconsistent.' }
 "$hash  $(Split-Path -Leaf $testPackage)" | Set-Content -LiteralPath (Join-Path $fixture.FullName 'SHA256SUMS.txt') -Encoding Ascii
+"$sourceHash  $(Split-Path -Leaf $msi)" | Set-Content -LiteralPath (Join-Path $fixture.FullName 'SOURCE-SHA256.txt') -Encoding Ascii
 Write-Output "Rollback fixture: $testPackage"
