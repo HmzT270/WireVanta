@@ -37,6 +37,8 @@ export function DesktopSettings() {
         <span>{t('closeToTray')}</span>
         <input
           type="checkbox"
+          role="switch"
+          className="switch-control"
           checked={query.data.closeToTray}
           disabled={save.isPending}
           onChange={(event) =>
@@ -48,6 +50,8 @@ export function DesktopSettings() {
         <span>{t('startupWithWindows')}</span>
         <input
           type="checkbox"
+          role="switch"
+          className="switch-control"
           checked={query.data.startupEnabled}
           disabled={!query.data.startupAvailable || save.isPending}
           onChange={(event) =>

@@ -1,5 +1,4 @@
-import { Tooltip as Primitive } from 'radix-ui';
-import type { ReactElement } from 'react';
+import { useState, type ReactElement } from 'react';
 
 export function Tooltip({
   label,
@@ -8,16 +7,21 @@ export function Tooltip({
   label: string;
   children: ReactElement;
 }) {
+  const [dismissed, setDismissed] = useState(false);
   return (
-    <Primitive.Provider delayDuration={350}>
-      <Primitive.Root>
-        <Primitive.Trigger asChild>{children}</Primitive.Trigger>
-        <Primitive.Portal>
-          <Primitive.Content className="tooltip" sideOffset={6}>
-            {label}
-          </Primitive.Content>
-        </Primitive.Portal>
-      </Primitive.Root>
-    </Primitive.Provider>
+    <span
+      className="tooltip-anchor"
+      data-dismissed={dismissed}
+      onPointerEnter={() => setDismissed(false)}
+      onFocus={() => setDismissed(false)}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') setDismissed(true);
+      }}
+    >
+      {children}
+      <span className="tooltip" aria-hidden="true">
+        {label}
+      </span>
+    </span>
   );
 }

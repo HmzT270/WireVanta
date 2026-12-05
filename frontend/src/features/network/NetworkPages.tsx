@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { create } from 'zustand';
 import { requestNative } from '../../core/bridge';
 import { DataTable } from '../../shared/ui/DataTable';
+import { StatusNotice } from '../../shared/ui/StatusNotice';
 
 const textList = z.array(z.string());
 const networkSchema = z.object({
@@ -68,9 +69,9 @@ function useNetwork() {
 function NetworkStatus({ query }: { query: ReturnType<typeof useNetwork> }) {
   const { t } = useTranslation();
   return query.isError ? (
-    <p role="status">{t('unavailable')}</p>
+    <StatusNotice kind="error" title={t('unavailable')} />
   ) : query.isPending ? (
-    <p role="status">{t('working')}</p>
+    <StatusNotice kind="loading" title={t('working')} />
   ) : null;
 }
 
@@ -112,33 +113,42 @@ export function AdaptersPage() {
         {t('adapterAdvanced')}
       </label>
       <div className="network-adapters">
-        {adapters.map((item) => (
-          <section key={item.id} className="connection">
-            <div className="connection-copy">
-              <h2>{item.name}</h2>
-              <p>
+        {adapters.map((item, index) => (
+          <details
+            key={item.id}
+            className="adapter-summary"
+            open={index === 0 || undefined}
+          >
+            <summary>
+              <strong>{item.name}</strong>
+              <span>
                 {item.kind} · {t(item.up ? 'adapterUp' : 'adapterDown')}
                 {item.defaultV4 && ` · ${t('adapterDefaultV4')}`}
                 {item.defaultV6 && ` · ${t('adapterDefaultV6')}`}
-              </p>
-            </div>
+              </span>
+            </summary>
             <dl className="details">
-              <div>
-                <dt>{t('addresses')}</dt>
-                <dd className="mono">{item.addresses.join(', ') || '—'}</dd>
-              </div>
-              <div>
-                <dt>{t('gateways')}</dt>
-                <dd className="mono">{item.gateways.join(', ') || '—'}</dd>
-              </div>
-              <div>
-                <dt>{t('dnsServers')}</dt>
-                <dd className="mono">{item.dnsServers.join(', ') || '—'}</dd>
-              </div>
+              {(['addresses', 'gateways', 'dnsServers'] as const).map(
+                (field) => (
+                  <div key={field}>
+                    <dt>{t(field)}</dt>
+                    <dd className="mono" dir="ltr">
+                      {item[field].length === 0
+                        ? '—'
+                        : item[field].map((address) => (
+                            <span key={address}>{address}</span>
+                          ))}
+                    </dd>
+                  </div>
+                ),
+              )}
             </dl>
-          </section>
+          </details>
         ))}
       </div>
+      {query.data && adapters.length === 0 && (
+        <StatusNotice kind="empty" title={t('measurementUnavailable')} />
+      )}
       <nav className="related-pages" aria-label={t('adapters')}>
         <Link to="/traffic">{t('traffic')}</Link>
         <Link to="/devices">{t('devices')}</Link>
@@ -273,16 +283,25 @@ export function DevicesPage() {
         </div>
       </section>
       {devices.isError && (
-        <p role="status">
-          {t(
+        <StatusNotice
+          kind="error"
+          title={t(
             devices.error.message === 'PERMISSION_REQUIRED'
               ? 'permissionRequired'
               : 'unavailable',
           )}
-        </p>
+        />
+      )}
+      {adapters.length > 0 && !adapter && (
+        <StatusNotice kind="empty" title={t('selectAdapter')}>
+          {t('devicesScope')}
+        </StatusNotice>
+      )}
+      {devices.isFetching && (
+        <StatusNotice kind="loading" title={t('working')} />
       )}
       {devices.data && devices.data.neighbors.length === 0 && (
-        <p>{t('noDevices')}</p>
+        <StatusNotice kind="empty" title={t('noDevices')} />
       )}
       {adapter && devices.data && devices.data.neighbors.length > 0 && (
         <DataTable<Neighbor>
@@ -355,6 +374,9 @@ export function QualityPage() {
                 </strong>
               </div>
             </div>
+            {quality.roundTripMs !== undefined && (
+              <p className="metric-note">{t('rttPrecision')}</p>
+            )}
           </section>
           {quality.samples.length > 0 && (
             <section className="measurement-panel">

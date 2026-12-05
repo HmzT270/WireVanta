@@ -112,6 +112,7 @@ internal sealed class DesktopWindow : Window
             core.Settings.AreDevToolsEnabled = false;
             core.Settings.AreHostObjectsAllowed = false;
             core.Settings.AreDefaultContextMenusEnabled = false;
+            core.Settings.IsStatusBarEnabled = false;
             core.Settings.AreDefaultScriptDialogsEnabled = false;
             core.Settings.IsWebMessageEnabled = true;
             core.NewWindowRequested += (_, eventArgs) => eventArgs.Handled = true;

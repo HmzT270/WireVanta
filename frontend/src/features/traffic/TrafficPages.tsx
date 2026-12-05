@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { DataTable } from '../../shared/ui/DataTable';
+import { StatusNotice } from '../../shared/ui/StatusNotice';
 import {
   endpoint,
   formatBytes,
@@ -64,13 +65,16 @@ export function ApplicationsPage() {
           })}
         </p>
       )}
-      <label className="measurement-filter">
-        {t('filterApplications')}
-        <input
-          value={filter}
-          onChange={(event) => setFilter(event.target.value)}
-        />
-      </label>
+      {applications.length > 0 && (
+        <label className="measurement-filter">
+          {t('filterApplications')}
+          <input
+            type="search"
+            value={filter}
+            onChange={(event) => setFilter(event.target.value)}
+          />
+        </label>
+      )}
       {rows.length > 0 ? (
         <div className="table-with-details">
           <section className="table-panel" aria-label={t('applications')}>
@@ -153,7 +157,10 @@ export function ApplicationsPage() {
         </div>
       ) : (
         query.data?.attributionStatus === 'ready' && (
-          <p>{t('noApplications')}</p>
+          <StatusNotice
+            kind={applications.length ? 'filtered' : 'empty'}
+            title={t('noApplications')}
+          />
         )
       )}
     </>
@@ -201,6 +208,7 @@ export function ConnectionsPage() {
         <label className="measurement-filter">
           {t('filterConnections')}
           <input
+            type="search"
             value={filter}
             onChange={(event) => setFilter(event.target.value)}
           />
@@ -314,7 +322,12 @@ export function ConnectionsPage() {
           )}
         </div>
       ) : (
-        query.data?.connectionStatus === 'ready' && <p>{t('noConnections')}</p>
+        query.data?.connectionStatus === 'ready' && (
+          <StatusNotice
+            kind={connections.length ? 'filtered' : 'empty'}
+            title={t('noConnections')}
+          />
+        )
       )}
     </>
   );

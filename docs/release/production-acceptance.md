@@ -43,7 +43,7 @@ Geçmiş FAIL, NOT RUN ve BLOCKED sonuçları ile PASS ölçümleri [Phase 13 ra
 | Authenticode ve SmartScreen | DEFERRED → Phase 19 · NOT RUN | Nihai paketlerin gerçek imza durumu ve dosya kökeniyle Windows gözlemi |
 | LocalService ve kısa ETW doğruluk regresyonu | PASS · Phase 15 ara medya | Dört TCP/UDP IPv4/IPv6 vakası, 10 burst/120 gönderici, geç TCP IPv4/IPv6 ve sıfır ETW/kuyruk kaybı. Mühürlü adaya aktarım ayrıca değerlendirilir. [Phase 15 raporu](../roadmap/reports/phase-15-report.md) |
 | Geniş ETW yük matrisi, adaptör ±%2 ve birleşik kaynak bütçesi | DEFERRED → Phase 19. Önceki ürün matrisi NOT RUN ve bağımsız IPv6 ters yön FAIL korunur | 16 GiB referans Windows, mühürlü adayla sürekli 25 MiB/s ve üzeri, olay/s ve IPv6 yön kanıtı |
-| WebView2 ve yeni ekranlar | Phase 16 kısa smoke PASS. Nihai görsel kabul açık. %200, 2560×1440, 4K ve kalan erişilebilirlik DEFERRED → Phase 19 | Phase 17 sonrasında 17 ekran ve gerçek veri. Yüksek çözünürlük ve erişilebilirlik mühürlü adayda. [Phase 16 raporu](../roadmap/reports/phase-16-report.md) |
+| WebView2 ve yeni ekranlar | Phase 16 güncel yerel WebView2 sağlık/adaptör smoke ve tarayıcı görsel regresyonu PASS. Nihai görsel kabul açık. %200, 2560×1440, 4K ve kalan erişilebilirlik DEFERRED → Phase 19 | Phase 17 sonrasında 17 ekran ve gerçek veri. Yüksek çözünürlük ve erişilebilirlik mühürlü adayda. [Phase 16 raporu](../roadmap/reports/phase-16-report.md) |
 | Reader yardımı | NOT RUN | Güncel aday ve iki Windows hesabı ile Phase 18 güvenlik matrisi |
 | Gerçek v1.0.0 → v1.1.0 upgrade ve rollback | NOT RUN | Referans v1.0.0 paketlerinden veri, servis SID'si, IPC ve kurulu Desktop readback |
 

@@ -1,4 +1,5 @@
 import { PageHeader } from '../../shared/ui/PageHeader';
+import { StatusNotice } from '../../shared/ui/StatusNotice';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -125,13 +126,18 @@ export function FirewallPage() {
         <section className="measurement-panel">
           <h2>{t('outboundBlockTitle')}</h2>
           <p>{t('firewallScope')}</p>
-          {query.isPending && <p role="status">{t('working')}</p>}
+          {query.isPending && (
+            <StatusNotice kind="loading" title={t('working')} />
+          )}
           {query.isError || query.data?.status === 'unavailable' ? (
-            <p role="status">{t('unavailable')}</p>
+            <StatusNotice kind="error" title={t('unavailable')} />
           ) : query.data?.status === 'policy-restricted' ? (
-            <p role="status">{t('firewallPolicyRestricted')}</p>
+            <StatusNotice
+              kind="warning"
+              title={t('firewallPolicyRestricted')}
+            />
           ) : query.data && !allowed ? (
-            <p role="status">{t('firewallReadOnly')}</p>
+            <StatusNotice kind="unavailable" title={t('firewallReadOnly')} />
           ) : null}
           <div className="measurement-filters">
             {applications.length > 1 && (
@@ -165,6 +171,7 @@ export function FirewallPage() {
             </label>
             <button
               className="action-button"
+              data-intent="danger"
               type="button"
               disabled={!canAct || !selected}
               onClick={() =>
@@ -180,7 +187,7 @@ export function FirewallPage() {
             </button>
           </div>
           {allowed && applications.length === 0 && (
-            <p role="status">{t('noFirewallApplications')}</p>
+            <StatusNotice kind="empty" title={t('noFirewallApplications')} />
           )}
           {change.isPending && (
             <div className="measurement-filters">
@@ -257,7 +264,9 @@ export function FirewallPage() {
                 ]}
               />
             ) : (
-              query.data.status === 'ready' && <p>{t('noManagedRules')}</p>
+              query.data.status === 'ready' && (
+                <StatusNotice kind="empty" title={t('noManagedRules')} />
+              )
             )}
           </section>
         )}
@@ -309,8 +318,12 @@ export function SecurityPage() {
         </section>
         <section className="results-panel">
           <h2>{t('recentSecurity')}</h2>
-          {activity.isPending && <p>{t('working')}</p>}
-          {activity.isError && <p>{t('unavailable')}</p>}
+          {activity.isPending && (
+            <StatusNotice kind="loading" title={t('working')} />
+          )}
+          {activity.isError && (
+            <StatusNotice kind="error" title={t('unavailable')} />
+          )}
           {activity.data?.events.length ? (
             <DataTable
               data={activity.data.events}
@@ -351,7 +364,7 @@ export function SecurityPage() {
               ]}
             />
           ) : activity.data ? (
-            <p>{t('noSecurityEvents')}</p>
+            <StatusNotice kind="empty" title={t('noSecurityEvents')} />
           ) : null}
         </section>
       </div>

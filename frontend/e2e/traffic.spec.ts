@@ -21,7 +21,7 @@ test('renders measured rates and filters protocol and address family', async ({
                 capabilities: [],
               }
             : {
-                observedUtcMs: String(Date.now()),
+                observedUtcMs: '1780000000000',
                 adapterStatus: 'ready',
                 attributionStatus: 'unavailable',
                 connectionStatus: 'ready',

@@ -72,12 +72,12 @@ test('desktop preferences, keyboard skip and brand survive responsive navigation
   );
   await page.getByRole('link', { name: 'Settings' }).click();
   await expect(page.locator('main')).toBeFocused();
-  await page.getByLabel('Theme').selectOption('light');
+  await page.getByRole('radio', { name: 'Light' }).check();
   await expect(page.locator('.brand-icon-light')).toBeVisible();
   await expect(
-    page.getByRole('checkbox', { name: 'Start with Windows' }),
+    page.getByRole('switch', { name: 'Start with Windows' }),
   ).toBeDisabled();
-  const tray = page.getByRole('checkbox', {
+  const tray = page.getByRole('switch', {
     name: 'Keep WireVanta in the notification area',
   });
   await tray.click();

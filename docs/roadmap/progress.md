@@ -18,7 +18,7 @@
 | 13 | DELIVERED | Geliştirme tamamlandı. Windows işlevsel ve güvenlik doğrulamaları, resmi 10 dakika idle, Dashboard p95 ve güncel C# CodeQL geçti. Normal yük, soak ve gerçek uyku/devam **DEFERRED → Phase 14 yayın öncesi nihai kabul**. [Phase 13 raporu](reports/phase-13-report.md) |
 | 14 | DELIVERED | MSI/Burn yaşam döngüsü, rollback, gerçek yükseltme, downgrade engeli, sahiplik kontrollü kaynak temizliği ve standart kullanıcıda kurulu Desktop geçti. WebView2 eksik ortam, SmartScreen ve ertelenmiş üç sonuç yayın kabulünde açık. [Phase 14 raporu](reports/phase-14-report.md) · [Üretim kabulü BLOCKED](../release/production-acceptance.md) |
 | 15 | DELIVERED | Yerel işçi, kalıcılık ve rota regresyonları PASS. TrafficWorker %93,28 satır / %91,07 dal. Önceki kısa gerçek VM kanıtı korunur. Geniş yük ve kaynak kabulleri DEFERRED → Phase 19. [Phase 15 raporu](reports/phase-15-report.md) |
-| 16 | IN PROGRESS | 17 ekranda gerçek WebView2, üç dil/tema örneği, %100/%125/%150 DPI ve Narrator smoke PASS. %200, yüksek native çözünürlük ve kaynak bütçesi açık. [Phase 16 raporu](reports/phase-16-report.md) |
+| 16 | DELIVERED | Yerel tasarım revizyonu, tarayıcıda 17 ekran, yerel WebView2 smoke ve giriş paketi optimizasyonu. Gerçek verili nihai görsel inceleme Phase 17 sonrasında, kalan Windows kabulleri Phase 19'da açık. [Phase 16 raporu](reports/phase-16-report.md) |
 | 17 | NOT RUN | [Kimlik, sorgu ve UX](phases/phase-17.md) |
 | 18 | NOT RUN | [Installer, marka ve onboarding](phases/phase-18.md) |
 | 19 | NOT RUN | [Nihai aday ve kabul](phases/phase-19.md) |

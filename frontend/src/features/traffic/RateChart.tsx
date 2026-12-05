@@ -1,5 +1,5 @@
 import { LineChart } from 'echarts/charts';
-import { GridComponent } from 'echarts/components';
+import { GridComponent, TooltipComponent } from 'echarts/components';
 import {
   init,
   use as registerComponents,
@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatBytes, type Point } from './telemetry';
 
-registerComponents([LineChart, GridComponent, SVGRenderer]);
+registerComponents([LineChart, GridComponent, TooltipComponent, SVGRenderer]);
 
 export default function RateChart({
   points,
@@ -27,6 +27,7 @@ export default function RateChart({
   const [theme, readTheme] = useState(
     () => document.documentElement.dataset.theme,
   );
+  const [ticks, setTicks] = useState(3);
   const element = useRef<HTMLDivElement>(null);
   const chart = useRef<EChartsType>(null);
 
@@ -34,7 +35,11 @@ export default function RateChart({
     if (!element.current) return;
     const instance = init(element.current, undefined, { renderer: 'svg' });
     chart.current = instance;
-    const observer = new ResizeObserver(() => instance.resize());
+    const observer = new ResizeObserver(([size]) => {
+      const width = size.contentRect.width;
+      setTicks(Math.min(8, Math.max(2, Math.floor(width / 125))));
+      instance.resize();
+    });
     observer.observe(element.current);
     const themeObserver = new MutationObserver(() =>
       readTheme(document.documentElement.dataset.theme),
@@ -54,7 +59,8 @@ export default function RateChart({
 
   useEffect(() => {
     const style = getComputedStyle(document.documentElement);
-    const accent = style.getPropertyValue('--accent').trim();
+    const download = style.getPropertyValue('--chart-download').trim();
+    const upload = style.getPropertyValue('--chart-upload').trim();
     const muted = style.getPropertyValue('--muted').trim();
     const line = style.getPropertyValue('--line').trim();
     const number = new Intl.NumberFormat(i18n.language, {
@@ -62,8 +68,12 @@ export default function RateChart({
     });
     const clock = new Intl.DateTimeFormat(
       i18n.language,
-      rate
-        ? { hour: '2-digit', minute: '2-digit', second: '2-digit' }
+      rate || latency
+        ? {
+            hour: '2-digit',
+            minute: '2-digit',
+            ...(rate ? { second: '2-digit' } : {}),
+          }
         : {
             month: 'short',
             day: 'numeric',
@@ -72,13 +82,44 @@ export default function RateChart({
             timeZone: 'UTC',
           },
     );
+    const detailClock = new Intl.DateTimeFormat(i18n.language, {
+      dateStyle: 'medium',
+      timeStyle: 'medium',
+      ...(!rate && !latency ? { timeZone: 'UTC' } : {}),
+    });
+    const valueText = (value: number) =>
+      latency
+        ? `${number.format(value)} ms`
+        : formatBytes(value, i18n.language, rate);
+    const start = points[0]?.at;
+    const end = points.at(-1)?.at;
+    const padding = rate ? 30_000 : latency ? 60_000 : 900_000;
+    const single = start !== undefined && start === end;
     chart.current?.setOption({
       animation: false,
-      grid: { left: 94, right: 20, top: 16, bottom: 30 },
+      useUTC: !rate && !latency,
+      grid: { left: 76, right: 12, top: 12, bottom: 27 },
+      tooltip: {
+        trigger: 'axis',
+        renderMode: 'richText',
+        confine: true,
+        axisPointer: {
+          label: {
+            formatter: ({ value }: { value: number | string }) =>
+              detailClock.format(Number(value)),
+          },
+        },
+        valueFormatter: (value: unknown) =>
+          typeof value === 'number' ? valueText(value) : '—',
+      },
       xAxis: {
         type: 'time',
+        min: single ? start - padding : (start ?? 'dataMin'),
+        max: single ? start + padding : (end ?? 'dataMax'),
+        splitNumber: ticks,
         axisLabel: {
           color: muted,
+          hideOverlap: true,
           formatter: (value: number) => clock.format(value),
         },
         splitLine: { show: false },
@@ -86,12 +127,10 @@ export default function RateChart({
       yAxis: {
         type: 'value',
         min: 0,
+        splitNumber: 4,
         axisLabel: {
           color: muted,
-          formatter: (value: number) =>
-            latency
-              ? `${number.format(value)} ms`
-              : formatBytes(value, i18n.language, rate),
+          formatter: valueText,
         },
         splitLine: { lineStyle: { color: line } },
       },
@@ -99,28 +138,35 @@ export default function RateChart({
         {
           name: t(latency ? 'roundTrip' : 'download'),
           type: 'line',
-          showSymbol: !rate,
-          symbolSize: 5,
+          showSymbol:
+            !rate || points.filter((point) => point.down !== null).length === 1,
+          symbol: 'circle',
+          symbolSize: 6,
           connectNulls: false,
           data: points.map((p) => [p.at, p.down]),
-          lineStyle: { color: accent, width: 2 },
+          lineStyle: { color: download, width: 2 },
+          itemStyle: { color: download },
         },
         ...(!latency
           ? [
               {
                 name: t('upload'),
                 type: 'line' as const,
-                showSymbol: !rate,
-                symbolSize: 5,
+                showSymbol:
+                  !rate ||
+                  points.filter((point) => point.up !== null).length === 1,
+                symbol: 'circle',
+                symbolSize: 6,
                 connectNulls: false,
                 data: points.map((p) => [p.at, p.up]),
-                lineStyle: { color: muted, width: 2, type: 'dashed' as const },
+                lineStyle: { color: upload, width: 2, type: 'dashed' as const },
+                itemStyle: { color: upload },
               },
             ]
           : []),
       ],
     });
-  }, [points, theme, t, i18n.language, rate, latency]);
+  }, [points, theme, t, i18n.language, rate, latency, ticks]);
 
   return (
     <div

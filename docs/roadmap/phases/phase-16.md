@@ -5,6 +5,8 @@
 - **WV-P16-T03** · Aşağıdaki 17 yerleşim bütün rotalara uygulanır. Başlık ve filtre üstte, durum etkilenen panelde, ayrıntı genişte sağda darda drawer veya aşağıda. Phase 17 yeteneği yoksa mevcut kaynak kapsamı açıkça gösterilir.
 - **WV-P16-T04** · Light/Dark/System ve EN/TR/DE, 1280×720, 1920×1080, 2560×1440, 3840×2160, %100/125/150/200 ve 640×420 DIP. Yerel Playwright/görsel baseline, izinli VM'de gerçek WebView2/Narrator/DPI; VM temsil edemezse ayrı fiziksel ekran. Phase 17'de etkilenen tüm rotalarda tekrar. Görseller ve ham kanıt Git dışında.
 
+4 Aralık 2026 revizyonunda kontrol, yüzey, durum ve grafik sistemi yerel teslimde yenilenir. WPF bağlantı adresi görünümünün kaynağı doğrulanarak WebView2 durum çubuğu kapatılır. Canlı grafik önceliği, tek nokta, eksik ölçüm, dar eksen ve renk eşliği doğrulanır. 17 ekranın gerçek backend verisiyle nihai görsel incelemesi Phase 17 sonrasında yapılır. Kalan gerçek WebView2, yüksek DPI/çözünürlük, erişilebilirlik ve kaynak bütçesi kabulü Phase 19'a bağlıdır.
+
 ## Onaylanan ekran yerleşimleri
 
 1. **Overview** · Adaptör ve tanılama → indirme/yükleme ve geniş canlı grafik | servis/ETW, kota ve kalite → uygulamalar, bağlantı, kural ve olaylar. Darda sağlık öne. P17 doğrulanmış özetler.

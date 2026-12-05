@@ -11,7 +11,7 @@ test('shows disconnected state and keeps theme and language at narrow desktop wi
   ).toBeVisible();
   await page.screenshot({ path: '../artifacts/frontend-overview.png' });
   await page.getByRole('link', { name: 'Settings' }).click();
-  await page.getByLabel('Theme').selectOption('light');
+  await page.getByRole('radio', { name: 'Light' }).check();
   await page.getByLabel('Language').selectOption('de');
   await expect(
     page.getByRole('heading', { name: 'Einstellungen' }),
@@ -30,6 +30,6 @@ test('shows disconnected state and keeps theme and language at narrow desktop wi
   await page.getByLabel('Sprache').selectOption('tr');
   await expect(page.getByRole('heading', { name: 'Ayarlar' })).toBeVisible();
   await page.emulateMedia({ colorScheme: 'dark' });
-  await page.getByLabel('Tema').selectOption('system');
+  await page.getByRole('radio', { name: 'Sistem' }).check();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });

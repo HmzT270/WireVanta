@@ -1,4 +1,5 @@
 import { PageHeader } from '../../shared/ui/PageHeader';
+import { StatusNotice } from '../../shared/ui/StatusNotice';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -108,7 +109,12 @@ export function DiagnosticsPage() {
         </form>
         <section className="results-panel">
           <h2>{t('diagnosticHistory')}</h2>
-          {query.isError && <p>{t('unavailable')}</p>}
+          {query.isError && (
+            <StatusNotice kind="error" title={t('unavailable')} />
+          )}
+          {query.isPending && (
+            <StatusNotice kind="loading" title={t('working')} />
+          )}
           {query.data?.runs.length ? (
             <DataTable
               data={query.data.runs}
@@ -142,7 +148,7 @@ export function DiagnosticsPage() {
               ]}
             />
           ) : query.data ? (
-            <p>{t('noDiagnosticRuns')}</p>
+            <StatusNotice kind="empty" title={t('noDiagnosticRuns')} />
           ) : null}
         </section>
       </div>
@@ -290,7 +296,7 @@ export function ReportsPage() {
               </div>
             </dl>
           ) : preview.data || (!options.isPending && !key) ? (
-            <p>{t('noUsage')}</p>
+            <StatusNotice kind="empty" title={t('noUsage')} />
           ) : null}
           <button
             className="action-button"
@@ -363,8 +369,10 @@ export function NotificationsPage() {
           <span>{t('unreadOnly')}</span>
         </label>
       </div>
-      {query.isError || mark.isError ? <p>{t('unavailable')}</p> : null}
-      {query.isPending && <p role="status">{t('working')}</p>}
+      {query.isError || mark.isError ? (
+        <StatusNotice kind="error" title={t('unavailable')} />
+      ) : null}
+      {query.isPending && <StatusNotice kind="loading" title={t('working')} />}
       {visible.length ? (
         <>
           <p className="snapshot-scope">
@@ -419,13 +427,14 @@ export function NotificationsPage() {
           />
         </>
       ) : query.data ? (
-        <p>
-          {t(
+        <StatusNotice
+          kind={notices.length && unreadOnly ? 'filtered' : 'empty'}
+          title={t(
             notices.length && unreadOnly
               ? 'noUnreadNotices'
               : 'noNotifications',
           )}
-        </p>
+        />
       ) : null}
     </>
   );

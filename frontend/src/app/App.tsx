@@ -11,6 +11,8 @@ import {
   Stethoscope,
   LayoutDashboard,
   Network,
+  Monitor,
+  Moon,
   PanelLeftClose,
   PanelLeftOpen,
   Router,
@@ -21,6 +23,7 @@ import {
   Shield,
   ShieldCheck,
   Target,
+  Sun,
 } from 'lucide-react';
 import { Suspense, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -30,13 +33,13 @@ import brandLight from '../assets/brand/wirevanta-light.svg?no-inline';
 import { getHealth, setNativeLocale } from '../core/bridge';
 import {
   isLanguage,
-  isTheme,
   languages,
   themes,
   usePreferences,
 } from '../core/preferences';
 import { Tooltip } from '../shared/ui/Tooltip';
 import { PageHeader } from '../shared/ui/PageHeader';
+import { StatusNotice } from '../shared/ui/StatusNotice';
 import { RatePanel } from '../features/traffic/RatePanel';
 import { DashboardQuota } from '../features/history/QuotaSummary';
 import { NotificationPump } from '../features/operations/NotificationPump';
@@ -137,6 +140,7 @@ const navigation = [
   { group: 'systemGroup', path: '/about', label: 'about', Icon: CircleHelp },
 ] as const;
 const groups = Array.from(new Set(navigation.map((item) => item.group)));
+const themeIcons = { light: Sun, dark: Moon, system: Monitor };
 
 export function App() {
   const { t, i18n } = useTranslation();
@@ -197,31 +201,38 @@ export function App() {
         {t('skip')}
       </a>
       <aside className="rail">
-        <div className="brand">
-          <img
-            src={brandDark}
-            className="brand-icon brand-icon-dark"
-            alt=""
-            width={24}
-            height={24}
-          />
-          <img
-            src={brandLight}
-            className="brand-icon brand-icon-light"
-            alt=""
-            width={24}
-            height={24}
-          />
-          <span>WireVanta</span>
+        <div className="rail-header">
+          <div className="brand">
+            <img
+              src={brandDark}
+              className="brand-icon brand-icon-dark"
+              alt=""
+              width={24}
+              height={24}
+            />
+            <img
+              src={brandLight}
+              className="brand-icon brand-icon-light"
+              alt=""
+              width={24}
+              height={24}
+            />
+            <span>WireVanta</span>
+          </div>
+          <button
+            type="button"
+            className="icon-button rail-toggle"
+            aria-label={t(compact ? 'expandNavigation' : 'collapseNavigation')}
+            title={t(compact ? 'expandNavigation' : 'collapseNavigation')}
+            onClick={() => setCompact(!compact)}
+          >
+            {compact ? (
+              <PanelLeftOpen size={17} />
+            ) : (
+              <PanelLeftClose size={17} />
+            )}
+          </button>
         </div>
-        <button
-          type="button"
-          className="icon-button rail-toggle"
-          aria-label={t(compact ? 'expandNavigation' : 'collapseNavigation')}
-          onClick={() => setCompact(!compact)}
-        >
-          {compact ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
-        </button>
         <nav aria-label={t('navigation')}>
           {groups.map((group) => (
             <div
@@ -270,7 +281,7 @@ export function App() {
             <span>{t('localService')}</span>
           </div>
           <div className="toolbar-actions">
-            <span className="service-state" data-state={state}>
+            <span className="service-state" data-state={status} role="status">
               <i aria-hidden="true" />
               {t(status)}
             </span>
@@ -289,11 +300,7 @@ export function App() {
         </header>
         <main className="page" id="page-content" tabIndex={-1}>
           <Suspense
-            fallback={
-              <p className="route-loading" role="status">
-                {t('working')}
-              </p>
-            }
+            fallback={<StatusNotice kind="loading" title={t('working')} />}
           >
             <Routes>
               <Route
@@ -391,22 +398,29 @@ export function App() {
                       >
                         <h2 id="settings-title">{t('appearance')}</h2>
                         <p>{t('settingsDescription')}</p>
-                        <label className="setting-row">
-                          <span>{t('theme')}</span>
-                          <select
-                            value={theme}
-                            onChange={(event) => {
-                              if (isTheme(event.target.value))
-                                patch({ theme: event.target.value });
-                            }}
-                          >
-                            {themes.map((value) => (
-                              <option value={value} key={value}>
-                                {t(value)}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
+                        <fieldset className="theme-options">
+                          <legend>{t('theme')}</legend>
+                          <div className="segmented-control">
+                            {themes.map((value) => {
+                              const Icon = themeIcons[value];
+                              return (
+                                <label key={value}>
+                                  <input
+                                    type="radio"
+                                    name="wirevanta-theme"
+                                    value={value}
+                                    checked={theme === value}
+                                    onChange={() => patch({ theme: value })}
+                                  />
+                                  <span>
+                                    <Icon size={15} aria-hidden="true" />
+                                    {t(value)}
+                                  </span>
+                                </label>
+                              );
+                            })}
+                          </div>
+                        </fieldset>
                         <label className="setting-row">
                           <span>{t('language')}</span>
                           <select

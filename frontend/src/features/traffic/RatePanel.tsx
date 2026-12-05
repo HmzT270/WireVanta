@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { StatusNotice } from '../../shared/ui/StatusNotice';
 import { formatBytes, useAdapterRates, useTelemetry } from './telemetry';
 
 const RateChart = lazy(() => import('./RateChart'));
@@ -31,11 +32,21 @@ export function SampleState({
                 : query.isPending || source === 'starting'
                   ? 'working'
                   : null;
-  return state ? (
-    <p className="measurement-state" role="status">
-      {t(state)}
-    </p>
-  ) : null;
+  if (!state) return null;
+  return (
+    <StatusNotice
+      title={t(state)}
+      kind={
+        query.isError && !query.data
+          ? 'error'
+          : state === 'working'
+            ? 'loading'
+            : state === 'staleMeasurement' || state === 'measurementDegraded'
+              ? 'warning'
+              : 'unavailable'
+      }
+    />
+  );
 }
 
 export function RatePanel({ overview = false }: { overview?: boolean }) {
@@ -56,6 +67,9 @@ export function RatePanel({ overview = false }: { overview?: boolean }) {
     overview || lastPoint === undefined
       ? points
       : points.filter((point) => point.at >= lastPoint - minutes * 60_000);
+  const hasMeasurements = visible.some(
+    (point) => point.down !== null || point.up !== null,
+  );
   return (
     <section className="measurement-panel" aria-label={t('liveTraffic')}>
       <div className="measurement-heading">
@@ -135,16 +149,29 @@ export function RatePanel({ overview = false }: { overview?: boolean }) {
           </div>
         )}
       </div>
-      {visible.length > 1 && (
+      {hasMeasurements ? (
         <>
           <div className="rate-legend">
             <span>{t('download')}</span>
             <span>{t('upload')}</span>
           </div>
-          <Suspense fallback={<p>{t('working')}</p>}>
+          <Suspense
+            fallback={
+              <div className="chart-placeholder" role="status">
+                {t('loadingChart')}
+              </div>
+            }
+          >
             <RateChart points={visible} />
           </Suspense>
         </>
+      ) : (
+        current &&
+        query.data?.adapterStatus === 'ready' && (
+          <div className="chart-placeholder" role="status">
+            {t('waitingForRateSample')}
+          </div>
+        )
       )}
     </section>
   );
