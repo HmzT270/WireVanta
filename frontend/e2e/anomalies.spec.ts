@@ -32,7 +32,20 @@ test('explains an anomaly and lets the user mark or restore it', async ({
             protocolMinor: 5,
             capabilities: [],
           },
-          'history.series': { series: [] },
+          'history.series': { series: [{ key: 'nic0', label: 'Ethernet' }] },
+          'history.query': {
+            points: [
+              {
+                startUtcMs: String(Number(request.payload.toUtcMs) - 900_000),
+                download: '1048576',
+                upload: '0',
+                recordedMinutes: 15,
+              },
+            ],
+            download: '1048576',
+            upload: '0',
+            recordedMinutes: 15,
+          },
           'analytics.anomalies': { events: [{ ...anomaly }] },
         };
         if (
@@ -107,6 +120,19 @@ test('explains an anomaly and lets the user mark or restore it', async ({
     await page.reload();
     const header = page.getByRole('columnheader', { name: heading });
     await expect(header).toBeVisible();
+    const values = page.locator('.analytics-layout .metric-grid strong');
+    await expect(values).toHaveCount(6);
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    await expect
+      .poll(() =>
+        values.evaluateAll((elements) => {
+          const positions = elements.map(
+            (element) => element.getBoundingClientRect().top,
+          );
+          return Math.max(...positions) - Math.min(...positions);
+        }),
+      )
+      .toBeLessThanOrEqual(1);
     await expect
       .poll(() =>
         header.evaluate((element) => {

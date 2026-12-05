@@ -281,7 +281,9 @@
   "noResponse": "Noch keine Antwort",
   "version": "Anwendungsversion",
   "privacy": "Datenzugriff",
-  "privacyValue": "Lokal auf diesem Computer",
+  "privacyValue": "Messwerte und Einstellungen werden auf diesem Computer gespeichert.",
+  "comparisonUnavailable": "Kein Vergleich",
+  "historyChartUtc": "Die Diagrammzeiten sind in UTC angegeben.",
   "aboutDescription": "WireVanta zeigt die Netzwerkaktivität unter Windows lokal an.",
   "settingsDescription": "Änderungen gelten für dieses Windows-Profil.",
   "skip": "Zum Inhalt"

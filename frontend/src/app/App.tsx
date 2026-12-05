@@ -493,7 +493,21 @@ export function App() {
                     <div className="about-layout">
                       <section className="settings about-product">
                         <h2>
-                          WireVanta{' '}
+                          <img
+                            src={brandDark}
+                            className="brand-icon brand-icon-dark"
+                            alt=""
+                            width={28}
+                            height={28}
+                          />
+                          <img
+                            src={brandLight}
+                            className="brand-icon brand-icon-light"
+                            alt=""
+                            width={28}
+                            height={28}
+                          />
+                          WireVanta
                           <span className="mono">{__WIREVANTA_VERSION__}</span>
                         </h2>
                         <p>{t('aboutDescription')}</p>

@@ -522,10 +522,11 @@ p {
 }
 .about-product h2 {
   display: flex;
-  justify-content: space-between;
+  align-items: center;
   gap: 12px;
 }
-.about-product h2 span {
+.about-product h2 .mono {
+  margin-inline-start: auto;
   font-size: 0.875rem;
 }
 @media (min-width: 1100px) {
@@ -915,6 +916,7 @@ p {
 .anomaly-panel .data-table :is(th, td) {
   white-space: normal;
   overflow-wrap: anywhere;
+  hyphens: auto;
 }
 .anomaly-panel .data-table {
   min-width: 520px;
@@ -925,9 +927,9 @@ p {
 .analytics-layout .metric-grid {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 128px), 1fr));
 }
-.analytics-layout .metric-grid span {
-  display: block;
-  min-block-size: 2.8em;
+.analytics-layout .metric-grid > div {
+  grid-row: span 2;
+  grid-template-rows: subgrid;
 }
 .analytics-layout {
   display: grid;

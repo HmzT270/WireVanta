@@ -188,7 +188,7 @@ export function HistoryPage({ analytics = false }: { analytics?: boolean }) {
                   <span>{t('previousChange')}</span>
                   <strong className="mono">
                     {trend === undefined
-                      ? '—'
+                      ? t('comparisonUnavailable')
                       : new Intl.NumberFormat(locale, {
                           style: 'percent',
                           maximumFractionDigits: 1,
@@ -221,6 +221,7 @@ export function HistoryPage({ analytics = false }: { analytics?: boolean }) {
             {data?.recordedMinutes ? (
               <>
                 {hasOpenBucket && <p>{t('usageOpenBucket')}</p>}
+                <p>{t('historyChartUtc')}</p>
                 <div className="rate-legend">
                   <span>{t('download')}</span>
                   <span>{t('upload')}</span>

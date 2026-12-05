@@ -281,7 +281,9 @@
   "noResponse": "Henüz yanıt yok",
   "version": "Uygulama sürümü",
   "privacy": "Veri erişimi",
-  "privacyValue": "Bu bilgisayarla sınırlı",
+  "privacyValue": "Ölçümler ve tercihler bu bilgisayarda saklanır.",
+  "comparisonUnavailable": "Karşılaştırma yok",
+  "historyChartUtc": "Grafikteki saatler UTC olarak gösterilir.",
   "aboutDescription": "WireVanta, Windows ağ etkinliğini bu bilgisayarda gösterir.",
   "settingsDescription": "Değişiklikler bu Windows profiline uygulanır.",
   "skip": "İçeriğe geç"
