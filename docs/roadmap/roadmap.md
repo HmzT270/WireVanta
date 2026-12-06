@@ -23,4 +23,4 @@ Fazlar sırayla yürütülür. Faz raporu, ayrıntılı commit ve push tamamland
 | 16 | [Design System & Complete UI Redesign](phases/phase-16.md) | 17 ekran ve gerçek WebView2 |
 | 17 | [User Experience & Functional Improvements](phases/phase-17.md) | Kimlik, sorgu ve güvenli işlevler |
 | 18 | [Installer, Branding & Installation Experience](phases/phase-18.md) | Reader onboarding, gerçek 1.0.0 upgrade ve rollback |
-| 19 | [Final Regression, Quality Assurance & v1.1.0](phases/phase-19.md) | `9e73a01` adayı mühürlü. Yerel kalite ve galeri doğrulandı. [Üretim kabulü BLOCKED](../release/production-acceptance.md#güncel-mühürlü-aday) |
+| 19 | [Final Regression, Quality Assurance & v1.1.0](phases/phase-19.md) | `e64ae70` hibrit kabul adayı mühürlü. Yerel kalite ve galeri doğrulandı. [Üretim kabulü BLOCKED](../release/production-acceptance.md#güncel-mühürlü-aday) |

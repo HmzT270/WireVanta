@@ -1,6 +1,6 @@
 # Phase 19 aday ve kabul raporu
 
-6 Aralık 2026. **Güncel yerel aday mühürlü. Üretim ve nihai aday dizinine aktarım BLOCKED.** Önceki kısa Windows VM koşuları kendi adayına bağlı kalır. Güncel adayın kısa Windows ve fiziksel referans kabulleri aşağıda ayrı izlenir. Ana Windows üzerindeki mevcut v1.0.0 kurulumu ve veriler korundu. Yayın veya tag oluşturulmadı.
+6 Aralık 2026. **Hibrit kabul adayı `e64ae70` mühürlü. Kişisel kullanım ve üretim kabulü BLOCKED.** Önceki kısa Windows VM koşuları kendi adayına bağlı kalır. Ana Windows üzerindeki mevcut v1.0.0 kurulumu ve veriler korundu. Yayın veya tag oluşturulmadı.
 
 ## Faz sonuçları
 
@@ -55,7 +55,7 @@ WireVanta-Test, Windows 11 Pro x64 build 26300, 16 GiB RAM ve 4 vCPU. WireVanta-
 
 - Tam npm denetiminde yalnız geliştirme araçlarının kullandığı `minimatch` 11.0.9 için düşük önem dereceli bir bulgu saptandı. Geçişli paket kilidi 11.0.10'a güncellendi. Kilitli `npm ci` ve tam `npm audit` 0 bulgu verdi. ESLint, TypeScript, Prettier, Vite, 15 Vitest ve 25 Playwright yeniden başarılı. [GHSA-3924-r96c-gp9w](https://github.com/advisories/GHSA-3924-r96c-gp9w)
 
-## Güncel mühür ve doğrulama
+## Önceki mühür ve doğrulama (`9e73a01`)
 
 - **PASS · Kaynak ve yerel kalite.** `9e73a0110163fb8107ba9ad09c2432973c86d039`, temiz `main` ve doğrulanmış `origin/main` üzerinden mühürlendi. CI #39 ve C#/JavaScript/TypeScript CodeQL #17 başarılı. Locked restore/NuGet audit all, Release build (0 uyarı/0 hata), .NET format, 203 .NET, 15 Vitest ve 25 Playwright başarılı. `npm audit` ve staged Gitleaks 0 bulgu. [CI](https://github.com/HmzT270/WireVanta/actions/runs/47581467338) · [CodeQL](https://github.com/HmzT270/WireVanta/actions/runs/47581467186)
 - **Kapsam.** Raporlanan .NET assembly'lerinde üretilen protobuf ve migration scaffolding hariç satır kapsamı %85,17 (3.361/3.946). TrafficWorker %100 satır / %91,66 dal, ReadersClaim %100 / %100, InstallerReaders **%5,68 / %10,00**. Native Windows entegrasyonu ve kapsamı açıktır. Ham Cobertura SHA-256 `5F420308594B7C3507F6C3B9F2DB8A57881D6BBD84595196A0E81D8E5CE7041D`. Vitest'in ölçtüğü kaynaklar %86,66 / %78,64, köprü %100 / %91,30, telemetri %95,12 / %86,20, gözlem sorgusu %100 / %100 ve geçmiş modülü %54,28 / %25,00. Kapsam JSON SHA-256 `656002ED8906EB3FE5A2D71765494869A19E3CEA15A292189BD6CBE6E071E7BB`.
@@ -74,10 +74,38 @@ Mühür SHA-256 `46B6666A32459C28357EA5AD278E027EE7627B158045CD4E48034DA5977CD88
 
 MSI içindeki Desktop DLL SHA-256 `7D4F47D13C6BB9EA6E26D6054E4A8B5C6F72BFC7A51DBE94360F82A7B9223898`, Service DLL SHA-256 `C679B91A9C17C03E560C65A8862304FFE62EC6B151AA5B61EDAF43034CF5F473`. Kurulu EXE ve DLL geri okuması yeni adayda **NOT RUN**.
 
-### Güncel adayın bekleyen Windows kabulleri
+### Önceki adayın bekleyen Windows kabulleri
 
 - **BLOCKED · Kısa VM ön kontrolü.** Paketleme sonrası ana Windows'ta 11,06 GiB kullanılabilir fiziksel RAM, 31,63/69,06 GiB commit ve C: üzerinde 233,09 GiB boş alan ölçüldü. 16 GiB WireVanta-Test ve 4 GiB WireVanta-Peer kapalı kaldı. Geçerli adayda gerçek LocalService ve ETW, 10 burst/120 gönderici ve sekiz ayrı geç TCP4/TCP6 atfı, kurulu WebView2, gerçek Windows Sistem teması, Readers ve yeni etkileşimli oturum, üç dilde profil/tercih, upgrade/rollback, GPO, VPN ve firewall koşulmadı. Önceki aday kanıtı ve başarısızlıkları korunur.
 - **BLOCKED / NOT RUN · Referans ortam.** Phase 15 bağımsız peer kapasitesi, tam olay/s ve yük matrisi, aynı katman ±%2 adaptör doğruluğu, 15 dk yüksek yük, resmi idle, normal yük, soak ve p95 kabulleri açık. Gerçek uyku/devam için fiziksel Windows, runtime yokken offline için temiz yetkili imaj gerekir. SmartScreen **NOT RUN**. Authenticode, WireVanta dosyalarında **NotSigned**. Üretim **BLOCKED**.
+
+## Hibrit kabul adayının sonuçları
+
+- **PASS · Görsel ve işlevsel düzeltme (`296fcef`).** `App.tsx`, `DashboardActivity.tsx`, `QuotaSummary.tsx` ve ortak `theme.css` ile canlı trafik, bağlantı ve ölçüm sağlığı ayrıldı. Aynı görünen adlarda ayrı PID gösterilir. `DataTable.tsx`, `TrafficPages.tsx`, `AnomalyPanel.tsx` ve `HistoryPages.tsx` sayısal başlıkları sağa hizalar ve Analiz bağdaştırıcı adını kelimenin ortasından kesmez. `history.ts` boş aralığı gerçek sıfırdan ayırır. `FirewallPages.tsx`, `NetworkPages.tsx`, `OperationsPages.tsx` ve EN/DE/TR sözlükleri olay ayrıntılarını, kural/rota/etiket/tanılama durumlarını ve bildirim eylemlerini netleştirir. Rapor kaydetme sonucu seçilen kaynak, zaman aralığı ve dosya biçimine bağlanır. Yerel renk hesaplarında yeni durum metinleri ve birincil düğme ≥4,70:1.
+- **PASS · Kalite ve regresyon (`e64ae70`).** Kilitli restore ve NuGet audit all, Release build (0 uyarı/0 hata), .NET format, **205 .NET**, **15 Vitest**, **26 Playwright**, ESLint, TypeScript ve Prettier geçti. npm audit ve staged Gitleaks 0 bulgu. 17 ekran dokuz tema/dil birleşiminde açıldı. Analiz için dar alanda klavye kaydırması, UTC geçmiş aralığı, rapor kaydetme/iptal/dosya hatası ve Readers hizmet durumları kapsandı. CI #41'de Başlatılıyor metnini iki kez bulan zamanlama hatası giderildi. Aynı iki worker düzeninde 26 test geçti. [İlk CI sonucu](https://github.com/HmzT270/WireVanta/actions/runs/47639785911) · [Son CI](https://github.com/HmzT270/WireVanta/actions/runs/47640162222) · [C#/JS/TS CodeQL](https://github.com/HmzT270/WireVanta/actions/runs/47640162093)
+- **Kapsam.** Belirtilen .NET kapsam sınırında %85,17 satır (3.361/3.946). TrafficWorker %100 satır / %91,66 dal. ReadersClaim %100/%100. InstallerReaders **%5,68/%10,00**. Yeni testler farklı grup sahipliğinde yazmanın atlandığını ve bağımsız Windows geri okuma hatası temsilinde üyeliğin doğrulanmadığını sınar. Gerçek SAM/registry sonucu açıktır. Cobertura SHA-256 `58C824239CFEB4A66C48A9E7011DE13F6C50617093D3D16D1A38E0E08E35C90D`. Vitest'in ölçtüğü kaynaklarda %88,97 satır / %81,73 dal. Ön yüz rapor SHA-256 `1F67318B7E0EB670DEBF07E77DAF8A8AFD0D0BA9A976A50627EBC35FC815FDEF`.
+- **PASS · Yalıtılmış gerçek WebView2.** Geliştirme WPF'ye kopyalanan `index.html`, galeri derlemesinin giriş dosyasıyla eşleşti. Galerinin 37 frontend dosyası da MSI içeriğiyle birebir doğrulandı. Ayrı profil ve Named Pipe üzerinden gerçek Windows adaptör oranları okundu. Frontend giriş SHA-256 `C4DB2B90ED0748389EE907B6E330380B20A3F45D11540E860E3A1A57A6D89CE2`. Başlangıç JS 476,77 kB / gzip 147,65 kB. Geç yüklenen grafik 503,24 kB ve mevcut Vite boyut uyarısı açık.
+- **PASS · Galeri.** `C:\Users\T_451\OneDrive\Masaüstü\WireVanta-v1.1.0-Final-Screenshots\Candidate-e64ae70` dizininde 17 ekran için 51 güncel 1920×1080 tarayıcı PNG'si. Türkçe Sistem, İngilizce Koyu, Almanca Açık. Ayrı Historical dizininde önceki mühürlü adayın bir kurulu WebView2 görüntüsü var. 52 PNG masaüstüne kopyalandıktan sonra yeniden doğrulandı. Galeri manifest SHA-256 `62327D70D94DED9C6FC0C50D2EB11BF69487DABDD75E5A1B7EC45D9D754F13E8`.
+
+### Aday bütünlüğü ve kimliği
+
+Temiz kaynak `e64ae705d15b365089e266874ac1d29d3e12528a`, IPC 1.12, Release self-contained win-x64. Mühür SHA-256 `560E288459F4D50BD0387E5DDB19AE1511772E4BFEC620B2B702EB264A2344DB`. Tam dizin `C:\Users\T_451\OneDrive\Masaüstü\projects\WireVanta\artifacts\candidates\1.1.0\e64ae705d15b365089e266874ac1d29d3e12528a\package`. Süreç sekiz aday dosyasını, 158 bileşenli SBOM'u, üç MSI dilini, gömülü MSI eşliğini, Microsoft imzalı WebView2 yükünü ve test içeriğinin paket dışında kaldığını doğruladı. Teslim edilmiş v1.0.0 MSI ve Burn hash'i ile `b6f933b` ve `9e73a01` adaylarının sekizer dosyası yeniden doğrulandı.
+
+| Dosya | Bayt | SHA-256 | Authenticode |
+|---|---:|---|---|
+| `WireVanta-1.1.0-win-x64.msi` | 163.729.408 | `5905D41D3112A816B5588C77C46A88CC0C6CFDBF84C54E6D1C8822317E08AA1C` | NotSigned |
+| `WireVanta-Setup-1.1.0-win-x64.exe` | 452.480.743 | `613D1530E9AC71C3F034C2A22A0E6E11ADCA19CBB465221745C36474275D5B40` | NotSigned |
+| `WireVanta.Desktop.exe` | 172.544 | `4BD1047C8C6237131A40D4E8B08F79AB3785883BB4246312B41019CBD62131B7` | NotSigned |
+| `WireVanta.Service.exe` | 162.304 | `4E6F1AAEC8F1B41635FA2189B8CB8887FC2A9301FE91D0041EF6E996E91F20D3` | NotSigned |
+
+MSI içindeki Desktop DLL SHA-256 `B23D2C31B422303999FF734F1CC579C03399D0E8F73970696F61618C881DFF11`, Service DLL SHA-256 `6D75059688142C75C8FBE29CB6EC75107DBE998C4C81EB8C5789D81529F9CE4D`. Ayrı test türevi SHA-256 `D653EF75CB50709A1EEE3846DA270A15A61E2DCF360FF3E0FADB3E24E58EEED5`. Kurulu aday EXE/DLL geri okuması **NOT RUN**.
+
+### Ana Windows ve VM sonuçları
+
+- **PASS · Salt okunur ön kontrol.** Windows 11 Pro x64 build 26300, Ryzen 7 9800X3D (8 çekirdek/16 iş parçacığı), 31,06 GiB fiziksel RAM ve NVMe sistem diski. Windows S3 ve hazırda bekletmeyi listeliyor. Sorgu sırasında CBS ve Windows Update yeniden başlatma anahtarları kapalıydı. Ana Windows'ta 1.0.0 Desktop ve Service kayıtlı, hizmet `NT AUTHORITY\LocalService` ile `Running`. ProgramData ve yerel profil kökleri mevcut. Kurulu dosyalara veya hizmete müdahale edilmedi.
+- **BLOCKED · Gerçek VM.** Son ön kontrolde 14,19 GiB kullanılabilir RAM, 23,70/67,06 GiB commit ve C: üzerinde 223,86 GiB boşluk ölçüldü. WireVanta-Test 16 GiB ve WireVanta-Peer 4 GiB ile kapalı. Yeni adayda kurulum, upgrade/rollback, Readers/UAC ve yeni etkileşimli oturum, ETW/peer, firewall, GPO, VPN, gerçek WebView2 ve native ekran görüntüleri koşulmadı. Kapalı VM'lerde heartbeat ve konuk oturumu doğrulaması başlamadı.
+- **BLOCKED / NOT RUN · Fiziksel aday kabulü.** Ana Windows yükseltmesi yedekleme ve açık yetki bekliyor. Gerçek üretim pipe/ETW, verinin ve tercihlerin korunduğu yükseltme, kurulu ekranlar, rapor dosyasına yazma ve S3 uyku/devam bekliyor. Resmî 10/30 dakika ve 24 saat performansı, p95, 1.000 satır/1 Hz, 25 MiB/s ve ±%2 doğruluk ölçülmedi. 3.596 gerçek kuyruk olay kaybının nedeni önceki kayıtta belirsiz. Runtime eksik offline **BLOCKED**, SmartScreen **NOT RUN**. Eşikler korunur.
+- **BLOCKED · Kişisel kullanım ve üretim.** Güncel adayın temel hizmet ve veri koruma kanıtı açık. Kişisel kurulum için masaüstü EXE kopyası ve resmî release aktarımı bekliyor. Önceki adayların gerçek Windows başarıları ve başarısızlıkları geçmişte korunur. [Hibrit güvenli yükseltme adımları](../phases/phase-19.md#hibrit-windows-kabulü-ve-güvenli-yükseltme)
 
 ## Kurulum ve kaldırma
 

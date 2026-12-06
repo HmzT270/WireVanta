@@ -31,7 +31,7 @@ Geçmiş FAIL, NOT RUN ve BLOCKED sonuçları ile PASS ölçümleri [Phase 13 ra
 
 ## WireVanta 1.1.0 aday kabulü
 
-Üretim durumu **BLOCKED**. İlk tablo `b6f933b4b15fd5db0c5ae9ef479c72a9e6b76c77` adayının tarihsel sonuçlarını korur. Güncel mühürlü adayın sonuçları son bölümde kendi hash'leriyle izlenir. v1.0.0 tarihsel kayıtları yukarıdadır.
+Üretim durumu **BLOCKED**. İlk tablo `b6f933b4b15fd5db0c5ae9ef479c72a9e6b76c77` adayının tarihsel sonuçlarını korur. `9e73a01` ve güncel `e64ae70` ayrı mühür kayıtlarıdır. v1.0.0 tarihsel kayıtları yukarıdadır.
 
 | Kontrol | v1.1.0 durumu | Gereken kanıt |
 |---|---|---|
@@ -53,9 +53,9 @@ Bağlayıcı süreler, sınırlar ve geçmiş kanıtlar [v1.1.0 planında](../ro
 
 Mühürlü yerel aday `b6f933b4b15fd5db0c5ae9ef479c72a9e6b76c77` kaynaklarından üretilmiştir. Paket dosya zinciri ile yükseltme ve onarım sonrasında kurulu EXE baytları doğrulanmıştır. Zorunlu açık kabuller ve `artifacts/releases/1.1.0` aktarımı bekliyor. [Phase 19 sonuçları ve hash'ler](../roadmap/reports/phase-19-report.md)
 
-### Güncel mühürlü aday
+### Önceki mühürlü aday (`9e73a01`)
 
-Kaynak `9e73a0110163fb8107ba9ad09c2432973c86d039`, mühür SHA-256 `46B6666A32459C28357EA5AD278E027EE7627B158045CD4E48034DA5977CD881`. Önceki adayın paketleri ve Windows sonuçları kendi kimliğini korur. [Yeni paket dosyaları ve hash'ler](../roadmap/reports/phase-19-report.md#güncel-mühür-ve-doğrulama)
+Kaynak `9e73a0110163fb8107ba9ad09c2432973c86d039`, mühür SHA-256 `46B6666A32459C28357EA5AD278E027EE7627B158045CD4E48034DA5977CD881`. Önceki adayın paketleri ve Windows sonuçları kendi kimliğini korur. [Önceki paket dosyaları ve hash'ler](../roadmap/reports/phase-19-report.md)
 
 | Güncel kontrol | Durum | Kanıt veya engel |
 |---|---|---|
@@ -70,3 +70,23 @@ Kaynak `9e73a0110163fb8107ba9ad09c2432973c86d039`, mühür SHA-256 `46B6666A3245
 | Runtime yokken offline kurulum | BLOCKED | Ayrıca yetkilendirilmiş temiz Windows imajı gerekir |
 | SmartScreen ve imza | NOT RUN · NotSigned | SmartScreen gerçek dosya kökeni ve mevcut güvenlik politikasıyla gözlemlenecek. WireVanta MSI, Burn ve uygulama EXE'leri imzasız |
 | `artifacts/releases/1.1.0` aktarımı | BLOCKED | Zorunlu üretim kabulleri açık |
+
+### Güncel mühürlü aday
+
+Kaynak `e64ae705d15b365089e266874ac1d29d3e12528a`, mühür SHA-256 `560E288459F4D50BD0387E5DDB19AE1511772E4BFEC620B2B702EB264A2344DB`. [Aday dosyaları ve hash'ler](../roadmap/reports/phase-19-report.md#aday-bütünlüğü-ve-kimliği)
+
+| Kabul | Durum | Kanıt veya engel |
+|---|---|---|
+| Yerel kalite, CI, CodeQL, üç dilli MSI/Burn içeriği ve 51 güncel görsel | PASS | 205 .NET, 15 Vitest, 26 Playwright. 37 frontend dosyası MSI ile eşleşti |
+| Ana Windows salt okunur başlangıç envanteri | PASS | 1.0.0 LocalService çalışıyor. 31,06 GiB fiziksel bellek, NVMe ve S3 desteği doğrulandı |
+| V1.0.0 yükseltme, gerçek rollback, veri koruma, üç dil, repair/downgrade/keep/purge | BLOCKED | WireVanta-Test 16 GiB için kullanılabilir RAM yetersiz. Kişisel yükseltme yetki ve veri koruma doğrulaması bekliyor |
+| LocalService, üretim pipe, erişim reddi, Readers/UAC, yeni oturum, GPO/SCM/Firewall ve VPN | BLOCKED | Kısa konuk koşusu başlatılmadı |
+| Dört protokol/aile, 10 burst/120 gönderici ve sekiz geç TCP atfı | BLOCKED | Güncel adayda gerçek ETW koşusu yapılmadı |
+| Gerçek kurulu WebView2, Sistem teması, DPI, tepsi, başlangıç, rapor dışa aktarma ve ekran görüntüleri | NOT RUN | Yerel geliştirme smoke ve yalıtılmış galeri tamamlandı. Kurulu güncel aday ortamı bekleniyor |
+| Phase 15 peer, 25 MiB/s, adaptör ±%2, birleştirilmiş kaynak ve p95 | NOT RUN | İzole peer ve referans pencere, aynı mühürlü paketle ölçüm gerekir |
+| 10 dk idle, 30 dk normal, 24 saat soak | NOT RUN | Güncel adayda resmî süreli koşu yok. Tarihsel 30 dk FAIL ve soak NOT RUN kayıtları korunur |
+| Fiziksel uyku/devam | BLOCKED | S3 kullanılabilir. Güncel aday kurulumu ve kullanıcıyla zamanlanan fiziksel geçiş gerekir |
+| WebView2 Runtime eksik offline | BLOCKED | Ayrı yetkili temiz Windows gerektirir |
+| SmartScreen ve Authenticode | NOT RUN · NotSigned | WireVanta paketleri ve uygulama EXE'leri imzasız. Gömülü Microsoft Runtime imzası geçerli |
+| Kişisel kullanım ve masaüstü Burn kopyası | BLOCKED | Aynı mühürle temel kurulum, hizmet ve veri koruma kanıtı açık |
+| Üretim ve `artifacts/releases/1.1.0` aktarımı | BLOCKED | Üretim kabulleri tamamlanmadı |
