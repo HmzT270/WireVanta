@@ -109,9 +109,12 @@ Yeni hizmet neslinde kısa gerçek fiziksel doğruluk ve veri koruma kanıtı ki
 |---|---|---|
 | `e64ae70` tanıtımlı Başlat kısayolu simgesi | FAIL | Kurulu `.lnk` için `IconLocation` boş. Aynı legacy MSI satırında simge tanımı yok. Ürün hedefi ve kurulu EXE simgesi doğrulandı |
 | `27309db` MSI simge kaynağı, Burn zinciri ve paket bütünlüğü | PASS · Yerel ve kaynak CI | MSI simge akışı Desktop EXE ile birebir. Burn içi ve bağımsız MSI aynı. Sekiz dosya yeniden doğrulandı, MSI ve Burn `NotSigned` |
-| Yeni adayda temiz kurulum/yükseltme ve Windows kabuk simgeleri | BLOCKED | Üç dilli aday mühürlü. Son ön kontrolde 14.187 MiB kullanılabilir RAM, Test VM 16 GiB. Yeni Windows görsel kanıtı açık |
-| Resmî 600 sn idle | BLOCKED | Son adayın gerçek kurulumu ve yeterli referans ortamı gerekir |
-| Resmî 1.800 sn normal | BLOCKED | Idle PASS ve dört protokolü kullanan bağımsız izole eş gerekir. Mevcut host kullanılabilir RAM'i iki VM gereksiniminin altında |
+| `27309db` temiz kurulum, gerçek yükseltme ve Windows kabuk simgeleri | PASS · Kısa konuk | Temiz EN MSI ve gerçek v1.0.0 → DE MSI kurulumu. SQLite, geçmiş, tercihler, Readers SID ve iki üye korundu. Başlat, Windows Arama, görev çubuğu ve tepsi PNG kanıtı alındı |
+| `27309db` LocalService, IPC ve kısa trafik | PASS · Kısa konuk | LocalService, `UNRESTRICTED`, IPC 1.12 ve sıfır TCP dinleyicisi. Yetkili konuk hesabıyla dört loopback vakasında 589.824 ETW ve socket baytı eşleşti, kayıp 0 |
+| `27309db` standart etkileşimli Reader oturum yenilemesi | BLOCKED | Eski standart belirteçte Windows erişimi reddetti. Yeni etkileşimli oturumun Named Pipe ve veri okuması açık |
+| `e64ae70` → `27309db` kişisel geçiş | NOT RUN | Aynı MSI ProductCode/sürüm ve farklı PackageCode nedeniyle ayrı VM geçiş/geri dönüş denemesi, doğrulanmış yedek ve ana Windows izni gerekir |
+| Resmî 600 sn idle | BLOCKED | Aynı mühürlü adayın 16 GiB ve SSD kriterini karşılayan fiziksel Windows'ta kurulu olması gerekir. Host yeni aday kurulumu ayrı yetki. Kısa 8 GiB konuk doğrulaması tamamlandı |
+| Resmî 1.800 sn normal | BLOCKED | Idle PASS ve dört protokolü kullanan bağımsız izole eş gerekir. Peer yalnız VM iç ağına bağlı, mevcut host kullanılabilir RAM'i iki VM gereksiniminin altında |
 | 24 saat kesintisiz soak | NOT RUN | Bu çalışmanın kapsamı dışındadır |
 
-Mevcut kişisel aday `e64ae70` korunur. Başlat simgesi düzeltmesinin yeni adayına önceki Windows kabulü aktarılmaz. Üretim **BLOCKED**. [Başlat simgesi ve ortam ölçümü](../roadmap/reports/phase-19-report.md#başlat-menüsü-simgesi-ve-resmî-süreli-kabul)
+Mevcut kişisel aday `e64ae70` korunur. `27309db` için yalnız kendi mühürlü baytlarıyla elde edilen sonuçlar geçerlidir. Üretim **BLOCKED**. [Yeni adayın Windows ve referans kabulleri](../roadmap/reports/phase-19-report.md#başlat-simgesi-adayının-windows-kabulü)
