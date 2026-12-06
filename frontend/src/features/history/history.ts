@@ -88,9 +88,13 @@ export function includesOpenBucket(
   grainMinutes: number,
 ): boolean {
   return (
-    window?.points.some(({ startUtcMs }) => {
+    window?.points.some(({ startUtcMs, recordedMinutes }) => {
       const start = Number(startUtcMs);
-      return start <= sampledAt && start + grainMinutes * 60_000 > sampledAt;
+      return (
+        recordedMinutes > 0 &&
+        start <= sampledAt &&
+        start + grainMinutes * 60_000 > sampledAt
+      );
     }) ?? false
   );
 }
@@ -143,7 +147,9 @@ export function usageChart(
   grainMs: number,
 ) {
   const data = new Map(
-    window.points.map((point) => [Number(point.startUtcMs), point]),
+    window.points
+      .filter((point) => point.recordedMinutes > 0)
+      .map((point) => [Number(point.startUtcMs), point]),
   );
   const points = [];
   for (let at = Math.floor(from / grainMs) * grainMs; at < to; at += grainMs) {

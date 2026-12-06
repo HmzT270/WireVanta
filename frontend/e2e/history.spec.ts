@@ -70,7 +70,11 @@ test('reads recorded usage and saves a quota for the selected adapter', async ({
                 toUtcMs: String(Date.parse('2026-12-04T10:15:00Z')),
                 grainMinutes: 15,
               })
-                ? 'saved'
+                ? request.payload.includeLabel
+                  ? 'file-error'
+                  : request.payload.format === 'json'
+                    ? 'cancelled'
+                    : 'saved'
                 : 'invalid',
           },
         };
@@ -132,6 +136,24 @@ test('reads recorded usage and saves a quota for the selected adapter', async ({
   await expect(page.getByText('4 KiB', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Save report' }).click();
   await expect(page.getByText('Report saved.', { exact: true })).toBeVisible();
+  await page
+    .getByRole('combobox', { name: 'File format' })
+    .selectOption('json');
+  await expect(page.getByText('Report saved.', { exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Save report' }).click();
+  await expect(
+    page.getByText('Save cancelled.', { exact: true }),
+  ).toBeVisible();
+  await page.getByRole('checkbox', { name: /include/i }).check();
+  await expect(page.getByText('Save cancelled.', { exact: true })).toHaveCount(
+    0,
+  );
+  await page.getByRole('button', { name: 'Save report' }).click();
+  await expect(
+    page.getByText('The report could not be written to that file.', {
+      exact: true,
+    }),
+  ).toBeVisible();
   await page.getByRole('link', { name: 'Quotas' }).click();
   await expect(page.getByText('Asia/Shanghai', { exact: false })).toBeVisible();
   await page

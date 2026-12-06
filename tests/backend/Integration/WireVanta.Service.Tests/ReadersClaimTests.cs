@@ -127,6 +127,29 @@ public sealed class ReadersClaimTests
         Assert.False(confirmed);
     }
 
+    [Fact]
+    public void DifferentGroupOwnershipRejectsBeforeReadingOrWritingMembership()
+    {
+        var membershipReads = 0;
+        var writes = 0;
+        Assert.False(InstallerReaders.GrantVerifiedReader(Group, User, () => Other,
+            (_, _) => ++membershipReads > 0, _ => writes++));
+        Assert.Equal(0, membershipReads);
+        Assert.Equal(0, writes);
+    }
+
+    [Fact]
+    public void UnavailableIndependentMembershipReadbackDoesNotConfirmGrant()
+    {
+        var writes = 0;
+        var failure = new InvalidOperationException("Membership readback unavailable.");
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            InstallerReaders.GrantVerifiedReader(Group, User, () => Group,
+                (_, _) => writes == 0 ? false : throw failure, _ => writes++));
+        Assert.Same(failure, error);
+        Assert.Equal(1, writes);
+    }
+
     private sealed class Clock : TimeProvider
     {
         private long ticks;

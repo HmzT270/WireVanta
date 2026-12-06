@@ -58,7 +58,16 @@ export function DashboardActivity() {
           <dl className="details dashboard-apps">
             {top.map((row) => (
               <div key={JSON.stringify([row.processId, row.name])}>
-                <dt>{row.name}</dt>
+                <dt>
+                  {row.name}
+                  {top.some(
+                    (other) => other !== row && other.name === row.name,
+                  ) && (
+                    <small className="mono dashboard-pid">
+                      PID {row.processId}
+                    </small>
+                  )}
+                </dt>
                 <dd className="mono">
                   {formatBytes(
                     (
@@ -102,14 +111,23 @@ export function DashboardMeasurementHealth() {
             ? 'working'
             : 'measurementUnavailable';
   return (
-    <section className="measurement-panel">
-      <h2>{t('measurementHealth')}</h2>
-      {query.isError && sample && <p role="status">{t('staleMeasurement')}</p>}
+    <section className="measurement-panel overview-measurement">
+      <div className="measurement-heading">
+        <h2>{t('measurementHealth')}</h2>
+        <span
+          className="status-label"
+          data-tone={
+            query.isError || state === 'degraded'
+              ? 'danger'
+              : state === 'ready'
+                ? 'positive'
+                : 'neutral'
+          }
+        >
+          {t(query.isError && sample ? 'staleMeasurement' : etwStatus)}
+        </span>
+      </div>
       <dl className="details">
-        <div>
-          <dt>ETW</dt>
-          <dd>{t(etwStatus)}</dd>
-        </div>
         <div>
           <dt>{t('etwLost')}</dt>
           <dd className="mono">{sample?.etwLostEvents ?? '—'}</dd>

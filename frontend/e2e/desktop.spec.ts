@@ -61,6 +61,7 @@ test('reader onboarding sends no identity and requires Windows sign-in after mem
 for (const [state, copy] of [
   ['not-installed', 'WireVanta service is not installed'],
   ['stopped', 'Start the WireVanta service, then refresh the connection.'],
+  ['starting', 'Starting'],
   ['running', 'Could not reach the local service. Refresh the connection.'],
   ['unknown', 'Could not reach the local service. Refresh the connection.'],
 ] as const) {
@@ -100,7 +101,8 @@ for (const [state, copy] of [
       });
     }, state);
     await page.goto('/');
-    await expect(page.getByText(copy, { exact: true })).toBeVisible();
+    const connection = page.getByRole('region', { name: 'Service connection' });
+    await expect(connection.getByText(copy, { exact: true })).toBeVisible();
     if (state !== 'stopped') {
       await expect(page.getByText(/^Start the WireVanta service/)).toHaveCount(
         0,

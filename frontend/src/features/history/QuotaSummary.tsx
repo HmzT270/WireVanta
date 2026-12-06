@@ -51,35 +51,39 @@ export function QuotaCard({ quota }: { quota: QuotaInfo }) {
         </div>
       </div>
       {ratio !== undefined && (
-        <progress
-          value={Math.min(1, ratio)}
-          max={1}
-          aria-label={t('quotaUsage')}
-          aria-valuetext={percentage}
-        />
+        <div className="quota-progress">
+          <progress
+            value={Math.min(1, ratio)}
+            max={1}
+            aria-label={t('quotaUsage')}
+            aria-valuetext={percentage}
+          />
+          <p>{t('quotaUsedPercentage', { percentage })}</p>
+        </div>
       )}
-      {percentage && <p>{t('quotaUsedPercentage', { percentage })}</p>}
-      {quota.periodStartUtcMs && quota.periodEndUtcMs ? (
-        <p>
-          {t('quotaPeriod', {
-            start: date.format(Number(quota.periodStartUtcMs)),
-            end: date.format(Number(quota.periodEndUtcMs)),
-          })}
-        </p>
-      ) : (
-        <p>{t('noQuotaPeriod')}</p>
-      )}
-      <p>{t('quotaZone', { timeZone: quota.policy.timeZone })}</p>
-      {quota.thresholds.length > 0 && (
-        <p>{t('quotaThreshold', { percent: quota.thresholds.at(-1) })}</p>
-      )}
-      {quota.projectedBytes !== undefined && (
-        <p>
-          {t('quotaProjection', {
-            bytes: formatBytes(quota.projectedBytes, i18n.language),
-          })}
-        </p>
-      )}
+      <div className="quota-period">
+        {quota.periodStartUtcMs && quota.periodEndUtcMs ? (
+          <p>
+            {t('quotaPeriod', {
+              start: date.format(Number(quota.periodStartUtcMs)),
+              end: date.format(Number(quota.periodEndUtcMs)),
+            })}
+          </p>
+        ) : (
+          <p>{t('noQuotaPeriod')}</p>
+        )}
+        <p>{t('quotaZone', { timeZone: quota.policy.timeZone })}</p>
+        {quota.thresholds.length > 0 && (
+          <p>{t('quotaThreshold', { percent: quota.thresholds.at(-1) })}</p>
+        )}
+        {quota.projectedBytes !== undefined && (
+          <p>
+            {t('quotaProjection', {
+              bytes: formatBytes(quota.projectedBytes, i18n.language),
+            })}
+          </p>
+        )}
+      </div>
     </section>
   );
 }

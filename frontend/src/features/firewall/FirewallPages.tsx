@@ -243,12 +243,18 @@ export function FirewallPage() {
                   {
                     accessorKey: 'enabled',
                     header: t('connectionState'),
-                    cell: ({ row }) =>
-                      t(
-                        row.original.enabled
-                          ? 'outboundBlocked'
-                          : 'ruleDisabled',
-                      ),
+                    cell: ({ row }) => (
+                      <span
+                        className="status-label"
+                        data-tone={row.original.enabled ? 'danger' : 'neutral'}
+                      >
+                        {t(
+                          row.original.enabled
+                            ? 'outboundBlocked'
+                            : 'ruleDisabled',
+                        )}
+                      </span>
+                    ),
                   },
                   {
                     id: 'change',
@@ -256,6 +262,9 @@ export function FirewallPage() {
                     cell: ({ row }) => (
                       <button
                         className="action-button"
+                        data-intent={
+                          row.original.enabled ? undefined : 'danger'
+                        }
                         disabled={!canAct}
                         type="button"
                         onClick={() =>
@@ -357,7 +366,7 @@ export function SecurityPage() {
                 },
                 {
                   accessorKey: 'label',
-                  header: t('connectionState'),
+                  header: t('securityEventDetail'),
                   cell: ({ row }) =>
                     row.original.kind === 'firewall'
                       ? t(

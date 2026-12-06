@@ -13,6 +13,7 @@
 - Kimliği doğrulanan uygulama grupları, süreç ayrıntıları ve varsa yerel ikon gösterir. İmaj yolu dışarı verilmez. Bağlantı sahipliği Windows üzerinden doğrulandığında isim gösterilir. Geçmiş eski uygulama adı kayıtlarını korur ve yeni doğrulanmış imaj serilerini ayrı gösterir.
 - Genel bakış adaptör hızı, bağlantı, ağ geçidi, uygulama, kota, ölçüm sağlığı ve açılır güvenlik özeti gösterir. Geçmiş ile Raporlar aynı kayıtlı UTC aralığını kullanır. Kota, kayıtlı zaman dilimine bağlıdır. Analiz mevcut 60 dakikalık yöntemini açıklar. 28 günlük sapma `WV-FUT-AN01` olarak açık.
 - Analiz tablosu referans ortalamasını ve eylemleri dar pencerede klavyeyle kaydırılabilir alanda tutar. Trafik görünümü gerçek örnek aralığını, kota görünümü kalan kullanımı ve UTC dönem sınırlarını gösterir. Cihaz etiketlerinde kaydetme ve iptal ayrıdır.
+- Genel bakış hizmet bağlantısı ile ölçüm durumunu ayrı gösterir. Aynı görünen uygulama adları örnekte PID ile ayırt edilir. Sayısal tablo başlıkları değerleriyle hizalanır. Geçmiş ölçüm olmayan aralıkları boş bırakır ve ölçülmüş sıfırı korur. Rapor sonucu kaydın başlatıldığı seçime bağlıdır. Firewall, bağdaştırıcı, tanılama ve bildirim durumlarının metinleri eylemlerden ayrılır.
 
 ## Kurulum ve erişim
 

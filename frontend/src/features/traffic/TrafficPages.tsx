@@ -249,8 +249,9 @@ export function ApplicationsPage() {
                 {
                   accessorKey: 'processId',
                   header: server.enabled ? t('applicationProcesses') : 'PID',
+                  meta: { numeric: true },
                   cell: ({ row }) => (
-                    <span className="mono application-traffic-value">
+                    <span className="mono">
                       {server.enabled
                         ? (row.original.processCount ?? '—')
                         : row.original.processId || '—'}
@@ -260,8 +261,9 @@ export function ApplicationsPage() {
                 {
                   accessorKey: 'downloadBytes',
                   header: t('download'),
+                  meta: { numeric: true },
                   cell: ({ row }) => (
-                    <span className="mono application-traffic-value">
+                    <span className="mono">
                       {formatBytes(row.original.downloadBytes, i18n.language)}
                     </span>
                   ),
@@ -269,8 +271,9 @@ export function ApplicationsPage() {
                 {
                   accessorKey: 'uploadBytes',
                   header: t('upload'),
+                  meta: { numeric: true },
                   cell: ({ row }) => (
-                    <span className="mono application-traffic-value">
+                    <span className="mono">
                       {formatBytes(row.original.uploadBytes, i18n.language)}
                     </span>
                   ),

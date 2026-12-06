@@ -362,7 +362,7 @@ export function App() {
                           className="overview-status"
                           aria-label={t('serviceConnection')}
                         >
-                          <div className="connection-copy">
+                          <div className="connection-copy" data-state={status}>
                             {query.isError && status !== 'versionMismatch' ? (
                               <Suspense fallback={connectionCopy}>
                                 <DesktopReaders fallback={connectionCopy} />

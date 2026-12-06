@@ -3,7 +3,16 @@ import {
   getCoreRowModel,
   useReactTable,
   type ColumnDef,
+  type RowData,
 } from '@tanstack/react-table';
+
+declare module '@tanstack/react-table' {
+  // The generic parameters must match TanStack's published ColumnMeta declaration.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  interface ColumnMeta<TData extends RowData, TValue> {
+    numeric?: boolean;
+  }
+}
 
 export function DataTable<T>({
   data,
@@ -30,7 +39,11 @@ export function DataTable<T>({
           {table.getHeaderGroups().map((group) => (
             <tr key={group.id}>
               {group.headers.map((header) => (
-                <th scope="col" key={header.id}>
+                <th
+                  scope="col"
+                  key={header.id}
+                  data-numeric={header.column.columnDef.meta?.numeric}
+                >
                   {flexRender(
                     header.column.columnDef.header,
                     header.getContext(),
@@ -44,7 +57,10 @@ export function DataTable<T>({
           {table.getRowModel().rows.map((row) => (
             <tr key={row.id}>
               {row.getVisibleCells().map((cell) => (
-                <td key={cell.id}>
+                <td
+                  key={cell.id}
+                  data-numeric={cell.column.columnDef.meta?.numeric}
+                >
                   {flexRender(cell.column.columnDef.cell, cell.getContext())}
                 </td>
               ))}

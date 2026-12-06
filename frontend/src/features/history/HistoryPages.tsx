@@ -253,24 +253,37 @@ export function HistoryPage({ analytics = false }: { analytics?: boolean }) {
                   {
                     accessorKey: 'download',
                     header: t('download'),
+                    meta: { numeric: true },
                     cell: ({ row }) => (
                       <span className="mono">
-                        {formatBytes(row.original.download, locale)}
+                        {formatBytes(
+                          row.original.recordedMinutes
+                            ? row.original.download
+                            : undefined,
+                          locale,
+                        )}
                       </span>
                     ),
                   },
                   {
                     accessorKey: 'upload',
                     header: t('upload'),
+                    meta: { numeric: true },
                     cell: ({ row }) => (
                       <span className="mono">
-                        {formatBytes(row.original.upload, locale)}
+                        {formatBytes(
+                          row.original.recordedMinutes
+                            ? row.original.upload
+                            : undefined,
+                          locale,
+                        )}
                       </span>
                     ),
                   },
                   {
                     accessorKey: 'recordedMinutes',
                     header: t('recordedMinutes'),
+                    meta: { numeric: true },
                   },
                 ]}
               />

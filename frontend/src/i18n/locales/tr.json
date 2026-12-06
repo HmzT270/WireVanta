@@ -119,7 +119,7 @@
   "gatewayNotice": "Yerel ağ geçidi yanıt vermiyor.",
   "firewallNotice": "Bir güvenlik duvarı olayı kaydedildi.",
   "noticeRead": "Okundu",
-  "markRead": "Okundu işaretle",
+  "markRead": "Okundu olarak işaretle",
   "noNotifications": "Bildirim yok.",
   "unreadOnly": "Yalnızca okunmamış",
   "unreadInSample": "Son {{total}} bildirimin {{unread}} tanesi okunmamış",
@@ -242,6 +242,7 @@
   "localEndpoint": "Yerel uç nokta",
   "remoteEndpoint": "Uzak uç nokta",
   "connectionState": "Durum",
+  "securityEventDetail": "Olay ayrıntısı",
   "noConnections": "Filtrelerle eşleşen bağlantı yok.",
   "tcpState": {
     "Listen": "Dinliyor",

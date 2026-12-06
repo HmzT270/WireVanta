@@ -59,8 +59,20 @@ export function DiagnosticsPage() {
     dateStyle: 'short',
     timeStyle: 'short',
   });
-  const describe = (value: z.infer<typeof status>) =>
-    t(`diagnosticStatus.${value}`);
+  const describe = (value: z.infer<typeof status>) => (
+    <span
+      className="status-label"
+      data-tone={
+        value === 'ready'
+          ? 'positive'
+          : value === 'skipped'
+            ? 'neutral'
+            : 'danger'
+      }
+    >
+      {t(`diagnosticStatus.${value}`)}
+    </span>
+  );
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     run.mutate();
@@ -179,20 +191,23 @@ export function ReportsPage() {
     ? seriesKey
     : (rows[0]?.key ?? '');
   const preview = useUsageWindow(category, key, start, end, grainMinutes);
+  const payload = {
+    format,
+    includeLabel,
+    window: {
+      category,
+      key,
+      fromUtcMs: String(start),
+      toUtcMs: String(end),
+      grainMinutes,
+    },
+  };
   const save = useMutation({
-    mutationFn: () =>
-      requestNative('report.export', result, undefined, {
-        format,
-        includeLabel,
-        window: {
-          category,
-          key,
-          fromUtcMs: String(start),
-          toUtcMs: String(end),
-          grainMinutes,
-        },
-      }),
+    mutationFn: (request: typeof payload) =>
+      requestNative('report.export', result, undefined, request),
   });
+  const matchesSelection =
+    JSON.stringify(save.variables) === JSON.stringify(payload);
   const outcomes: Record<string, string> = {
     saved: 'reportSaved',
     cancelled: 'reportCancelled',
@@ -304,18 +319,33 @@ export function ReportsPage() {
           ) : null}
           <button
             className="action-button"
+            data-intent="primary"
             type="button"
             disabled={!preview.data?.recordedMinutes || save.isPending}
-            onClick={() => save.mutate()}
+            onClick={() => save.mutate(payload)}
           >
             {t('saveReport')}
           </button>
-          {save.data && (
-            <p role="status">
+          {matchesSelection && save.data && (
+            <p
+              role="status"
+              className="status-label"
+              data-tone={
+                save.data.outcome === 'saved'
+                  ? 'positive'
+                  : save.data.outcome === 'cancelled'
+                    ? 'neutral'
+                    : 'danger'
+              }
+            >
               {t(outcomes[save.data.outcome] ?? 'unavailable')}
             </p>
           )}
-          {save.isError && <p role="status">{t('unavailable')}</p>}
+          {matchesSelection && save.isError && (
+            <p className="status-label" data-tone="danger" role="status">
+              {t('unavailable')}
+            </p>
+          )}
         </section>
       </div>
     </>
@@ -420,21 +450,30 @@ export function NotificationsPage() {
               {
                 id: 'read',
                 header: t('notificationState'),
+                cell: ({ row }) => (
+                  <span
+                    className="status-label"
+                    data-tone={row.original.read ? 'neutral' : 'info'}
+                  >
+                    {t(row.original.read ? 'noticeRead' : 'noticeUnread')}
+                  </span>
+                ),
+              },
+              {
+                id: 'mark-read',
+                header: t('ruleAction'),
                 cell: ({ row }) =>
                   row.original.read ? (
-                    t('noticeRead')
+                    '—'
                   ) : (
-                    <span className="page-actions">
-                      <span className="notice-unread">{t('noticeUnread')}</span>
-                      <button
-                        className="action-button"
-                        type="button"
-                        disabled={mark.isPending}
-                        onClick={() => mark.mutate(row.original.id)}
-                      >
-                        {t('markRead')}
-                      </button>
-                    </span>
+                    <button
+                      className="action-button"
+                      type="button"
+                      disabled={mark.isPending}
+                      onClick={() => mark.mutate(row.original.id)}
+                    >
+                      {t('markRead')}
+                    </button>
                   ),
               },
             ]}

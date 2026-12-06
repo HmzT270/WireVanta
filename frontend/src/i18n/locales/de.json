@@ -242,6 +242,7 @@
   "localEndpoint": "Lokaler Endpunkt",
   "remoteEndpoint": "Entfernter Endpunkt",
   "connectionState": "Status",
+  "securityEventDetail": "Ereignisdetail",
   "noConnections": "Keine Verbindungen entsprechen den Filtern.",
   "tcpState": {
     "Listen": "Wartet auf Verbindung",

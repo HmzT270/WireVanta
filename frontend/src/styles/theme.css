@@ -387,6 +387,9 @@ a {
   padding: 16px;
   border-bottom: 1px solid var(--line);
 }
+.connection-copy[data-state='ready'] h2 {
+  color: var(--success);
+}
 .reader-access .action-button {
   margin-block-start: 8px;
 }
@@ -406,6 +409,12 @@ a {
 }
 .overview-traffic .rate-chart {
   height: clamp(176px, 35vh, 326px);
+}
+.overview-traffic .measurement-panel:first-child .metric-grid strong {
+  font-size: clamp(1.25rem, 2vw, 1.65rem);
+}
+.overview-measurement .details > div {
+  padding-inline: 0;
 }
 .dashboard-activity {
   display: grid;
@@ -434,6 +443,12 @@ a {
 .dashboard-apps dt {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+.dashboard-pid {
+  margin-inline-start: 8px;
+  font-size: 0.75rem;
+  color: var(--muted);
+  white-space: nowrap;
 }
 h1 {
   font-size: clamp(24px, 2.25vw, 30px);
@@ -546,7 +561,7 @@ p {
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 6px;
-  padding: 14px 16px;
+  padding: 16px;
 }
 .connection + .measurement-panel {
   margin-top: 16px;
@@ -661,9 +676,9 @@ p {
   background: var(--table-heading);
   font-weight: 640;
 }
-.application-traffic-value {
-  display: block;
+.data-table [data-numeric='true'] {
   text-align: end;
+  font-variant-numeric: tabular-nums;
 }
 .connection-endpoint {
   white-space: normal;
@@ -676,7 +691,10 @@ p {
   background: var(--accent-soft);
 }
 .data-table tbody tr:hover {
-  box-shadow: inset 0 -1px var(--control-line);
+  background: color-mix(in srgb, var(--accent-soft) 45%, var(--panel));
+}
+.data-table tbody tr:has([aria-pressed='true']):hover {
+  background: var(--accent-soft);
 }
 .data-table tbody tr:last-child td {
   border-bottom: 0;
@@ -760,10 +778,16 @@ p {
 .adapter-summary summary strong {
   margin-inline-start: 4px;
 }
-.adapter-summary summary span {
+.adapter-summary summary > span {
   margin-inline-start: 10px;
   color: var(--muted);
   font-size: 0.8125rem;
+}
+.adapter-status {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
 }
 .adapter-summary .details {
   display: grid;
@@ -817,14 +841,21 @@ p {
   border: 1px solid var(--control-line);
   background: var(--control);
   border-radius: 4px;
-  padding: 7px 10px;
-  font-weight: 570;
+  min-height: 34px;
+  padding: 5px 11px;
+}
+.action-button {
+  display: inline-block;
+  font-weight: 620;
+  line-height: 1.45;
+  text-align: center;
 }
 .action-button:not(:disabled) {
   cursor: pointer;
 }
 .action-button:disabled {
   opacity: 0.55;
+  cursor: not-allowed;
 }
 .action-button:not(:disabled):hover {
   background: var(--table-heading);
@@ -841,7 +872,37 @@ p {
 }
 .action-button[data-intent='danger'] {
   color: var(--danger);
+  border-color: var(--danger);
   background: var(--danger-surface);
+}
+.action-button[data-intent='danger']:not(:disabled):hover {
+  background: color-mix(in srgb, var(--danger-surface) 88%, var(--danger));
+}
+.action-button:not(:disabled):active {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.status-label {
+  display: inline-block;
+  padding: 2px 7px;
+  color: var(--muted);
+  background: var(--surface);
+  border-radius: 4px;
+  font-size: 0.8125rem;
+  font-weight: 590;
+  line-height: 1.45;
+  white-space: normal;
+}
+.status-label[data-tone='positive'] {
+  color: var(--success);
+  background: var(--success-surface);
+}
+.status-label[data-tone='danger'] {
+  color: var(--danger);
+  background: var(--danger-surface);
+}
+.status-label[data-tone='info'] {
+  color: var(--accent);
+  background: var(--accent-soft);
 }
 .firewall-layout {
   display: grid;
@@ -870,6 +931,21 @@ p {
 }
 .quota-card {
   margin: 12px 0;
+}
+.quota-card .metric-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 104px), 1fr));
+}
+.quota-progress p {
+  margin-block: 4px 10px;
+}
+.quota-period {
+  border-top: 1px solid var(--line);
+  padding-block-start: 4px;
+  font-size: 0.8125rem;
+}
+.quota-period p {
+  max-width: none;
+  margin-block: 4px;
 }
 .desktop-settings {
   margin-top: 12px;
@@ -920,6 +996,10 @@ p {
 }
 .anomaly-panel .data-table {
   min-width: 520px;
+}
+.anomaly-panel .data-table th:nth-child(2) {
+  overflow-wrap: normal;
+  hyphens: none;
 }
 .anomaly-panel .action-button {
   white-space: normal;

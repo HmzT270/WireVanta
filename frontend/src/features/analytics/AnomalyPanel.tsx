@@ -90,6 +90,7 @@ export function AnomalyPanel() {
             {
               accessorKey: 'measuredBytes',
               header: t('observedUsage'),
+              meta: { numeric: true },
               cell: ({ row }) =>
                 formatBytes(row.original.measuredBytes, i18n.language),
             },
@@ -102,6 +103,7 @@ export function AnomalyPanel() {
             {
               accessorKey: 'score',
               header: t('deviationScore'),
+              meta: { numeric: true },
               cell: ({ row }) => number.format(row.original.score),
             },
             {

@@ -242,6 +242,7 @@
   "localEndpoint": "Local endpoint",
   "remoteEndpoint": "Remote endpoint",
   "connectionState": "State",
+  "securityEventDetail": "Event detail",
   "noConnections": "No connections match these filters.",
   "tcpState": {
     "Listen": "Listening",

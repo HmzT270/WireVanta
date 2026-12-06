@@ -121,10 +121,20 @@ export function AdaptersPage() {
           >
             <summary>
               <strong>{item.name}</strong>
-              <span>
-                {item.kind} · {t(item.up ? 'adapterUp' : 'adapterDown')}
-                {item.defaultV4 && ` · ${t('adapterDefaultV4')}`}
-                {item.defaultV6 && ` · ${t('adapterDefaultV6')}`}
+              <span className="adapter-status">
+                <span>{item.kind}</span>
+                <span
+                  className="status-label"
+                  data-tone={item.up ? 'positive' : 'neutral'}
+                >
+                  {t(item.up ? 'adapterUp' : 'adapterDown')}
+                </span>
+                {item.defaultV4 && (
+                  <span className="status-label">{t('adapterDefaultV4')}</span>
+                )}
+                {item.defaultV6 && (
+                  <span className="status-label">{t('adapterDefaultV6')}</span>
+                )}
               </span>
             </summary>
             <dl className="details">
@@ -220,6 +230,7 @@ function DeviceLabel({ device }: { device: Neighbor }) {
         className="device-label"
         maxLength={64}
         aria-label={`${t('deviceLabel')} ${device.address}`}
+        placeholder={t('deviceLabel')}
         value={draft ?? label}
         onChange={(event) => {
           setDraft(event.target.value);
@@ -250,7 +261,11 @@ function DeviceLabel({ device }: { device: Neighbor }) {
         </span>
       )}
       {status && (
-        <span role="status">
+        <span
+          className="status-label"
+          data-tone={status === 'saved' ? 'positive' : 'danger'}
+          role="status"
+        >
           {t(status === 'saved' ? 'deviceLabelSaved' : 'deviceLabelSaveError')}
         </span>
       )}

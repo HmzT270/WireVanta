@@ -3,6 +3,7 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 import { expect, test } from 'vitest';
 import {
+  includesOpenBucket,
   usageChart,
   useQuota,
   useUsageSeries,
@@ -10,28 +11,29 @@ import {
 } from './history';
 
 test('usage chart distinguishes measured zero from an unmeasured interval', () => {
-  const chart = usageChart(
-    {
-      points: [
-        {
-          startUtcMs: '900000',
-          download: '0',
-          upload: '0',
-          recordedMinutes: 1,
-        },
-      ],
-      download: '0',
-      upload: '0',
-      recordedMinutes: 1,
-    },
-    0,
-    1800000,
-    900000,
-  );
+  const window = {
+    points: [
+      { startUtcMs: '0', download: '0', upload: '0', recordedMinutes: 0 },
+      {
+        startUtcMs: '900000',
+        download: '0',
+        upload: '0',
+        recordedMinutes: 1,
+      },
+    ],
+    download: '0',
+    upload: '0',
+    recordedMinutes: 1,
+  };
+  const chart = usageChart(window, 0, 2700000, 900000);
   expect(chart).toEqual([
     { at: 0, down: null, up: null },
     { at: 900000, down: 0, up: 0 },
+    { at: 1800000, down: null, up: null },
   ]);
+  expect(includesOpenBucket(window, 0, 15)).toBe(false);
+  expect(includesOpenBucket(window, 900000, 15)).toBe(true);
+  expect(includesOpenBucket(window, 1800000, 15)).toBe(false);
 });
 
 test('requests the exact UTC window and keeps missing quota usage unknown', async () => {
