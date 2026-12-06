@@ -21,7 +21,7 @@
 | 16 | DELIVERED | Yerel tasarım revizyonu, tarayıcıda 17 ekran, yerel WebView2 smoke ve giriş paketi optimizasyonu. Gerçek verili nihai görsel inceleme Phase 17 sonrasında, kalan Windows kabulleri Phase 19'da açık. [Phase 16 raporu](reports/phase-16-report.md) |
 | 17 | DELIVERED · VM kabulü açık | IPC 1.12, doğrulanmış uygulama kimliği, sunucu sayfalama ve 17 ekranın yerel regresyonu. [Phase 17 raporu](reports/phase-17-report.md) |
 | 18 | DELIVERED · VM kabulü açık | Dar Readers akışı, makine kurulum dili, MSI/Burn ve yerel içerik denetimi. [Phase 18 raporu](reports/phase-18-report.md) |
-| 19 | BLOCKED · Hibrit kabul adayı mühürlü | `e64ae70` için CI, CodeQL, 205 .NET / 15 Vitest / 26 Playwright, paket zinciri ve 51 güncel PNG doğrulandı. Kısa Windows kabulü host belleği, fiziksel aday kabulü güvenli yükseltme ve yetki bekliyor. Önceki adayların kanıtları korunur. [Phase 19 raporu](reports/phase-19-report.md) |
+| 19 | BLOCKED · Kritik VM kabulü ilerliyor | `e64ae70` için 8 GiB WireVanta-Test'te MSI yükseltme/rollback, SQLite ve Readers koruma, IPC 1.12, gerçek Reader oturumu ve kısa ETW doğrulandı. Kalan Burn ve fiziksel yükseltme kanıtları açık. Önceki adayların kanıtları korunur. [Phase 19 raporu](reports/phase-19-report.md) |
 
 ## Yetki ve kabul kaydı
 
@@ -30,6 +30,7 @@
 - Görsel ve teknik revizyon onayı, önceki geçici Phase 17 bekleme kararını kaldırdı. Phase 15–16 yerel kapanışından sonra Phase 17–19 sırasıyla ilerler. Yalnız açıkça tanımlanan sistem ve performans kabulleri Phase 19'a ertelendi.
 - 5 Aralık 2026. Kullanıcı, 16 GiB ayarıyla yalnız WireVanta-Test'te mühürlü Phase 19 adayının kısa kabulüne izin verdi. Fiziksel referans kabulleri ve uzun testler ayrı kaldı.
 - Phase 19 nihai planı görsel/işlevsel düzeltmeleri, bağlayıcı Phase 15 ölçüm ayrıntılarını, Readers güvenlik kabulünü ve CI doğrulanmış ayrı aday zincirini içerir. [Nihai kabul ayrıntıları](phases/phase-19.md)
+- 6 Aralık 2026. WireVanta-Test için geçici 8 GiB ve kritik VM kabulüyle doğrulanmış yedekten sonra ana Windows'ta mühürlü Burn yükseltmesi açıkça yetkilendirildi. Resmî referans performansı ve fiziksel uyku ayrı zamanlanır.
 
 - Proje kişisel ve ticari değil. Kullanıcı WiX 7.0.1 OSMF EULA v1.1'i kabul etti ve proje kapsamlı restore, MSI ve Burn build onayı verdi.
 - Kullanıcı Phase 13 işlemlerini yalnız WireVanta-Test ve WireVanta-Peer ile sınırladı. GuestControl, geçici test servisi, VM içinde izole VPN ve yerel test politikası, ilgili firewall kaynakları ve temizliğe izin verdi. Windows standart hesap ile yönetici belirteçleri ayrı tutulur. Ana Windows'ta servis ve yönetici işlemleri kapsam dışı.

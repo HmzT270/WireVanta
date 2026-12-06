@@ -79,10 +79,10 @@ Kaynak `e64ae705d15b365089e266874ac1d29d3e12528a`, mühür SHA-256 `560E288459F4
 |---|---|---|
 | Yerel kalite, CI, CodeQL, üç dilli MSI/Burn içeriği ve 51 güncel görsel | PASS | 205 .NET, 15 Vitest, 26 Playwright. 37 frontend dosyası MSI ile eşleşti |
 | Ana Windows salt okunur başlangıç envanteri | PASS | 1.0.0 LocalService çalışıyor. 31,06 GiB fiziksel bellek, NVMe ve S3 desteği doğrulandı |
-| V1.0.0 yükseltme, gerçek rollback, veri koruma, üç dil, repair/downgrade/keep/purge | BLOCKED | WireVanta-Test 16 GiB için kullanılabilir RAM yetersiz. Kişisel yükseltme yetki ve veri koruma doğrulaması bekliyor |
-| LocalService, üretim pipe, erişim reddi, Readers/UAC, yeni oturum, GPO/SCM/Firewall ve VPN | BLOCKED | Kısa konuk koşusu başlatılmadı |
-| Dört protokol/aile, 10 burst/120 gönderici ve sekiz geç TCP atfı | BLOCKED | Güncel adayda gerçek ETW koşusu yapılmadı |
-| Gerçek kurulu WebView2, Sistem teması, DPI, tepsi, başlangıç, rapor dışa aktarma ve ekran görüntüleri | NOT RUN | Yerel geliştirme smoke ve yalıtılmış galeri tamamlandı. Kurulu güncel aday ortamı bekleniyor |
+| V1.0.0 yükseltme, gerçek rollback, veri koruma, üç dil, repair/downgrade/keep/purge | PASS · MSI ve temiz offline Burn | 8 GiB konukta gerçek MSI yükseltme ve SQLite karşılaştırması geçti. Burn → Burn yükseltmesi ayrı koşuda. Ana Windows yedeği ve yükseltmesi açık |
+| LocalService, üretim pipe, erişim reddi, Readers/UAC ve yeni oturum | PASS · Kısa konuk | İki Windows kimliği ve audit, üye öncesi reddi, eski token reddi, yeni oturumda IPC 1.12. GPO, firewall/SCM ve VPN geniş kabulleri açık |
+| Dört protokol/aile, 10 burst/120 gönderici ve sekiz geç TCP atfı | PASS · Kısa konuk | ETW ve Winsock baytları eşleşti. ETW/kuyruk kaybı 0. Resmî referans yük koşuları açık |
+| Gerçek kurulu WebView2, Sistem teması, DPI, tepsi, başlangıç, rapor dışa aktarma ve ekran görüntüleri | PASS · Konuk temel ekranları | Gerçek Overview, Applications, Connections, History. Ana Windows 17 ekran ve kalan yerel kullanım kabulleri açık |
 | Phase 15 peer, 25 MiB/s, adaptör ±%2, birleştirilmiş kaynak ve p95 | NOT RUN | İzole peer ve referans pencere, aynı mühürlü paketle ölçüm gerekir |
 | 10 dk idle, 30 dk normal, 24 saat soak | NOT RUN | Güncel adayda resmî süreli koşu yok. Tarihsel 30 dk FAIL ve soak NOT RUN kayıtları korunur |
 | Fiziksel uyku/devam | BLOCKED | S3 kullanılabilir. Güncel aday kurulumu ve kullanıcıyla zamanlanan fiziksel geçiş gerekir |
@@ -90,3 +90,5 @@ Kaynak `e64ae705d15b365089e266874ac1d29d3e12528a`, mühür SHA-256 `560E288459F4
 | SmartScreen ve Authenticode | NOT RUN · NotSigned | WireVanta paketleri ve uygulama EXE'leri imzasız. Gömülü Microsoft Runtime imzası geçerli |
 | Kişisel kullanım ve masaüstü Burn kopyası | BLOCKED | Aynı mühürle temel kurulum, hizmet ve veri koruma kanıtı açık |
 | Üretim ve `artifacts/releases/1.1.0` aktarımı | BLOCKED | Üretim kabulleri tamamlanmadı |
+
+6 Aralık 2026 kısa Windows koşusunda güncel mühür `e64ae70` için MSI yükseltme, gerçek kontrollü rollback, repair, kesin SQLite kayıt ve migration karşılaştırması, Readers SID ve üyeliği, LocalService/UNRESTRICTED ve IPC 1.12, iki kimlikli Reader audit, eski token reddi, yeni etkileşimli oturumda IPC 1.12 ve kısa TCP/UDP IPv4/IPv6 ETW ölçümü geçti. 8 GiB konukta 10 burst ve 120 gönderici, dört temel protokol/aile vakası ve sekiz gerçek geç TCP atfı doğrulandı. Kurulu WebView2'de Genel Bakış, Uygulamalar, Bağlantılar ve Geçmiş açıldı. Kalan Burn, fiziksel yedek/yükseltme ve üretim kabulleri bu koşunun dışında takip edilir. [Kısa konuk sonuçları](../roadmap/reports/phase-19-report.md#son-kabul-konuk-windows)
