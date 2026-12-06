@@ -21,7 +21,7 @@
 | 16 | DELIVERED | Yerel tasarım revizyonu, tarayıcıda 17 ekran, yerel WebView2 smoke ve giriş paketi optimizasyonu. Gerçek verili nihai görsel inceleme Phase 17 sonrasında, kalan Windows kabulleri Phase 19'da açık. [Phase 16 raporu](reports/phase-16-report.md) |
 | 17 | DELIVERED · VM kabulü açık | IPC 1.12, doğrulanmış uygulama kimliği, sunucu sayfalama ve 17 ekranın yerel regresyonu. [Phase 17 raporu](reports/phase-17-report.md) |
 | 18 | DELIVERED · VM kabulü açık | Dar Readers akışı, makine kurulum dili, MSI/Burn ve yerel içerik denetimi. [Phase 18 raporu](reports/phase-18-report.md) |
-| 19 | BLOCKED · Tarihsel fiziksel kayıp | `e64ae70` için konuk kabulü, fiziksel yükseltme, IPC 1.12 ve 17 gerçek ekran doğrulandı. 10 dk düşük yük, 15 dk olağan kullanım ve kısa loopback tanılamasında yeni kayıp oluşmadı. Önceki 2.293 kuyruk kaybının kesintiyle ilişkisi belirsiz. Kişisel paket teslimi ve üretim kabulü açık. [Phase 19 tanılaması](reports/phase-19-report.md#otomasyon-kesintisi-ve-fiziksel-trafik-kaybının-incelenmesi) |
+| 19 | Kişisel READY · Üretim BLOCKED | `e64ae70` yeni ana Windows hizmet neslinde veri bütünlüğü, 25 dk kayıpsız kısa tanılama ve 120 gerçek burst göndericisiyle birebir ETW/socket ölçümü doğrulandı. Mühürlü kişisel Burn ve manifest masaüstünde. Eski 2.293 kuyruk kaybı ve kalan üretim kabulleri korunur. [Yeni nesil doğrulaması](reports/phase-19-report.md#yeni-fiziksel-hizmet-nesli-ve-kişisel-kabul) |
 
 ## Yetki ve kabul kaydı
 

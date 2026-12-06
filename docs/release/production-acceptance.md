@@ -84,7 +84,9 @@ Kaynak `e64ae705d15b365089e266874ac1d29d3e12528a`, mühür SHA-256 `560E288459F4
 | Dört protokol/aile, 10 burst/120 gönderici ve sekiz geç TCP atfı | PASS · Kısa konuk | ETW ve Winsock baytları eşleşti. ETW/kuyruk kaybı 0. Resmî referans yük koşuları açık |
 | Fiziksel canlı ETW ve trafik doğruluğu | FAIL · Kuyruk kaybı | ETW aboneliği açık, ETW kaybı 0, kuyruk kaybı 2.293. Tepe derinliği 15.360 ile trafik giriş sınırına ulaştı. 60 saniyelik gözlemde sayaç artmadı. Fiziksel atıf `degraded` |
 | Kesinti sonrası fiziksel tanılama | PASS · Yeni kayıp yok | Aynı hizmet neslinde 10 dk düşük yük, 15 dk olağan kullanım ve dört göndericili 1 MiB TCP4 loopback. ETW ve kuyruk kaybı artmadı. Önceki 2.293 kayıp ile oturum boşluğu ilişkilendirilemedi. Tarihsel FAIL açık |
-| Fiziksel yeni hizmet nesli ve Desktop kapalı karşılaştırması | BLOCKED | Kontrollü hizmet yeniden başlatması ve kurulu uygulamayı normal biçimde kapatıp yeniden açma için onay bekleniyor |
+| Fiziksel yeni hizmet nesli ve Desktop kapalı karşılaştırması | PASS · Kısa fiziksel | Normal Desktop çıkışı ve açılışı, üretim Reader IPC 1.12, tek kontrollü hizmet yeniden başlatması, 103.664 SQLite geçmiş kaydının korunması ve 25 dk yeni nesil gözleminde ETW/kuyruk kaybı 0 |
+| Fiziksel yeni nesil TCP/UDP IPv4/IPv6 ve burst | PASS · Kısa fiziksel | 4 temel vaka ve 10 burst, 120 gerçek gönderici, socket ve ETW baytları birebir, atıf `ready`, ETW/kuyruk kaybı 0 |
+| Fiziksel yeni nesil gerçek geç TCP IPv4/IPv6 | BLOCKED | Fiziksel fixture gerekli kapanış sonrası olay sırasını üretmedi, 0/8. Kısa konukta aynı adayla doğrulanan 8 geç TCP olayı kendi kanıtında korunur |
 | Gerçek kurulu WebView2 ekranları | PASS · 17 fiziksel ekran | Türkçe/Koyu, 1278×1408 istemci alanı, 96 DPI. 17 PNG ve SHA-256 manifest yerelde doğrulandı |
 | Kurulu dil/tema matrisi, Sistem teması, ek DPI, tepsi ve gerçek rapor dosyası | NOT RUN · Tam matris | Görüntü kanıtı tek fiziksel tema/dil bileşimiyle sınırlı. Mevcut başlatma tercihi yükseltmede korundu |
 | Phase 15 peer, 25 MiB/s, adaptör ±%2, birleştirilmiş kaynak ve p95 | NOT RUN | İzole peer ve referans pencere, aynı mühürlü paketle ölçüm gerekir |
@@ -92,9 +94,11 @@ Kaynak `e64ae705d15b365089e266874ac1d29d3e12528a`, mühür SHA-256 `560E288459F4
 | Fiziksel uyku/devam | BLOCKED | S3 kullanılabilir. Kurulu adayın ölçüm hatası giderildikten sonra kullanıcıyla zamanlanan fiziksel geçiş gerekir |
 | WebView2 Runtime eksik offline | BLOCKED | Ayrı yetkili temiz Windows gerektirir |
 | SmartScreen ve Authenticode | NOT RUN · NotSigned | WireVanta paketleri ve uygulama EXE'leri imzasız. Gömülü Microsoft Runtime imzası geçerli |
-| Kişisel kullanım ve masaüstü Burn kopyası | BLOCKED | Kurulum, veri ve hizmet sağlığı doğrulandı. Fiziksel trafik ölçümünde 2.293 kuyruk kaybı açık |
+| Kişisel kullanım ve masaüstü Burn kopyası | READY | Yeni neslin kurulu doğruluğu, hizmet, Reader ve veri koruması doğrulandı. `WireVanta-v1.1.0` masaüstü kopyası ve manifest mühürle aynı. Burn `NotSigned` |
 | Üretim ve `artifacts/releases/1.1.0` aktarımı | BLOCKED | Üretim kabulleri tamamlanmadı |
 
 6 Aralık 2026 kısa Windows koşusunda `e64ae70` için dört protokol/aile vakası, 10 burst ve 120 gönderici, altı IPv4 ve iki IPv6 geç TCP atfı doğrulandı. Konuk ETW ve kuyruk kaybı sıfırdı. Fiziksel koşu ayrı kayıt altında tutulur. [Kısa konuk sonuçları](../roadmap/reports/phase-19-report.md#son-kabul-konuk-windows) · [Fiziksel Windows sonuçları](../roadmap/reports/phase-19-report.md#son-kabul-fiziksel-windows)
 
 Kesinti sonrası tanılama, kurulu adayda aynı işlem neslini ve başarılı standart kullanıcı IPC'sini doğruladı. Geçmiş kayıp sayacı korunur. Bu çalışma resmî performans veya ürün atıf doğruluğu kabulünü kapatmıyor. [Zaman çizelgesi ve tanılama kanıtı](../roadmap/reports/phase-19-report.md#otomasyon-kesintisi-ve-fiziksel-trafik-kaybının-incelenmesi)
+
+Yeni hizmet neslinde kısa gerçek fiziksel doğruluk ve veri koruma kanıtı kişisel kullanım için yeterli bulundu. Resmî üretim kapıları ve eski 2.293 olaylık fiziksel FAIL korunur. [Yeni nesil ve mühürlü kişisel kopya](../roadmap/reports/phase-19-report.md#yeni-fiziksel-hizmet-nesli-ve-kişisel-kabul)

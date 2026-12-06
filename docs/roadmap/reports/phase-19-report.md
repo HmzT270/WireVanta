@@ -1,6 +1,6 @@
 # Phase 19 aday ve kabul raporu
 
-6 Aralık 2026. **Hibrit kabul adayı `e64ae70` mühürlü. Kişisel kullanım ve üretim kabulü BLOCKED.** Ana Windows'ta v1.0.0'dan v1.1.0'a veri korumalı yükseltme tamamlandı. Fiziksel ölçümde kuyruk kaybı tespit edildi. Önceki kısa Windows VM koşuları kendi adayına bağlıdır. [Güncel fiziksel Windows kanıtı](#son-kabul-fiziksel-windows)
+6 Aralık 2026. **Hibrit kabul adayı `e64ae70` mühürlü. Kişisel kullanım READY, üretim kabulü BLOCKED.** Ana Windows'ta veri korumalı v1.1.0 yükseltmesi ve yeni hizmet neslinde fiziksel kısa doğrulama tamamlandı. Eski hizmet neslinin 2.293 kuyruk kaybı kanıtı korunur. [Yeni hizmet nesli ve kişisel kabul](#yeni-fiziksel-hizmet-nesli-ve-kişisel-kabul)
 
 ## Faz sonuçları
 
@@ -170,8 +170,46 @@ Düşük yük ve olağan kullanım pencerelerinde ETW'nin bildirdiği toplam ort
 
 **Karar.** Mevcut düşük gözlem yükü ve sınırlı burst kaybı yeniden üretmedi. Tarihsel 2.293 olayın tetikleyicisi doğrulanamadı. Kurulu adayın `degraded` durumu birikimli kayıpla birlikte kaldı. Ürün değişikliğini gerekçelendiren doğrulanmış neden yok. Mevcut aday ve kurulu dosyalar korunur. Kişisel kabul **BLOCKED** ve üretim kabulü **BLOCKED**. Bu tanılama, resmî performans sürelerinin, referans trafik matrisinin, fiziksel uyku/devamın, Runtime'sız offline kurulumun veya SmartScreen gözleminin yerine geçmez.
 
+## Yeni fiziksel hizmet nesli ve kişisel kabul
+
+6 Aralık 2026. Kaynak ve paket `e64ae70`. `32c46af` eski hizmet nesli kanıtını korur. Kullanıcı yalnız normal Desktop kapanış/açılışı ve tek, kontrollü WireVanta Service yeniden başlatmasına izin verdi.
+
+- **PASS · Yeniden başlatma öncesi kanıt.** Eski nesil PID 36940, başlangıç 14:48:46 TSİ. Üretim IPC 1.12 `ready`, ETW aboneliği aktif. Atıf `degraded`, ETW kaybı 0, kuyruk kaybı 2.293. Kuyruk derinliği 0, kümülatif tepe 15.360. Salt okunur eski nesil ETW makbuzu SHA-256 `86BC0214B353035114D6AC11E3FAEAC7C25E44852F166BD04820D95588BDEA76`.
+- **PASS · Geri yükleme kaynakları ve Desktop geçişi.** Korunan yedek makbuzunun SHA-256 değeri, ana yedek ve bağımsız geri yükleme kopyasının dosya hash'leri, iki kopyanın ve canlı SQLite'ın `integrity_check` sonucu doğrulandı. Desktop normal pencere kapama isteğinden sonra yaklaşık 100 ms içinde kapandı. Kapalıyken 20 saniyelik üç örnekte aynı hizmet nesli güncel adaptör ölçümleri yayımladı, yeni ETW ve kuyruk kaybı 0. Desktop açıldığında kurulu pencere ve standart kullanıcı üretim IPC 1.12 `ready` doğrulandı. Kapalı pencere kanıtı SHA-256 `18AC251D421DF5D4E6FE7AE7552BB5552F234991177D5CBFEC9D56155CF3036E`.
+- **FAIL · İlk yardımcı girişimi.** Windows PowerShell, `ServiceController` türünü yükleyemedi. Korunan günlükte durdurma isteği yok, eski PID ve başlangıç zamanı değişmedi. Yerel yardımcı ilgili Windows .NET assembly'sini açıkça yükleyecek biçimde düzeltildi. Ürün ve mühür değişmedi.
+- **PASS · Tek kontrollü SCM yeniden başlatması ve SQLite kalıcılığı.** SCM 20:04:55 TSİ'de `Stopped` bildirdi. Eski süreç kapandı. Yeni süreç PID 55092, başlangıç 20:04:55, yine LocalService ve UNRESTRICTED. Üretim Named Pipe IPC 1.12 `ready`, backend TCP dinleyicisi 0, tek WireVanta ETW oturumu ve 7023/7031/7034 hata kaydı 0. Canlı SQLite önce ve sonra `integrity_check` geçti. Aynı kapanış sınırındaki 103.664 geçmiş kaydının ve kotayı, ayarları, audit ile rollup'ları kapsayan tabloların satır parmak izleri eşleşti. Restart makbuzu SHA-256 `D064C26F8A30D2DE4B4CB17DB79174F789CF9298EA16E3242DE9D74F2A0922A9`.
+- **PASS · İlk ETW gözlemi.** Yeni oturum `starting` ve abone, ilk örnekte kabul edilen olay 0, ETW/kuyruk kaybı 0, kuyruk derinlik/tepe 0. İlk kabul edilmiş 25 olay 20:05:01'de örneklendi. İlk yaklaşık 15 saniyede 328 olay ve en fazla 62 kuyruk yüksekliği ölçüldü. Atıf `ready` durumuna ilk kez 20:08:31 örneğinde ulaştı. Kurulu Desktop bağlantı etiketini gösterdi ve Reader erişim istemi çıkmadı. Desktop ve altı WebView2 sürecinin toplam anlık özel çalışma kümesi 281.350.144 bayt ölçüldü.
+
+### Yeni nesil fiziksel ölçüm
+
+20:05–20:30 TSİ. Aynı PID 55092 için 151 benzersiz örnek var. Düşük yük ve olağan kullanım pencereleri sınırda bir örnek paylaşır. Her iki pencerede ETW ve kuyruk kayıp sayaçları 0 → 0. Kuyruk derinliği başlangıçta ve bitişte 0. Ölçülen en uzun örnek aralığı monotonik saatte 10.017 ms, UTC'de 10.018 ms. Eşik üstü boşluk 0.
+
+| Fiziksel tanılama | Süre / örnek | Kuyruk anlık örnek tepe / kayıtlı tepe | Hizmet ort. CPU / tepe özel çalışma kümesi | ETW ort. trafik |
+|---|---|---|---|---|
+| Düşük yük | 600,001 sn / 61 | 0 / 128 | %0,3040 / 96.235.520 bayt | 0,0071 MiB/s |
+| Olağan kullanım | 900,006 sn / 91 | 36 / 3.086 | %0,2706 / 86.982.656 bayt | 0,0604 MiB/s |
+
+Olağan kullanım boyunca atıf `ready` olarak kaldı. Host en az 12.948 MiB kullanılabilir RAM ve 213,42 GiB disk boşluğu gösterdi. En yüksek commit 32.701.722.624 / 72.000.851.968 bayt. Yerel 151 örnekli gözlem SHA-256 `06D1F1B4D6611ECA7012C534B7D6AC8209ED58C8DA112D1B3807B98313F66FB5`. Bu iki düşük hacimli pencere kısa fiziksel tanılamadır. Resmî süreli performans kabulleri ayrı izlenir.
+
+20:30:15–20:31:46 TSİ. Pasif gözlem tamamlandıktan sonra PID 55092 üzerinde yalnız IPv4/IPv6 loopback açıldı. Fixture'ın gönderen PID'leri ve alıcı PID'si üretim Named Pipe'dan okunan gerçek süreç atfıyla ayrı karşılaştırıldı.
+
+| Kısa fiziksel vaka | Bağımsız socket / ETW gönderilen / ETW alınan | Sonuç |
+|---|---|---|
+| TCP IPv4 | 262.144 / 262.144 / 262.144 bayt | PASS |
+| UDP IPv4 | 32.768 / 32.768 / 32.768 bayt | PASS |
+| TCP IPv6 | 262.144 / 262.144 / 262.144 bayt | PASS |
+| UDP IPv6 | 32.768 / 32.768 / 32.768 bayt | PASS |
+| 10 burst, 120 gerçek gönderen süreç | 17.694.720 / 17.694.720 / 17.694.720 bayt | PASS · 120/120 gönderici birebir eşleşti |
+| Fiziksel TCP IPv4/IPv6 süreç kapanışı sonrası geç teslim | 0 / 8 doğrulanmış olay | BLOCKED · Gerekli gerçek olay sırası oluşmadı |
+
+14 temel ve burst vakanın tamamında sapma %0, beklenmeyen süreç adı satırı 0, ETW ve kuyruk kaybı 0, atıf `ready`. Kuyruk derinliği önce ve sonra 0, kümülatif tepe 3.086. Kaynak örneklerinin ortalama hizmet CPU'su %0,3275, en yüksek özel çalışma kümesi 87.441.408 bayt. Kısa fixture genel çıkış kodu 1, çünkü ayrıca çalıştırdığı geç TCP kanıtı 0/8 kaldı. Daha önce aynı adayla gerçek Windows konuğunda doğrulanan altı IPv4 ve iki IPv6 geç TCP vakası kendi tarihsel sonuçlarıyla korunur. Fiziksel geç TCP kabulü açık. Trafik kanıtı SHA-256 `0974332A6C51FEDA82D397DA53B2CD4B3CBF415F36BE87C808985C3E14ABC131`, kaynak kanıtı `9537458E8BD54D7CDAF27E992DD658E803F1F242E3DE05DF9FBF4449065745B3`.
+
+**Kişisel kullanım READY.** Aynı mühür ve gerçek kurulu Windows üzerinde verinin yeniden başlatma boyunca korunması, LocalService ve IPC sağlığı, gerçek Desktop/Reader bağlantısı, kayıpsız yeni nesil gözlemi ve birebir TCP/UDP/burst süreç atfı doğrulandı. Önceki 2.293 kuyruk kaybı **FAIL** olarak geçmişte kalır ve tetikleyicisi belirsizdir. Masaüstündeki `WireVanta-v1.1.0` dizinine 452.480.743 baytlık `WireVanta-Setup-1.1.0-win-x64.exe` ve 639 baytlık `SHA256SUMS.txt` aynı mühürlü kaynaklardan kopyalandı. Hedef hash'leri sırasıyla `613D1530E9AC71C3F034C2A22A0E6E11ADCA19CBB465221745C36474275D5B40` ve `8E8FDAD3BC2A32183C3A4CE0EA2005AFA7AE9450CED8131522D0CE18C7F7E14E`. Hedef Burn `NotSigned`. Kurulu aday test sonrasında çalışıyor.
+
+**Üretim kabulü BLOCKED.** Fiziksel geç TCP, referans peer/yük ve süreli performans kabulleri, gerçek uyku/devam, Runtime bulunmayan temiz Windows'ta offline kurulum ve SmartScreen gözlemi açık. Diğer açık Windows kapsamı için üretim kabul matrisi geçerli. [Güncel matris](../../release/production-acceptance.md#güncel-mühürlü-aday)
+
 ## Kurulum ve kaldırma
 
-Kişisel kurulum ve üretim teslimi açıkken paketler mühürlü aday dizininde tutulur. Çevrimdışı WebView2 zinciri için Burn EXE kullanılır. Bağımsız MSI önceden mevcut WebView2 Runtime gerektirir. Kurulumdan önce paket SHA-256 değerini manifestle karşılaştır. Windows güvenlik uyarısında paketin gerçek imza ve köken durumunu kontrol et. Normal kaldırmada Windows'un Yüklü Uygulamalar sayfasından WireVanta'yı kaldır. Varsayılan işlem veriyi korur. Testte açık veri silme senaryosu yalnız yedek ve sahiplik doğrulamasıyla çalıştırılır.
+Kişisel kullanım için masaüstündeki aynı mühürlü Burn EXE çevrimdışı WebView2 zincirini içerir. Bağımsız MSI önceden mevcut WebView2 Runtime gerektirir. Kurulumdan önce paket SHA-256 değerini manifestle karşılaştır. Windows güvenlik uyarısında paketin gerçek imza ve köken durumunu kontrol et. Normal kaldırmada Windows'un Yüklü Uygulamalar sayfasından WireVanta'yı kaldır. Varsayılan işlem veriyi korur. Testte açık veri silme senaryosu yalnız yedek ve sahiplik doğrulamasıyla çalıştırılır.
 
 Üretim aktarımı için aday baytları tekrar derlenmeden kullanılır. Kurulum ve diğer zorunlu kabul sonuçları aynı SHA-256 kimliğine bağlandıktan sonra `artifacts/releases/1.1.0` hedefi doğrulanır. [Üretim kabul matrisi](../../release/production-acceptance.md)
