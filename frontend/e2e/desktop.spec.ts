@@ -102,6 +102,7 @@ for (const [state, copy] of [
     }, state);
     await page.goto('/');
     const connection = page.getByRole('region', { name: 'Service connection' });
+    await expect(connection.getByRole('strong')).toHaveText('Disconnected');
     await expect(connection.getByText(copy, { exact: true })).toBeVisible();
     if (state !== 'stopped') {
       await expect(page.getByText(/^Start the WireVanta service/)).toHaveCount(
