@@ -108,7 +108,8 @@ Yeni hizmet neslinde kısa gerçek fiziksel doğruluk ve veri koruma kanıtı ki
 | Kabul | Durum | Kanıt veya engel |
 |---|---|---|
 | `e64ae70` tanıtımlı Başlat kısayolu simgesi | FAIL | Kurulu `.lnk` için `IconLocation` boş. Aynı legacy MSI satırında simge tanımı yok. Ürün hedefi ve kurulu EXE simgesi doğrulandı |
-| Yeni adayda temiz kurulum/yükseltme ve Windows kabuk simgeleri | BLOCKED | MSI düzeltmesi üç dilde derlendi. Gerçek kurulu yeni aday ve yeterli VM belleği gerekir |
+| `27309db` MSI simge kaynağı, Burn zinciri ve paket bütünlüğü | PASS · Yerel ve kaynak CI | MSI simge akışı Desktop EXE ile birebir. Burn içi ve bağımsız MSI aynı. Sekiz dosya yeniden doğrulandı, MSI ve Burn `NotSigned` |
+| Yeni adayda temiz kurulum/yükseltme ve Windows kabuk simgeleri | BLOCKED | Üç dilli aday mühürlü. Son ön kontrolde 14.187 MiB kullanılabilir RAM, Test VM 16 GiB. Yeni Windows görsel kanıtı açık |
 | Resmî 600 sn idle | BLOCKED | Son adayın gerçek kurulumu ve yeterli referans ortamı gerekir |
 | Resmî 1.800 sn normal | BLOCKED | Idle PASS ve dört protokolü kullanan bağımsız izole eş gerekir. Mevcut host kullanılabilir RAM'i iki VM gereksiniminin altında |
 | 24 saat kesintisiz soak | NOT RUN | Bu çalışmanın kapsamı dışındadır |

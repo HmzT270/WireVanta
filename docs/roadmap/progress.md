@@ -21,7 +21,7 @@
 | 16 | DELIVERED | Yerel tasarım revizyonu, tarayıcıda 17 ekran, yerel WebView2 smoke ve giriş paketi optimizasyonu. Gerçek verili nihai görsel inceleme Phase 17 sonrasında, kalan Windows kabulleri Phase 19'da açık. [Phase 16 raporu](reports/phase-16-report.md) |
 | 17 | DELIVERED · VM kabulü açık | IPC 1.12, doğrulanmış uygulama kimliği, sunucu sayfalama ve 17 ekranın yerel regresyonu. [Phase 17 raporu](reports/phase-17-report.md) |
 | 18 | DELIVERED · VM kabulü açık | Dar Readers akışı, makine kurulum dili, MSI/Burn ve yerel içerik denetimi. [Phase 18 raporu](reports/phase-18-report.md) |
-| 19 | `e64ae70` kişisel READY · Üretim BLOCKED | Önceki yeni nesil ve kişisel Burn kanıtları korunur. Başlat kısayolunun eksik MSI simgesi düzeltildi ve ön üç dilli MSI derlemesi geçti. Yeni adayın gerçek Windows simge ve resmî performans kabulleri açık. [Başlat ve referans kabulü](reports/phase-19-report.md#başlat-menüsü-simgesi-ve-resmî-süreli-kabul) |
+| 19 | `e64ae70` kişisel READY · Üretim BLOCKED | Başlat kısayolunun eksik MSI simgesi `27309db` adayında düzeltildi ve üç dilde mühürlendi. Paket, CI ve CodeQL geçti. Yeni adayın temiz/yükseltme görsel regresyonu, resmî 600/1.800 sn koşuları ve yeni kişisel teslimi açık. [Başlat ve referans kabulü](reports/phase-19-report.md#başlat-menüsü-simgesi-ve-resmî-süreli-kabul) |
 
 ## Yetki ve kabul kaydı
 
