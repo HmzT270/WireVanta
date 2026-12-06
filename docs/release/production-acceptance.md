@@ -79,16 +79,18 @@ Kaynak `e64ae705d15b365089e266874ac1d29d3e12528a`, mühür SHA-256 `560E288459F4
 |---|---|---|
 | Yerel kalite, CI, CodeQL, üç dilli MSI/Burn içeriği ve 51 güncel görsel | PASS | 205 .NET, 15 Vitest, 26 Playwright. 37 frontend dosyası MSI ile eşleşti |
 | Ana Windows salt okunur başlangıç envanteri | PASS | 1.0.0 LocalService çalışıyor. 31,06 GiB fiziksel bellek, NVMe ve S3 desteği doğrulandı |
-| V1.0.0 yükseltme, gerçek rollback, veri koruma, üç dil, repair/downgrade/keep/purge | PASS · MSI ve temiz offline Burn | 8 GiB konukta gerçek MSI yükseltme ve SQLite karşılaştırması geçti. Burn → Burn yükseltmesi ayrı koşuda. Ana Windows yedeği ve yükseltmesi açık |
-| LocalService, üretim pipe, erişim reddi, Readers/UAC ve yeni oturum | PASS · Kısa konuk | İki Windows kimliği ve audit, üye öncesi reddi, eski token reddi, yeni oturumda IPC 1.12. GPO, firewall/SCM ve VPN geniş kabulleri açık |
+| V1.0.0 yükseltme, gerçek rollback, veri koruma, üç dil, repair/downgrade/keep/purge | PASS · Kısa konuk ve fiziksel yükseltme | Konuk MSI ve Burn yükseltmeleri, gerçek rollback ve test verisi karşılaştırması geçti. Ana Windows'ta geri yüklenebilir yedek, gerçek Burn yükseltmesi ve 95.991 geçmiş kaydının korunması doğrulandı |
+| LocalService, üretim pipe, erişim reddi, Readers/UAC ve yeni oturum | PASS · Kısa konuk ve fiziksel sağlık | Konukta iki kimlik ve audit, NonReader ve eski token reddi, yeni oturum IPC 1.12. Ana Windows'ta LocalService/UNRESTRICTED, sıfır backend TCP, mevcut Readers üyeliği ve IPC 1.12. Geniş GPO, firewall/SCM ve VPN kabulleri açık |
 | Dört protokol/aile, 10 burst/120 gönderici ve sekiz geç TCP atfı | PASS · Kısa konuk | ETW ve Winsock baytları eşleşti. ETW/kuyruk kaybı 0. Resmî referans yük koşuları açık |
-| Gerçek kurulu WebView2, Sistem teması, DPI, tepsi, başlangıç, rapor dışa aktarma ve ekran görüntüleri | PASS · Konuk temel ekranları | Gerçek Overview, Applications, Connections, History. Ana Windows 17 ekran ve kalan yerel kullanım kabulleri açık |
+| Fiziksel canlı ETW ve trafik doğruluğu | FAIL · Kuyruk kaybı | ETW aboneliği açık, ETW kaybı 0, kuyruk kaybı 2.293. Tepe derinliği 15.360 ile trafik giriş sınırına ulaştı. 60 saniyelik gözlemde sayaç artmadı. Fiziksel atıf `degraded` |
+| Gerçek kurulu WebView2 ekranları | PASS · 17 fiziksel ekran | Türkçe/Koyu, 1278×1408 istemci alanı, 96 DPI. 17 PNG ve SHA-256 manifest yerelde doğrulandı |
+| Kurulu dil/tema matrisi, Sistem teması, ek DPI, tepsi ve gerçek rapor dosyası | NOT RUN · Tam matris | Görüntü kanıtı tek fiziksel tema/dil bileşimiyle sınırlı. Mevcut başlatma tercihi yükseltmede korundu |
 | Phase 15 peer, 25 MiB/s, adaptör ±%2, birleştirilmiş kaynak ve p95 | NOT RUN | İzole peer ve referans pencere, aynı mühürlü paketle ölçüm gerekir |
 | 10 dk idle, 30 dk normal, 24 saat soak | NOT RUN | Güncel adayda resmî süreli koşu yok. Tarihsel 30 dk FAIL ve soak NOT RUN kayıtları korunur |
-| Fiziksel uyku/devam | BLOCKED | S3 kullanılabilir. Güncel aday kurulumu ve kullanıcıyla zamanlanan fiziksel geçiş gerekir |
+| Fiziksel uyku/devam | BLOCKED | S3 kullanılabilir. Kurulu adayın ölçüm hatası giderildikten sonra kullanıcıyla zamanlanan fiziksel geçiş gerekir |
 | WebView2 Runtime eksik offline | BLOCKED | Ayrı yetkili temiz Windows gerektirir |
 | SmartScreen ve Authenticode | NOT RUN · NotSigned | WireVanta paketleri ve uygulama EXE'leri imzasız. Gömülü Microsoft Runtime imzası geçerli |
-| Kişisel kullanım ve masaüstü Burn kopyası | BLOCKED | Aynı mühürle temel kurulum, hizmet ve veri koruma kanıtı açık |
+| Kişisel kullanım ve masaüstü Burn kopyası | BLOCKED | Kurulum, veri ve hizmet sağlığı doğrulandı. Fiziksel trafik ölçümünde 2.293 kuyruk kaybı açık |
 | Üretim ve `artifacts/releases/1.1.0` aktarımı | BLOCKED | Üretim kabulleri tamamlanmadı |
 
-6 Aralık 2026 kısa Windows koşusunda güncel mühür `e64ae70` için MSI yükseltme, gerçek kontrollü rollback, repair, kesin SQLite kayıt ve migration karşılaştırması, Readers SID ve üyeliği, LocalService/UNRESTRICTED ve IPC 1.12, iki kimlikli Reader audit, eski token reddi, yeni etkileşimli oturumda IPC 1.12 ve kısa TCP/UDP IPv4/IPv6 ETW ölçümü geçti. 8 GiB konukta 10 burst ve 120 gönderici, dört temel protokol/aile vakası ve sekiz gerçek geç TCP atfı doğrulandı. Kurulu WebView2'de Genel Bakış, Uygulamalar, Bağlantılar ve Geçmiş açıldı. Kalan Burn, fiziksel yedek/yükseltme ve üretim kabulleri bu koşunun dışında takip edilir. [Kısa konuk sonuçları](../roadmap/reports/phase-19-report.md#son-kabul-konuk-windows)
+6 Aralık 2026 kısa Windows koşusunda `e64ae70` için dört protokol/aile vakası, 10 burst ve 120 gönderici, altı IPv4 ve iki IPv6 geç TCP atfı doğrulandı. Konuk ETW ve kuyruk kaybı sıfırdı. Fiziksel koşu ayrı kayıt altında tutulur. [Kısa konuk sonuçları](../roadmap/reports/phase-19-report.md#son-kabul-konuk-windows) · [Fiziksel Windows sonuçları](../roadmap/reports/phase-19-report.md#son-kabul-fiziksel-windows)
