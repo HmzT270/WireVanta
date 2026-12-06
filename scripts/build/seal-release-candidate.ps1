@@ -62,6 +62,12 @@ try {
         }
         [ordered]@{ name = $name; msiFile = $id; sha256 = $hash }
     }
+    if (!$VerifyBuild) {
+        $shortcutIcon = Join-Path $contents 'Icon/WireVantaStart.exe'
+        if ((Get-FileHash -LiteralPath $shortcutIcon).Hash -cne $expectedInstalled[0].sha256) {
+            throw 'The Start menu icon resource differs from the packaged Desktop EXE.'
+        }
+    }
     $fileSet = Get-ChildItem -LiteralPath $package -File -Recurse | Sort-Object FullName
     $files = foreach ($file in $fileSet) {
         $signature = if ($file.Extension -in '.msi', '.exe') { [string](Get-AuthenticodeSignature -LiteralPath $file.FullName).Status } else { $null }

@@ -124,7 +124,7 @@ try {
         "$((Get-FileHash -LiteralPath $_.FullName).Hash)  $relative"
     } | Set-Content -LiteralPath (Join-Path $output.FullName 'SHA256SUMS.txt') -Encoding ascii
 
-    & (Join-Path $PSScriptRoot '../test/test-release-package.ps1') -Release $output.FullName -ProductVersion $version
+    & (Join-Path $PSScriptRoot '../test/test-release-package.ps1') -Release $output.FullName -ProductVersion $version -RequireStartMenuIcon
     if (Test-Path -LiteralPath $release) { throw 'The candidate destination already exists.' }
     [void][IO.Directory]::CreateDirectory((Split-Path -Parent $release))
     Move-Item -LiteralPath $output.FullName -Destination $release

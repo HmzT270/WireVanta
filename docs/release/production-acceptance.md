@@ -102,3 +102,15 @@ Kaynak `e64ae705d15b365089e266874ac1d29d3e12528a`, mühür SHA-256 `560E288459F4
 Kesinti sonrası tanılama, kurulu adayda aynı işlem neslini ve başarılı standart kullanıcı IPC'sini doğruladı. Geçmiş kayıp sayacı korunur. Bu çalışma resmî performans veya ürün atıf doğruluğu kabulünü kapatmıyor. [Zaman çizelgesi ve tanılama kanıtı](../roadmap/reports/phase-19-report.md#otomasyon-kesintisi-ve-fiziksel-trafik-kaybının-incelenmesi)
 
 Yeni hizmet neslinde kısa gerçek fiziksel doğruluk ve veri koruma kanıtı kişisel kullanım için yeterli bulundu. Resmî üretim kapıları ve eski 2.293 olaylık fiziksel FAIL korunur. [Yeni nesil ve mühürlü kişisel kopya](../roadmap/reports/phase-19-report.md#yeni-fiziksel-hizmet-nesli-ve-kişisel-kabul)
+
+### Başlat simgesi düzeltmesi ve referans ön koşulları
+
+| Kabul | Durum | Kanıt veya engel |
+|---|---|---|
+| `e64ae70` tanıtımlı Başlat kısayolu simgesi | FAIL | Kurulu `.lnk` için `IconLocation` boş. Aynı legacy MSI satırında simge tanımı yok. Ürün hedefi ve kurulu EXE simgesi doğrulandı |
+| Yeni adayda temiz kurulum/yükseltme ve Windows kabuk simgeleri | BLOCKED | MSI düzeltmesi üç dilde derlendi. Gerçek kurulu yeni aday ve yeterli VM belleği gerekir |
+| Resmî 600 sn idle | BLOCKED | Son adayın gerçek kurulumu ve yeterli referans ortamı gerekir |
+| Resmî 1.800 sn normal | BLOCKED | Idle PASS ve dört protokolü kullanan bağımsız izole eş gerekir. Mevcut host kullanılabilir RAM'i iki VM gereksiniminin altında |
+| 24 saat kesintisiz soak | NOT RUN | Bu çalışmanın kapsamı dışındadır |
+
+Mevcut kişisel aday `e64ae70` korunur. Başlat simgesi düzeltmesinin yeni adayına önceki Windows kabulü aktarılmaz. Üretim **BLOCKED**. [Başlat simgesi ve ortam ölçümü](../roadmap/reports/phase-19-report.md#başlat-menüsü-simgesi-ve-resmî-süreli-kabul)

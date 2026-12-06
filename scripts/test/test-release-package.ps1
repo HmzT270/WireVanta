@@ -1,5 +1,9 @@
 [CmdletBinding()]
-param([string] $Release = 'artifacts/releases/1.0.0', [ValidatePattern('^\d+\.\d+\.\d+$')][string] $ProductVersion = '1.0.0')
+param(
+    [string] $Release = 'artifacts/releases/1.0.0',
+    [ValidatePattern('^\d+\.\d+\.\d+$')][string] $ProductVersion = '1.0.0',
+    [switch] $RequireStartMenuIcon
+)
 
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath $Release).Path
@@ -53,6 +57,13 @@ try {
     if ('1031' -notin $streams -or '1055' -notin $streams) { throw 'Missing embedded MSI locale.' }
     $files = Read-WireVantaMsiRows 'SELECT `File` FROM `File`' 1
     if ('DesktopExe' -notin $files -or 'ServiceExe' -notin $files) { throw 'Missing installed executable.' }
+    if ($RequireStartMenuIcon) {
+        $shortcut = Read-WireVantaMsiRows 'SELECT `Directory_`, `Component_`, `Target`, `Icon_`, `IconIndex` FROM `Shortcut` WHERE `Shortcut` = ''StartWireVanta''' 5
+        $icon = Read-WireVantaMsiRows 'SELECT `Name` FROM `Icon` WHERE `Name` = ''WireVantaStart.exe''' 1
+        if ($shortcut -cne 'ProgramMenuFolder|DesktopExecutable|WireVanta|WireVantaStart.exe|0' -or $icon -cne 'WireVantaStart.exe') {
+            throw 'The advertised Start menu shortcut must select the embedded WireVanta EXE icon at index 0.'
+        }
+    }
     if ($files -match '(?i)(rollback.test|wirevanta.acceptance|wirevanta.uninstall)') {
         throw 'Found a lab fixture or temporary cleanup tool in the installed file table.'
     }
