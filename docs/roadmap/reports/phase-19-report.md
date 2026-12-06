@@ -133,6 +133,43 @@ MSI içindeki Desktop DLL SHA-256 `B23D2C31B422303999FF734F1CC579C03399D0E8F7397
 - **PASS · Kısa salt okunur IPC gözlemi.** 60 saniye, 10 saniye aralık ve 7 geçerli örnekte adaptör durumu `ready`, atıf `degraded`, ETW kaybı 0 ve kuyruk kaybı 2.293 olarak kaldı. Gözlem yeni kayıp göstermedi. Süreli performans kabulü ve kayıp vakasının nedenini yeniden üretme açık. Yerel gözlem SHA-256 `1D7A7CB8F893FE354D0F839997E8171FCCE1DD2523F925C99FF1C12394F6CD3E`.
 - **BLOCKED · Kişisel kurulum paketi ve üretim aktarımı.** Ana Windows kurulu v1.1.0 ve yedek yerinde. Ölçüm hatası nedeniyle kişisel masaüstü Burn kopyası ve performans kabulü başlatılmadı. Yetkili kısa konuk doğruluğu korunur. Fiziksel 10 dk idle, 30 dk normal yük, 24 saat soak, p95 ve referans peer matrisi **NOT RUN**. Gerçek S3 uyku/devam ve temiz Runtime'sız offline kurulum **BLOCKED**. SmartScreen **NOT RUN**, paketler **NotSigned**. [Üretim kabul matrisi](../../release/production-acceptance.md)
 
+## Otomasyon kesintisi ve fiziksel trafik kaybının incelenmesi
+
+6 Aralık 2026. Aday `e64ae70`, IPC 1.12. Tarihsel fiziksel **FAIL** korunur. İlk inceleme kullanım sınırının zamanını, gözlemcinin faaliyetini ve uygulama kaybını ayrı olgular olarak ele alır.
+
+| TSİ | Doğrulanabilen olay | Kaynak |
+|---|---|---|
+| 14:36–14:42 | Kısa trafik kabulünün konuk kanıtı bu aralıkta kayda alındı. 10 burst ve 120 gönderici Windows konuğunda test edildi. Dosya zamanları, konuk aktarımının kesin başlangıç ve bitiş zamanlarını vermiyor. | Konuk trafik kanıtı ve alındığı yerel dosyanın zamanları |
+| 14:48:21–14:48:51 | Ana Windows Burn başladı ve başarılı bitti. Windows Installer uygulama aralığı 14:48:35–14:48:50. | Burn ve `MsiInstaller` 1040/1042/11707 |
+| 14:48:46 | Bugünkü fiziksel ölçümlerle aynı WireVanta Service işlem nesli başladı. | Windows süreç oluşturulma zamanı ve SCM geri okuması |
+| 14:50:42 | İlk kayıtlı standart kullanıcı sağlık okuması `ready`, IPC 1.12. | Yerel üretim Named Pipe makbuzu |
+| 14:52:45–18:38:23 | Aynı oturumdaki son ve sonraki çalışma kaydı arasında yaklaşık 3 saat 46 dakika boşluk. Kullanıcı kullanım limiti olduğunu bildirdi. Erişilebilir kayıtlar, limitin kesin tetiklenme anını ve aralıktaki komut ömrünü göstermiyor. | Yerel oturum olay metaverisi ve kullanıcı bildirimi |
+| 18:38:31–18:38:51 | İlk kayıtlı fiziksel telemetri gözlemi. İlk örnek `degraded`, ETW kaybı 0, kuyruk kaybı 2.293. | 20 saniyelik üretim pipe gözlemi |
+
+Hizmetin aynı işlem nesli kesintinin iki tarafında doğrulandı. Arada hizmetin aktif trafik ölçümünü kesintisiz sürdürüp sürdürmediğini gösteren örnek yok. Yarım kalmış bir trafik üreticisi veya paralel test işçisinin o aralıkta çalıştığını gösteren kayıt bulunamadı. Ana Windows'ta ilk belgelenen trafik işlemi 18:38'deki salt okunur örnekleyici. Güncel ön kontrolde WireVanta adı taşıyan zamanlanmış görev ve ayrı fiziksel test işçisi sayısı 0, gerçek WireVanta ETW oturumu sayısı 1 ve WireVanta test oturumu sayısı 0. Task Scheduler işlem geçmişi kapalı, Security işlem geçmişi mevcut kullanıcıya erişilebilir değil. İncelenen aralıkta yeniden başlatma, uyku, kaynak tükenmesi veya WireVanta ETW yönetim hatası olayı bulunamadı. Kaydedilmeyen anlık kaynak baskısı açık.
+
+Güncel ön kontrol kurulu dört EXE/DLL hash'ini, LocalService hesabını, sıfır backend TCP dinleyicisini ve `ready` IPC 1.12'yi doğruladı. Hizmet private working set 80.785.408 bayt ve Windows iş parçacığı sayısı 19, host kullanılabilir RAM 15.125 MiB, commit 29.700.055.040 / 72.000.851.968 bayt, C: boşluğu 213,46 GiB. Süreç iş parçacığı sayısı .NET ThreadPool iş kuyruğu veya açlık kanıtı sağlamıyor. Aynı adayın okunan süreç nesli ve yüksek su seviyesi, 2.293 olayın trafik girişinde düşürüldüğünü gösteren önceki tanılamayla tutarlı. Bu düşüşün otomasyon kesintisiyle zaman veya neden bağı doğrulanamadı.
+
+Fiziksel gözlem tek dosya kilidi, benzersiz koşu kimliği ve bağımsız PowerShell süreciyle yürütüldü. Her 10 saniyede UTC ve monotonik zaman, SCM süreç nesli, standart kullanıcı pipe tanılaması ve kaynak örneği kalıcı olarak yazıldı. Kesintisiz gözlem doğrulaması başlangıç ve bitiş kaydı, beklenen örnek sayısı ve 15 saniye boşluk sınırını kullanır. Örnekleme aracı 7 saniyede yalnız kendi başlattığı probe'u sonlandırabilir. Ham kanıt ve araç kopyaları Git dışında tutulur. Geçerli bitiş kaydı olmayan bir dizin tamamlanan koşu sayılmaz.
+
+### Temiz fiziksel tanılama sonuçları
+
+6 Aralık 2026, 19:19–19:44 TSİ. Aday, kullanıcı oturumu ve 14:48:46'da başlayan hizmet nesli aynı kaldı. Tek masaüstü süreci iki pencerede de açıktı. Eşik üstü örnekleme boşluğu 0. Düşük yük ve olağan kullanım pencerelerinin ortak sınır örneği iki satırda yer alır. Kümülatif ETW ve kuyruk kaybı sırasıyla 0 ve 2.293 olarak kaldı.
+
+| Gözlem | Durum | ETW/kuyruk yeni kayıp | Kuyruk örneklenen derinlik ilk → son / tepe | Hizmet ort. CPU / tepe private working set |
+|---|---|---|---|---|
+| 10 dk düşük yük, 61 örnek | PASS · Tanılama | 0 / 0 | 72 → 0 / 72 | %0,2686 / 82.190.336 bayt |
+| 15 dk olağan kullanım, 91 örnek | PASS · Tanılama | 0 / 0 | 0 → 0 / 11 | %0,2594 / 78.925.824 bayt |
+| Kısa TCP4 loopback, dört gönderici | PASS · Socket ve kayıp tanılaması | 0 / 0 | 0 → 0 / ara derinlik örneklenmedi | %0,2151 / iki uç örneğinde en yüksek 73.973.760 bayt |
+| Hizmet başlangıcı ve ilk trafik | BLOCKED | — | — | Yeni nesli ölçmek için kontrollü yeniden başlatma onayı bekleniyor |
+| Desktop kapalı karşılaştırması | BLOCKED | — | — | Kurulu uygulamayı normal biçimde kapatıp yeniden açma onayı bekleniyor |
+
+Düşük yük ve olağan kullanım pencerelerinde ETW'nin bildirdiği toplam ortalama trafik sırasıyla 0,0102 ve 0,0099 MiB/s idi. Bu fiziksel ortamın o anki yüküdür. Kuyruk kümülatif tepe derinliği 15.360 olarak kaldı. İki pencere genelinde en büyük örnek aralığı UTC ve monotonik saatte 10.022 ms idi. Host en az 14.032 MiB kullanılabilir RAM ve 213,45 GiB boş disk gösterdi. Commit tepe değeri 31.093.551.104 / 72.000.851.968 bayt. Hizmetin iş parçacığı sayısı 17–22 arasında kaldı. 151 örnek içeren yerel koşu kanıtı SHA-256 `A10084C24C22DF62280F7D95D0B30B7A444B2730F50A15A4339A9D40333FB9B6`.
+
+19:44:35–19:44:39 TSİ arasında yalnız IPv4 loopback üzerinden dört süreçten toplam 1.048.576 bayt gönderildi. Bağımsız socket alıcısı dört aktarımı da tam saydı. ETW toplamları aynı anda var olan diğer Windows trafiğini de içerir. Fikstür için bağımsız socket sayımı ve kayıp deltasının ötesinde süreç başına kesin bayt atfı değerlendirilmedi. Yerel burst kanıtı SHA-256 `32EF12D6CC631DB0712C5F33F70D961418D8C0750631B05E16726D955334F141`. Son okumada IPC 1.12 `ready`, backend TCP dinleyicisi 0, gerçek WireVanta ETW oturumu bir ve kalan test süreci 0.
+
+**Karar.** Mevcut düşük gözlem yükü ve sınırlı burst kaybı yeniden üretmedi. Tarihsel 2.293 olayın tetikleyicisi doğrulanamadı. Kurulu adayın `degraded` durumu birikimli kayıpla birlikte kaldı. Ürün değişikliğini gerekçelendiren doğrulanmış neden yok. Mevcut aday ve kurulu dosyalar korunur. Kişisel kabul **BLOCKED** ve üretim kabulü **BLOCKED**. Bu tanılama, resmî performans sürelerinin, referans trafik matrisinin, fiziksel uyku/devamın, Runtime'sız offline kurulumun veya SmartScreen gözleminin yerine geçmez.
+
 ## Kurulum ve kaldırma
 
 Kişisel kurulum ve üretim teslimi açıkken paketler mühürlü aday dizininde tutulur. Çevrimdışı WebView2 zinciri için Burn EXE kullanılır. Bağımsız MSI önceden mevcut WebView2 Runtime gerektirir. Kurulumdan önce paket SHA-256 değerini manifestle karşılaştır. Windows güvenlik uyarısında paketin gerçek imza ve köken durumunu kontrol et. Normal kaldırmada Windows'un Yüklü Uygulamalar sayfasından WireVanta'yı kaldır. Varsayılan işlem veriyi korur. Testte açık veri silme senaryosu yalnız yedek ve sahiplik doğrulamasıyla çalıştırılır.

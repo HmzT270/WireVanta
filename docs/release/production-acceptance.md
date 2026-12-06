@@ -83,6 +83,8 @@ Kaynak `e64ae705d15b365089e266874ac1d29d3e12528a`, mühür SHA-256 `560E288459F4
 | LocalService, üretim pipe, erişim reddi, Readers/UAC ve yeni oturum | PASS · Kısa konuk ve fiziksel sağlık | Konukta iki kimlik ve audit, NonReader ve eski token reddi, yeni oturum IPC 1.12. Ana Windows'ta LocalService/UNRESTRICTED, sıfır backend TCP, mevcut Readers üyeliği ve IPC 1.12. Geniş GPO, firewall/SCM ve VPN kabulleri açık |
 | Dört protokol/aile, 10 burst/120 gönderici ve sekiz geç TCP atfı | PASS · Kısa konuk | ETW ve Winsock baytları eşleşti. ETW/kuyruk kaybı 0. Resmî referans yük koşuları açık |
 | Fiziksel canlı ETW ve trafik doğruluğu | FAIL · Kuyruk kaybı | ETW aboneliği açık, ETW kaybı 0, kuyruk kaybı 2.293. Tepe derinliği 15.360 ile trafik giriş sınırına ulaştı. 60 saniyelik gözlemde sayaç artmadı. Fiziksel atıf `degraded` |
+| Kesinti sonrası fiziksel tanılama | PASS · Yeni kayıp yok | Aynı hizmet neslinde 10 dk düşük yük, 15 dk olağan kullanım ve dört göndericili 1 MiB TCP4 loopback. ETW ve kuyruk kaybı artmadı. Önceki 2.293 kayıp ile oturum boşluğu ilişkilendirilemedi. Tarihsel FAIL açık |
+| Fiziksel yeni hizmet nesli ve Desktop kapalı karşılaştırması | BLOCKED | Kontrollü hizmet yeniden başlatması ve kurulu uygulamayı normal biçimde kapatıp yeniden açma için onay bekleniyor |
 | Gerçek kurulu WebView2 ekranları | PASS · 17 fiziksel ekran | Türkçe/Koyu, 1278×1408 istemci alanı, 96 DPI. 17 PNG ve SHA-256 manifest yerelde doğrulandı |
 | Kurulu dil/tema matrisi, Sistem teması, ek DPI, tepsi ve gerçek rapor dosyası | NOT RUN · Tam matris | Görüntü kanıtı tek fiziksel tema/dil bileşimiyle sınırlı. Mevcut başlatma tercihi yükseltmede korundu |
 | Phase 15 peer, 25 MiB/s, adaptör ±%2, birleştirilmiş kaynak ve p95 | NOT RUN | İzole peer ve referans pencere, aynı mühürlü paketle ölçüm gerekir |
@@ -94,3 +96,5 @@ Kaynak `e64ae705d15b365089e266874ac1d29d3e12528a`, mühür SHA-256 `560E288459F4
 | Üretim ve `artifacts/releases/1.1.0` aktarımı | BLOCKED | Üretim kabulleri tamamlanmadı |
 
 6 Aralık 2026 kısa Windows koşusunda `e64ae70` için dört protokol/aile vakası, 10 burst ve 120 gönderici, altı IPv4 ve iki IPv6 geç TCP atfı doğrulandı. Konuk ETW ve kuyruk kaybı sıfırdı. Fiziksel koşu ayrı kayıt altında tutulur. [Kısa konuk sonuçları](../roadmap/reports/phase-19-report.md#son-kabul-konuk-windows) · [Fiziksel Windows sonuçları](../roadmap/reports/phase-19-report.md#son-kabul-fiziksel-windows)
+
+Kesinti sonrası tanılama, kurulu adayda aynı işlem neslini ve başarılı standart kullanıcı IPC'sini doğruladı. Geçmiş kayıp sayacı korunur. Bu çalışma resmî performans veya ürün atıf doğruluğu kabulünü kapatmıyor. [Zaman çizelgesi ve tanılama kanıtı](../roadmap/reports/phase-19-report.md#otomasyon-kesintisi-ve-fiziksel-trafik-kaybının-incelenmesi)
