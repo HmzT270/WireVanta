@@ -114,8 +114,8 @@ Yeni hizmet neslinde kısa gerçek fiziksel doğruluk ve veri koruma kanıtı ki
 | `27309db` standart etkileşimli Reader oturum yenilemesi | BLOCKED | Eski standart belirteçte Windows erişimi reddetti. Yeni etkileşimli oturumun Named Pipe ve veri okuması açık |
 | `e64ae70` ⇄ `27309db` aynı sürüm geçişi ve geri dönüş | PASS · Kısa konuk | Burn tek adımda MSI'ı yürütmedi. Her yönde doğru Burn ve mühür hash'i eşleşen özgün adlı önbellek MSI'ı ile `REINSTALL=ALL REINSTALLMODE=vemus` doğrulandı. SQLite, Readers, firewall fixture, servis ve IPC korundu |
 | `e64ae70` → `27309db` fiziksel kişisel geçiş | PASS · Windows Installer ve veri | Açık kullanıcı onayı, güncel geri yüklenebilir SQLite yedeği, eşleşen mühürlü EXE/DLL, geçmiş, ayar, Readers, firewall, LocalService ve IPC 1.12. Görüntülenen Başlat/Arama simgesi ve kişisel teslim kararı ayrıca doğrulanır |
-| Resmî 600 sn idle | BLOCKED | Aynı mühürlü adayın 16 GiB ve SSD kriterini karşılayan fiziksel Windows'ta kurulu olması gerekir. Host yeni aday kurulumu ayrı yetki. Kısa 8 GiB konuk doğrulaması tamamlandı |
-| Resmî 1.800 sn normal | BLOCKED | Idle PASS ve dört protokolü kullanan bağımsız izole eş gerekir. Peer yalnız VM iç ağına bağlı, mevcut host kullanılabilir RAM'i iki VM gereksiniminin altında |
+| Resmî 600 sn idle ve Dashboard p95 | PASS · Fiziksel | `27309db`, 600,011 sn ve 61 örnek. Servis CPU %0,2044, özel çalışma kümeleri 85.581.824 / 305.938.432 bayt. Kaybın artışı 0, p95 86,922 ms. [Ölçüm ve kanıt](../roadmap/reports/phase-19-report.md#fiziksel-600-saniye-idle-ve-dashboard-p95) |
+| Resmî 1.800 sn normal | BLOCKED | Idle PASS. Bağımsız çift yığın Peer yolu için yetki alındı, fiziksel host ve konuk kısa protokol ön doğrulaması bekleniyor |
 | 24 saat kesintisiz soak | NOT RUN | Bu çalışmanın kapsamı dışındadır |
 
 Mevcut kişisel aday `e64ae70` korunur. `27309db` için yalnız kendi mühürlü baytlarıyla elde edilen sonuçlar geçerlidir. Üretim **BLOCKED**. [Yeni adayın Windows ve referans kabulleri](../roadmap/reports/phase-19-report.md#başlat-simgesi-adayının-windows-kabulü)
