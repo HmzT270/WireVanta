@@ -21,7 +21,7 @@
 | 16 | DELIVERED | Yerel tasarım revizyonu, tarayıcıda 17 ekran, yerel WebView2 smoke ve giriş paketi optimizasyonu. Gerçek verili nihai görsel inceleme Phase 17 sonrasında, kalan Windows kabulleri Phase 19'da açık. [Phase 16 raporu](reports/phase-16-report.md) |
 | 17 | DELIVERED · VM kabulü açık | IPC 1.12, doğrulanmış uygulama kimliği, sunucu sayfalama ve 17 ekranın yerel regresyonu. [Phase 17 raporu](reports/phase-17-report.md) |
 | 18 | DELIVERED · VM kabulü açık | Dar Readers akışı, makine kurulum dili, MSI/Burn ve yerel içerik denetimi. [Phase 18 raporu](reports/phase-18-report.md) |
-| 19 | `27309db` fiziksel kurulu · Üretim BLOCKED | Konuk aynı sürüm geçişi/geri dönüşü ve onaylı fiziksel kurulum geçti. SQLite, Readers, firewall, EXE/DLL ve IPC doğrulandı. Fiziksel 600 sn idle ve Dashboard p95 PASS. 1.800 sn normal yük için Peer Windows bileşen bakımının bekleyen yeniden başlatması açık. Soak başlatılmadı. [Fiziksel performans kanıtı](reports/phase-19-report.md#fiziksel-600-saniye-idle-ve-dashboard-p95) |
+| 19 | `27309db` fiziksel kurulu · Üretim BLOCKED | Konuk geçişi ve fiziksel kurulum PASS. Fiziksel 600 sn idle ve Dashboard p95 PASS. 1.800 sn normal yük ayrı çift yığın Peer ile 27/60 çevrimden sonra IPv4 protokol atıf penceresinde FAIL. Kayıp artışı yok, SQLite ve ölçülen aralıkta adaptör sayaçları PASS. Geçici ağ geri alındı. Soak başlatılmadı. [Normal yük kanıtı](reports/phase-19-report.md#fiziksel-1800-saniye-normal-yükün-başlatılması) |
 
 ## Yetki ve kabul kaydı
 
