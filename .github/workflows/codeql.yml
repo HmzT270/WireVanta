@@ -49,6 +49,11 @@ jobs:
           dotnet restore $probe --locked-mode
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           dotnet build $probe -c Release --no-restore
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $queueLab = 'tools/diagnostics/etw-queue-lab/WireVanta.QueueLab.csproj'
+          dotnet restore $queueLab --locked-mode
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dotnet build $queueLab -c Release --no-restore
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934
         with:
           category: /language:${{ matrix.language }}

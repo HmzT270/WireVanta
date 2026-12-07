@@ -38,6 +38,11 @@ jobs:
           dotnet restore $probe --locked-mode
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           dotnet run --project $probe -c Release --no-restore -- --external-attribution-fixture
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $queueLab = 'tools/diagnostics/etw-queue-lab/WireVanta.QueueLab.csproj'
+          dotnet restore $queueLab --locked-mode
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dotnet build $queueLab -c Release --no-restore
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
