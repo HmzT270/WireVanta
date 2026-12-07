@@ -30,6 +30,10 @@ internal static partial class Program
             return await PeerServerAsync(Console.Out, bind, requester, peerPort);
         if (args is ["--peer-fixture"])
             return await PeerFixtureAsync();
+        if (args is ["--external-attribution-fixture"])
+            return ExternalAttributionFixture(Console.Out);
+        if (args is ["--external-sender", var senderMode, var senderAddress, var senderPort])
+            return await ExternalSenderAsync(senderMode, senderAddress, senderPort);
         if (args is ["--send", var protocol, var port] && Protocols.Contains(protocol) &&
             int.TryParse(port, NumberStyles.None, CultureInfo.InvariantCulture, out var value) && value is > 0 and <= 65535)
         {

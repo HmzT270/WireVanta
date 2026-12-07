@@ -124,67 +124,6 @@ internal static partial class Program
         return request.Length * Datagrams;
     }
 
-    private static async Task<int> ExternalTrafficAsync(TextWriter output, string ipv4, string ipv6, string port, CancellationToken token)
-    {
-        using var client = new LocalHealthClient(PipeAddress.Production);
-        var passed = true;
-        var exercised = false;
-        foreach (var (literal, family) in new[] { (ipv4, AddressFamily.InterNetwork), (ipv6, AddressFamily.InterNetworkV6) })
-        {
-            if (literal == "-")
-            {
-                await output.WriteLineAsync($"Non-loopback {family} BLOCKED no approved peer address.");
-                continue;
-            }
-            var address = LabAddress(literal);
-            if (IsLocalAddress(address) || address.AddressFamily != family)
-                throw new ArgumentException("The peer must be a different system in the requested address family.");
-            exercised = true;
-            var endpoint = new IPEndPoint(address, PeerPort(port));
-            foreach (var tcp in new[] { true, false })
-            {
-                var mode = $"Non-loopback {family} {(tcp ? "TCP" : "UDP")}";
-                var baseline = await client.GetTelemetryAsync(token);
-                var frames = new Dictionary<long, TelemetrySnapshot>();
-                using var timer = CancellationTokenSource.CreateLinkedTokenSource(token);
-                timer.CancelAfter(TimeSpan.FromSeconds(14));
-                using var sampler = CancellationTokenSource.CreateLinkedTokenSource(token);
-                var collecting = CollectAsync(client, frames, sampler.Token);
-                var sent = 0;
-                try
-                {
-                    sent = await ExchangeAsync(endpoint, tcp, timer.Token);
-                    await Task.Delay(3500, timer.Token);
-                }
-                catch (Exception ex) when (!token.IsCancellationRequested &&
-                    ex is IOException or SocketException or OperationCanceledException)
-                {
-                    await output.WriteLineAsync($"{mode} FAIL {ex.GetType().Name}; code=0x{ex.HResult:X8}");
-                    sent = 0;
-                }
-                finally
-                {
-                    sampler.Cancel();
-                    try { await collecting; }
-                    catch (OperationCanceledException) when (!token.IsCancellationRequested) { }
-                    catch (RpcException ex) when (ex.StatusCode == StatusCode.Cancelled && !token.IsCancellationRequested) { }
-                }
-                var observed = frames.Values.Where(frame => frame.ObservedUtcMs > baseline.ObservedUtcMs).ToArray();
-                var apps = observed.SelectMany(frame => frame.Applications.Where(app => app.ProcessId == Environment.ProcessId)).ToArray();
-                var up = apps.Sum(app => long.Parse(app.UploadBytes, CultureInfo.InvariantCulture));
-                var down = apps.Sum(app => long.Parse(app.DownloadBytes, CultureInfo.InvariantCulture));
-                var last = observed.LastOrDefault();
-                var mismatch = sent == 0 ? double.PositiveInfinity : Math.Max(Math.Abs(up - sent), Math.Abs(down - sent)) / (double)sent;
-                var correct = sent > 0 && mismatch <= 0.1 && last is { AttributionStatus: "ready", LostEvents: 0 } &&
-                    apps.All(app => app.Name.Equals(ImageName, StringComparison.OrdinalIgnoreCase));
-                await output.WriteLineAsync(FormattableString.Invariant(
-                    $"{mode} {(correct ? "PASS" : "FAIL")}; socket bidirectional={sent}; ETW sent={up}; received={down}; difference={mismatch:P2}; lost={last?.LostEvents}"));
-                passed &= correct;
-            }
-        }
-        return exercised && passed ? 0 : 1;
-    }
-
     private static async Task<int> ObserveAsync(TextWriter output, int seconds, int intervalMs, CancellationToken token)
     {
         if (intervalMs is not (250 or 10000)) return 2;

@@ -32,6 +32,12 @@ jobs:
         run: ./scripts/build/build-backend.ps1
       - shell: pwsh
         run: ./scripts/test/run-backend-tests.ps1
+      - shell: pwsh
+        run: |
+          $probe = 'tools/diagnostics/system-acceptance/WireVanta.Acceptance.csproj'
+          dotnet restore $probe --locked-mode
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dotnet run --project $probe -c Release --no-restore -- --external-attribution-fixture
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:

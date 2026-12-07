@@ -45,6 +45,10 @@ jobs:
         run: |
           ./scripts/setup/restore-dependencies.ps1 -Locked
           ./scripts/build/build-backend.ps1
+          $probe = 'tools/diagnostics/system-acceptance/WireVanta.Acceptance.csproj'
+          dotnet restore $probe --locked-mode
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dotnet build $probe -c Release --no-restore
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934
         with:
           category: /language:${{ matrix.language }}
