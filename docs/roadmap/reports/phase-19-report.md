@@ -397,6 +397,8 @@ Mühürlü adayın IPC tanılaması kabul, işleme, kayıp, derinlik/tepe ve kuy
 
 **PASS · Ortam geri dönüşü.** Ön kontrolün maskelenmiş makbuzu SHA-256 `CF1DD7FC806E89023373F1022A54C58491AB6F70E10B4F7FFE0A1C4B50475A7C`. Geçici salt okunur paylaşım kaldırıldı. WireVanta-Test ACPI ile normal kapandı ve Peer kapalı kaldı. RAM, vCPU, NIC, VDI ve snapshot listeleri başlangıçla eşleşti. Fiziksel Windows WireVanta hizmetine müdahale edilmedi.
 
+Son salt okunur denetimde 22,36 GiB kullanılabilir fiziksel RAM görüldü. Bu ölçüm 20 GiB konuk tahsisinin üzerindedir ve yeniden başlatma öncesi tekrar kontrol edilmelidir. Kalan engel, Test konuğundaki korunacak veritabanının temiz hizmet neslinden ayrılmasıdır. Fiziksel kurulumun dört Desktop/Service EXE/DLL hash'i mühürlü `27309db` ile eşleşti.
+
 **Resmî 1.800 sn · Önceki FAIL, yeni koşu BLOCKED.** WV-P19-T02, fiziksel Windows 11 x64, en az dört çekirdek, 16 GB ve SSD referansı belirler. 16 GB salt VM tahsis kuralı değildir. Önceki iki fiziksel koşunun aday, trafik profili ve kaynak/süreklilik eşikleri geçerli. Kayıpsız kısa çift konuk geçidi sağlanmadığından fiziksel 1.800 sn tekrar başlatılmadı. `27309db` idle ve Dashboard p95 PASS korunur. Soak **DEFERRED / NOT RUN**. `e64ae70` tarihsel kişisel READY, `27309db` kişisel kararının açık olması ve üretim **BLOCKED** geçerli.
 
 ## Kurulum ve kaldırma
