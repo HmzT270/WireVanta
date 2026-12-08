@@ -21,7 +21,7 @@
 | 16 | DELIVERED | Yerel tasarım revizyonu, tarayıcıda 17 ekran, yerel WebView2 smoke ve giriş paketi optimizasyonu. Gerçek verili nihai görsel inceleme Phase 17 sonrasında, kalan Windows kabulleri Phase 19'da açık. [Phase 16 raporu](reports/phase-16-report.md) |
 | 17 | DELIVERED · VM kabulü açık | IPC 1.12, doğrulanmış uygulama kimliği, sunucu sayfalama ve 17 ekranın yerel regresyonu. [Phase 17 raporu](reports/phase-17-report.md) |
 | 18 | DELIVERED · VM kabulü açık | Dar Readers akışı, makine kurulum dili, MSI/Burn ve yerel içerik denetimi. [Phase 18 raporu](reports/phase-18-report.md) |
-| 19 | `27309db` fiziksel kurulu · Üretim BLOCKED | 210 .NET, 15 Vitest ve 26 Playwright PASS. Host kapanış sonrası 22,36 GiB kullanılabilir RAM gösterdi. Temiz kurulum, korunacak konuk SQLite dosyası nedeniyle BLOCKED. Fiziksel 490 kaybın tetikleyicisi açık. Idle/p95 PASS ve önceki normal yük FAIL kayıtları korundu. Yeni normal yük ve soak başlatılmadı. [Güncel sonuç](reports/phase-19-report.md#kalan-işlevsel-kabuller-ve-fiziksel-performans-kapısı) |
+| 19 | `27309db` fiziksel kurulu · Üretim BLOCKED | Eski konuk dizini 16 kalem SHA-256 eşliğiyle geri yüklendi. Temiz MSI, LocalService, IPC sağlık ve üye olmayan hesap reddi PASS. Readers üyeliği sonrası standart IPC `0x80070005` ile FAIL. Çift yığın ve yeni normal yük kapısı açık. Idle/p95 PASS, önceki normal yük FAIL ve 490 kayıp kaydı korundu. Soak başlatılmadı. [Güncel koşu](reports/phase-19-report.md#onaylı-konuk-veri-koruması-ve-kısa-localservice-koşusu) |
 
 ## Yetki ve kabul kaydı
 
