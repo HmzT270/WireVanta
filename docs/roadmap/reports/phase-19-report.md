@@ -415,6 +415,16 @@ Son salt okunur denetimde 22,36 GiB kullanılabilir fiziksel RAM görüldü. Bu 
 
 Yeni resmî 1.800 saniye koşusu **BLOCKED**. Üyeliği taşıdığı doğrulanmış yeni standart kullanıcı oturumunda IPC sağlık ve trafik doğrulaması, ardından kayıpsız iki konuk çift yığın koşusu gerekir. 24 saat soak başlatılmadı. Fiziksel Windows hizmeti ve mühürlü `27309db` aynı kaldı. Önceki idle/p95 PASS geçerli. `e64ae70` tarihsel kişisel READY, `27309db` kişisel kararı açık, üretim **BLOCKED**.
 
+### Readers üyeliği sonrası eski etkileşimli belirteç
+
+8 Aralık 2026 TSİ, koşu `ea3379f547204613909ba0594e17b8a7`. Her iki VM kapalıyken 19,497 GiB fiziksel RAM ve 16,454/67,056 GiB commit ölçüldü. Yalnız 16 GiB WireVanta-Test açıldı. Kalan fiziksel bellek 3,528 GiB olduğundan 4 GiB Peer başlatılmadı. Onaylı veri koruması, mühürlü `27309db` kurulumu ve hazır LocalService/IPC 1.12 ön koşulu geçti.
+
+**PASS · Eski belirteç ve beklenen ret.** Windows yerel Readers üyeliğini geri okudu. Aynı Windows masaüstünde standart kullanıcıyla çalışan etkileşimli işçi, gerçek kullanıcı SID'sini ve installer Readers SID'sini karşılaştırdı. Oturum 1'in logon SID'si kaydedildi. Grup eski belirteçte bulunmadı ve etkin rol sorgusu false döndü. Aynı belirteçle Windows üretim Named Pipe erişimini reddetti. Ham SID kayıtları Git dışında, SHA-256 `8BAE62CC2F68CAB761B08C276728FD82B184AA80C9295BB2E84BA32633844342`. Bu kanıt eski oturumdaki reddi açıklar. `d775ffb` GuestControl hatasının kendi belirteci ölçülmediği için tarihsel FAIL korunur ve ürün kusuru olarak sınıflandırılmaz.
+
+**BLOCKED · Yeni etkileşimli oturum.** Kullanıcıdan yalnız WireVanta-Test içinde WireVantaUser oturumunu kapatıp yeniden açması istendi. Koşu kapanana kadar farklı logon SID'si, etkin Readers belirteci veya onunla IPC sağlık/trafik kanıtı oluşmadı. Bu vakalar ve bunlara bağlı yeni konuk Windows UI, firewall/UAC, yeniden bağlantı, çift yığın ve 1.800 saniye normal yük **NOT RUN**. 490 olaylık kaybın kök nedeni açık. Soak başlatılmadı. Aday, güvenlik ayarları ve üretim kodu değişmedi.
+
+**PASS · Temizlik ve geri yükleme.** Koşunun etkileşimli görevi ve kurulumu kaldırıldı. Test verisi ayrı tutuldu. Eski dizin özgün konumuna 16 kalemin boyut/SHA-256 eşliğiyle döndü. Envanter `7F195A33901A0FB66E7B5071FDAFC18F06B687582F215997680808A6BA5C685D`, sonuç `F03D096CDE0CBF108C61235C1AE711E672ADF340FE81F5D64C0FFE01E602847D`, son konuk kanıtı `CDC7CA79D87B835EA90AB82F9CE77B9C62D4075677CA8100892D49F5492ECF00`. Geçici paylaşım kaldırıldı, iki VM özgün ayarlarıyla kapalı. Fiziksel kurulum, önceki idle/p95 PASS ve normal yük FAIL kanıtları korunur. `27309db` kişisel kabul kararı açık, üretim **BLOCKED**.
+
 ## Kurulum ve kaldırma
 
 Kişisel kullanım için masaüstündeki aynı mühürlü Burn EXE çevrimdışı WebView2 zincirini içerir. Bağımsız MSI önceden mevcut WebView2 Runtime gerektirir. Kurulumdan önce paket SHA-256 değerini manifestle karşılaştır. Windows güvenlik uyarısında paketin gerçek imza ve köken durumunu kontrol et. Normal kaldırmada Windows'un Yüklü Uygulamalar sayfasından WireVanta'yı kaldır. Varsayılan işlem veriyi korur. Testte açık veri silme senaryosu yalnız yedek ve sahiplik doğrulamasıyla çalıştırılır.
