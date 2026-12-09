@@ -21,7 +21,7 @@
 | 16 | DELIVERED | Yerel tasarım revizyonu, tarayıcıda 17 ekran, yerel WebView2 smoke ve giriş paketi optimizasyonu. Gerçek verili nihai görsel inceleme Phase 17 sonrasında, kalan Windows kabulleri Phase 19'da açık. [Phase 16 raporu](reports/phase-16-report.md) |
 | 17 | DELIVERED · VM kabulü açık | IPC 1.12, doğrulanmış uygulama kimliği, sunucu sayfalama ve 17 ekranın yerel regresyonu. [Phase 17 raporu](reports/phase-17-report.md) |
 | 18 | DELIVERED · VM kabulü açık | Dar Readers akışı, makine kurulum dili, MSI/Burn ve yerel içerik denetimi. [Phase 18 raporu](reports/phase-18-report.md) |
-| 19 | `27309db` fiziksel kurulu · Üretim BLOCKED | Eski konuk dizini 16 kalem SHA-256 eşliğiyle geri yüklendi. Temiz MSI, LocalService, IPC sağlık ve üye olmayan hesap reddi PASS. Readers üyeliği sonrası standart IPC `0x80070005` ile FAIL. Çift yığın ve yeni normal yük kapısı açık. Idle/p95 PASS, önceki normal yük FAIL ve 490 kayıp kaydı korundu. Soak başlatılmadı. [Güncel koşu](reports/phase-19-report.md#onaylı-konuk-veri-koruması-ve-kısa-localservice-koşusu) |
+| 19 | `27309db` fiziksel kurulu · Üretim BLOCKED | Yeni Readers belirteci, IPC 1.12, kısa trafik tekrarı, iki hesaplı firewall ve hizmet yeniden bağlantısı PASS. Kurulu WebView2'de 96 DPI'da üç tema ve üç dil doğrulandı. Geçmiş IPC `0x80070005` ve fiziksel 490 kayıp kaydı korunur. Bağımsız çift yığın ve resmî normal yük kapısı açık. Soak başlatılmadı. [Güncel koşu](reports/phase-19-report.md#yeni-etkileşimli-readers-oturumunda-ipc) |
 
 ## Yetki ve kabul kaydı
 
