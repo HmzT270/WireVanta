@@ -21,7 +21,7 @@
 | 16 | DELIVERED | Yerel tasarım revizyonu, tarayıcıda 17 ekran, yerel WebView2 smoke ve giriş paketi optimizasyonu. Gerçek verili nihai görsel inceleme Phase 17 sonrasında, kalan Windows kabulleri Phase 19'da açık. [Phase 16 raporu](reports/phase-16-report.md) |
 | 17 | DELIVERED · VM kabulü açık | IPC 1.12, doğrulanmış uygulama kimliği, sunucu sayfalama ve 17 ekranın yerel regresyonu. [Phase 17 raporu](reports/phase-17-report.md) |
 | 18 | DELIVERED · VM kabulü açık | Dar Readers akışı, makine kurulum dili, MSI/Burn ve yerel içerik denetimi. [Phase 18 raporu](reports/phase-18-report.md) |
-| 19 | `27309db` fiziksel kurulu · Üretim BLOCKED | Readers/IPC 1.12, iki hesaplı firewall, VM çift yığın, yeni fiziksel hizmet nesli ve resmî 1.800 sn normal yük PASS. 60/60 çevrim, 181 örnek, sıfır ETW/FIFO/lifecycle ve adaptör/SQLite geçti. Önceki iki resmî FAIL ile 490 ve 17.767 kayıp kayıtları korunur. Soak DEFERRED. [Güncel koşu](reports/phase-19-report.md#kontrollü-hizmet-nesli-ve-resmî-fiziksel-normal-yük) |
+| 19 | `27309db` fiziksel kurulu · Üretim BLOCKED | Önceki resmî 600/1.800 sn ve Dashboard p95 PASS korunur. Phase 15 üçer kapasite ölçümü, konuk 300 sn TCP4 ve kısa fiziksel %60/%85 profilleri PASS. Fiziksel 900 sn yüksek yük TCP zaman aşımıyla FAIL, SQLite bütünlüğü PASS. Tarihsel 490 ve 17.767 FIFO nedenleri açık, geniş matris tamamlanmadı, soak DEFERRED. [Güncel ölçümler](reports/phase-19-report.md#phase-15-yük-matrisi-ve-fifo-takip-koşusu) |
 
 ## Yetki ve kabul kaydı
 

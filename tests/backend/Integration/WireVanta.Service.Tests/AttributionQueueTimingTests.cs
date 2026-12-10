@@ -17,6 +17,8 @@ public sealed class AttributionQueueTimingTests
     [InlineData(1, 0, true, TrafficLimit, 490, 0)] // Single burst with consumer available.
     [InlineData(1, 0, false, TrafficLimit, 490, 0)] // Control without per-slice observation.
     [InlineData(10, 10, true, TrafficLimit, 490, 9)] // Baseline arrivals, consumer held for 10 ms.
+    [InlineData(10, 100, true, TrafficLimit, 490, 9)]
+    [InlineData(10, 500, true, TrafficLimit, 490, 9)]
     public void SameVolumeSeparatesIngressBurstFromConsumerPause(int slices, int pausedUntilMs,
         bool observeSlices, int expectedPeak, long expectedLoss, int expectedFirstLossMs)
     {
@@ -58,7 +60,7 @@ public sealed class AttributionQueueTimingTests
             }
         }
 
-        clock.Millisecond = slices;
+        clock.Millisecond = Math.Max(slices, pausedUntilMs);
         while (queue.HasQueuedEvents) DrainBatch();
         var final = Counters(queue);
         Assert.Equal(expectedFirstLossMs, firstLossMs ?? -1);
@@ -81,7 +83,11 @@ public sealed class AttributionQueueTimingTests
                 Assert.Equal((index + 1) * (TrafficEvents / slices), sample.Accepted + sample.Rejected);
                 Assert.Equal(sample.Accepted - sample.Processed, sample.Depth);
             }
-            if (pausedUntilMs > 0) Assert.All(samples, sample => Assert.Equal(0, sample.Processed));
+            if (pausedUntilMs > 0)
+            {
+                Assert.All(samples, sample => Assert.Equal(0, sample.Processed));
+                Assert.Equal(pausedUntilMs, final["maximumQueueDelayMs"]);
+            }
         }
     }
 
