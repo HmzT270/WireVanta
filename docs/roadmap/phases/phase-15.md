@@ -15,3 +15,16 @@ Yerel kapanışta TrafficWorker yaşam döngüsü ve eşzamanlılığı ölçül
 - İzole fault fixture SQLite gecikme 250 ms/2 sn/5 sn ve tüketici gecikme 100 ms/500 ms/taşma. Eksiklik en geç sonraki snapshot. Temiz testte ETW/kuyruk kaybı 0, yanlış atıf 0, fixture'da açıklanamayan Unknown 0, geniş kontrollü ölçümde önceki ≤%5 Unknown. Adaptör aynı GUID/dönem/yön ve sayaç katmanında ±%2, ETW aynı PID nesli/yön/protokol/aile ve socket payload ile ±%10, p95 kuyruk bekleme ≤250 ms. UDP sıra/teslim kaybı ve TCP yeniden iletim bağımsız. Zorlanmış kayıp ayrı sonuç.
 - Yerel replay, zaman, gerçek SQLite ve ürün sözleşmeleri. Kısa LocalService ve 25 MiB/s uygun olduğunda Test/Peer VM. Yüksek ve kararlı koşu için ayrı fiziksel Windows gerektiğinde BLOCKED tutulur. [Ortak kaynak ve güvenlik eşikleri](../v1.1.0-plan.md)
 - Kullanıcının 4 Aralık 2026 revizyonuyla geniş ürün ETW yük/olay-s matrisi, sürekli 25 MiB/s ve üzeri, IPv6 ters yön, ±%2 aynı kapsam adaptör kıyası ve birleşik CPU/RAM kabulü **DEFERRED → Phase 19**. Önceki kısa LocalService kanıtı, bağımsız ağ ölçümü ve IPv6 FAIL sonuçları tarihsel kayıtta korunur.
+
+## Güncel üretim kabul matrisi
+
+Mühürlü `27309db` için bu bölüm 300 saniyelik yön başına süreyi izler. Konuk matrisi bağımsız Test ve Peer ağına aittir. Kısa işlevsel kanıt ve fiziksel 1.800 sn normal yük ayrı kabullerdir. [Phase 19 ölçüm raporu](../reports/phase-19-report.md)
+
+| Protokol | Test → Peer 1 / 10 / 25 MiB/s | Peer → Test 1 / 10 / 25 MiB/s |
+|---|---|---|
+| TCP IPv4 | NOT RUN / NOT RUN / PASS, 24,999 MiB/s, 300 sn, sıfır kayıp | NOT RUN / NOT RUN / NOT RUN |
+| TCP IPv6 | NOT RUN / NOT RUN / NOT RUN | NOT RUN / NOT RUN / NOT RUN |
+| UDP IPv4 | NOT RUN / NOT RUN / NOT RUN. Ayrı kısa 10 MiB/s kontrolü PASS | NOT RUN / NOT RUN / NOT RUN |
+| UDP IPv6 | NOT RUN / NOT RUN / NOT RUN. Önceki kısa socket hatası ve tanılamalı kısa teslim kaybı FAIL | NOT RUN / NOT RUN / NOT RUN |
+
+5 sn burst, kısa çift yönlü trafik, eşzamanlı göndericiler, PID yaşam döngüsü ve geç TCP4/TCP6 için önceki PASS kanıtı korunur. Sürekli küçük paket/yoğun olay, büyük paket/hız, bağlantı döngüsü, eşzamanlı uygulama ve iki yönlü kademelerin tam matrisi **NOT RUN**. Üçer bağımsız 60 sn konuk ve fiziksel TCP4 kapasite kıyası **PASS**. Fiziksel kısa %60 ve %85 **PASS**, genişletilmiş konuk %60/%85 **NOT RUN**. Kısa adaptör eşliği **PASS**, bütün süre ve yön matrisi açık. 900 sn fiziksel yüksek yükün önceki TCP yazma zaman aşımı **FAIL**. Birleşik Desktop/WebView2 kaynakları ve bu yük altındaki Dashboard yanıtı **NOT RUN**. Tarihsel 490 ve 17.767 FIFO kaybı için kök neden **BLOCKED**.
