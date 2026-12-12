@@ -608,6 +608,22 @@ Bu kapılar açık olduğundan yeni LocalService matrisi **BLOCKED**. Alternatif
 
 Ham kanıt yerel 21 dosyalık SHA-256 manifestinde. Manifest SHA-256 `19765765EF16AC8C4768E771713CA4CE0B5F5B5338D18EE3057AFF553E0413A8`. [Oracle VirtualBox konuk durumları ve ACPI kılavuzu](https://docs.oracle.com/en/virtualization/virtualbox/7.2/user/working-with-vms.html)
 
+### Onaylı Peer Saved oturumu kurtarma denemesi
+
+12 Aralık 2026, koşu `f38b8c5508274f23ab817d0b2c743128`, başlangıç `47ed53fa64b34fb7283041c5691b9d8b258361e5`. Host ön kontrolü 19.442 MiB kullanılabilir RAM ve sıfır page-out gösterdi. Peer, kullanıcının onayıyla mevcut Saved oturumundan VirtualBox'ın olağan GUI yöntemiyle bir kez sürdürüldü. VirtualBox durumu Running ve Guest Additions sürüm alanı 7.2.14 olarak okundu. Guest Additions sürüm alanı son kaydı gösterir. Güncel konuk yanıtını doğrulamak için konsol ve GuestControl ayrıca denetlendi.
+
+Konsol penceresi açıktı ancak Windows görüntüsü yoktu. VirtualBox ekranı 0×0 olarak raporladı ve konsolda makine uyarıları görüldü. Windows masaüstü veya oturum açma ekranı gözlenemedi. GuestControl, tek süre sınırlı denemede `starting` durumundan çıkamadı. Bu bulgular görsel ve komut kanallarında kurtarmanın doğrulanamadığını gösteriyor. Windows işletim sisteminin tamamının donduğu sonucuna varmak için konuk içi kanıt yok.
+
+VirtualBox, Saved durumunu yüklerken `vmmdevLoadState: Guest has flatlined` ve son heartbeat'in kaydetmeden 5.999,756 sn önce olduğunu bildirdi. Bu süre kayıtlı durum içindeki geçmiş ölçüm. Sürdürme günlüğünde 140,110 sn ek sanal zaman geriliği ve 460,559 sn birikimli değer kaydedildi. Ayrıca konuk özellik servisi bir isteği `VERR_HGCM_SERVICE_NOT_FOUND` ile reddetti. Yeni bir konuk heartbeat dönüşü doğrulanmadı. Bu üç gözlem sürdürülen oturumun kullanılabilir hâle gelmediğini destekliyor. Önceki yürütme kesintilerinin kök nedenini, Windows çekirdeğinin durumunu ve ACPI isteğini başlatan kişi veya süreci belirlemiyor.
+
+Peer oturumu VirtualBox ile yeniden Saved duruma alındı. Zorla durdurma, disk veya snapshot müdahalesi yapılmadı. Başlangıç ve kapanış VM kimlikleri, 8/4 GiB RAM, 4/2 vCPU, disk, snapshot ve NIC alanları eşleşti. Test kapalı kaldı. Test'in önceki 16 kalemlik özgün veri geri yükleme kanıtı geçerli. Peer içindeki eski fixture yolları ve hash'leri tekrar okunamadığı için fixture temizliği **BLOCKED** ve temizlik makbuzu yok. Bu denemede konuğa yeni fixture aktarılmadı.
+
+İki konuklu 60 sn idle, bağımsız 300 sn TCP4 ve yeni UDP6 soğuk/hazırlıklı koşular **NOT RUN**. Peer kurtarma ön koşulu **BLOCKED**, sonraki LocalService kabulü **BLOCKED**. Önceki UDP6 teslim kaybı, bağımsız ve kararlı bir eş bulunduğunda diğer protokollerin testine tek başına engel oluşturmuyor. UDP6 ilk 15 datagramın kesin kayıp noktası ve tarihsel 490/17.767 FIFO olaylarının nedeni açık.
+
+En düşük riskli sonraki seçenek, mevcut Peer oturumunu koruyarak ayrı bir Windows test eşi kullanmak. Mevcut Peer ölçüsünde en az 2 vCPU, 4 GiB RAM, çalışan konsol ve komut erişimi, mevcut izole test ağına yetkili IPv4/IPv6 bağlantısı ve iki uçtan bağımsız socket makbuzu gerekir. Yeni eş ve ağ bağlantısı ayrı kullanıcı onayına tabidir. Mevcut Peer'de Saved durumu atıp temiz açılış yapmak bellek oturumunu ve kaydedilmemiş konuk işini kaybettirir. Bu işlem ayrı açık yetki gerektirir. Ürün matrisinde 2 PASS, 1 FAIL, 1 BLOCKED ve 20 NOT RUN korunuyor. Üretim **BLOCKED**, soak **DEFERRED**.
+
+Yerel ham kanıt manifesti SHA-256 `F0807C17A1DFED0938143E069CE85E10366B7D1F3D3F4D218128B761B3669AA5`. Ürün ve izlenen test otomasyonu değişmediğinden geniş regresyon paketi tekrarlanmadı. [Oracle VirtualBox kayıtlı durum ve kapanış seçenekleri](https://docs.oracle.com/en/virtualization/virtualbox/7.2/user/working-with-vms.html)
+
 ## Kurulum ve kaldırma
 
 Kişisel kullanım için masaüstündeki aynı mühürlü Burn EXE çevrimdışı WebView2 zincirini içerir. Bağımsız MSI önceden mevcut WebView2 Runtime gerektirir. Kurulumdan önce paket SHA-256 değerini manifestle karşılaştır. Windows güvenlik uyarısında paketin gerçek imza ve köken durumunu kontrol et. Normal kaldırmada Windows'un Yüklü Uygulamalar sayfasından WireVanta'yı kaldır. Varsayılan işlem veriyi korur. Testte açık veri silme senaryosu yalnız yedek ve sahiplik doğrulamasıyla çalıştırılır.
