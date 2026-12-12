@@ -22,11 +22,13 @@ Mühürlü `27309db` için bu bölüm 300 saniyelik yön başına süreyi izler.
 
 | Protokol | Test → Peer 1 / 10 / 25 MiB/s | Peer → Test 1 / 10 / 25 MiB/s |
 |---|---|---|
-| TCP IPv4 | NOT RUN / NOT RUN / PASS, 24,999 MiB/s, 300 sn, sıfır kayıp | NOT RUN / NOT RUN / NOT RUN |
+| TCP IPv4 | PASS, 1,000 MiB/s, 300,002 sn, sıfır kayıp / NOT RUN / PASS, 24,999 MiB/s, 300 sn, sıfır kayıp | BLOCKED, konuk kapanışı, yaklaşık 124 sn kısmi / NOT RUN / NOT RUN |
 | TCP IPv6 | NOT RUN / NOT RUN / NOT RUN | NOT RUN / NOT RUN / NOT RUN |
 | UDP IPv4 | NOT RUN / NOT RUN / NOT RUN. Ayrı kısa 10 MiB/s kontrolü PASS | NOT RUN / NOT RUN / NOT RUN |
-| UDP IPv6 | NOT RUN / NOT RUN / NOT RUN. Önceki kısa socket hatası ve tanılamalı kısa teslim kaybı FAIL | NOT RUN / NOT RUN / NOT RUN |
+| UDP IPv6 | FAIL, 300,011 sn, ilk 15 datagram eksik / NOT RUN / NOT RUN. Önceki kısa socket hatası ve tanılamalı kısa teslim kaybı FAIL | NOT RUN / NOT RUN / NOT RUN |
 
 5 sn burst, kısa çift yönlü trafik, eşzamanlı göndericiler, PID yaşam döngüsü ve geç TCP4/TCP6 için önceki PASS kanıtı korunur. Sürekli küçük paket/yoğun olay, büyük paket/hız, bağlantı döngüsü, eşzamanlı uygulama ve iki yönlü kademelerin tam matrisi **NOT RUN**. Üçer bağımsız 60 sn konuk ve fiziksel TCP4 kapasite kıyası **PASS**. Fiziksel kısa %60 ve %85 **PASS**, genişletilmiş konuk %60/%85 **NOT RUN**. Kısa adaptör eşliği **PASS**, bütün süre ve yön matrisi açık. 900 sn fiziksel yüksek yükün önceki TCP yazma zaman aşımı **FAIL**. Birleşik Desktop/WebView2 kaynakları ve bu yük altındaki Dashboard yanıtı **NOT RUN**. Tarihsel 490 ve 17.767 FIFO kaybı için kök neden **BLOCKED**.
 
 11 Aralık Peer ön kontrolü. 61,026 sn boşta heartbeat ve 20,010 sn TCP4 socket eşliği **PASS**. Peer CPU kısa yükte %100'e ulaştı. UDP6 aynı 5 sn hedefinde A/B/B/A sırasıyla 43.628/43.613 **FAIL**, 43.608/43.608, 43.335/43.335 ve 40.235/40.235 kısa **PASS**. Son tekrar 9,209 MiB/s ile hedefin altında kaldı. Konuklarda üretim LocalService olmadığından bu sonuçlarda ETW/IPC, atıf, tam adaptör katman eşliği ve ürün kaynak kullanımı **NOT RUN**. 300 sn tablosunda hiçbir yeni profil kapanmadı. Fiziksel yüksek yük ön koşulu **BLOCKED**, yeni 900 sn **NOT RUN**. [İki uçlu sayaçlar ve ortam kanıtı](../reports/phase-19-report.md#peer-kararlılığı-ve-udp6-teslim-ayrımı)
+
+11 Aralık sonraki LocalService koşusunda bir 300 sn profil **PASS**, bir profil teslim kaybıyla **FAIL**, bir profil konuk kapanışı nedeniyle **BLOCKED**. Diğer 13 düşük ve orta hız profili **NOT RUN**. [Kurulu hizmet ölçümleri ve kesinti kanıtı](../reports/phase-19-report.md#kurulu-localservice-ile-300-saniyelik-düşük-yük-matrisi)
