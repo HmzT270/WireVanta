@@ -23,6 +23,8 @@
 | 18 | DELIVERED · VM kabulü açık | Dar Readers akışı, makine kurulum dili, MSI/Burn ve yerel içerik denetimi. [Phase 18 raporu](reports/phase-18-report.md) |
 | 19 | `27309db` fiziksel kurulu · Üretim BLOCKED | Resmî 600/1.800 sn ve Dashboard p95 PASS. Konuk LocalService ile TCP4 Test → Peer 1 MiB/s, 300 sn PASS. Soğuk UDP6 300 sn ilk 15 datagram eksik, FAIL. Ters TCP4 konuk kapanışıyla BLOCKED. 13 düşük ve orta hız profili NOT RUN. Test MSI kaldırıldı ve 16 özgün kalem doğrulandı. Tarihsel Peer ve FIFO kök nedenleri açık, soak DEFERRED. [Güncel kanıt](reports/phase-19-report.md#kurulu-localservice-ile-300-saniyelik-düşük-yük-matrisi) |
 
+Güncel ürün tamamlama kapsamı, açık kabul kapıları ve yerel teslimat doğrulamaları [merkezi tamamlama matrisinde](completion-matrix.md). 24 saat soak yeniden yetkilendirildi ve geçerli referans ön koşulları sağlandığında gerçek süreyle koşulacak.
+
 ## Yetki ve kabul kaydı
 
 - 4 Aralık 2026 v1.1.0 planı, ek regresyon koşulları ve `WireVanta-Test`/`WireVanta-Peer` sınırları açıkça onaylandı. [Bağlayıcı kapsam](v1.1.0-plan.md)

@@ -624,6 +624,16 @@ En düşük riskli sonraki seçenek, mevcut Peer oturumunu koruyarak ayrı bir W
 
 Yerel ham kanıt manifesti SHA-256 `F0807C17A1DFED0938143E069CE85E10366B7D1F3D3F4D218128B761B3669AA5`. Ürün ve izlenen test otomasyonu değişmediğinden geniş regresyon paketi tekrarlanmadı. [Oracle VirtualBox kayıtlı durum ve kapanış seçenekleri](https://docs.oracle.com/en/virtualization/virtualbox/7.2/user/working-with-vms.html)
 
+### Uçtan uca tamamlama denetimi ve Peer-02 kurulumu
+
+13 Aralık 2026. 00–19 fazları ile tarihsel ve güncel kabul bağımlılıkları [merkezi tamamlama matrisine](../completion-matrix.md) işlendi. Başlangıçta `131c97f` yerel HEAD ve uzak main eşleşti, GitHub açık issue listesi boştu. 24 saat soak yeniden yetkili ve **NOT RUN**. Önceki resmî süreli PASS kayıtları ve Phase 15 profilleri korunuyor.
+
+Mühürlü `27309db` için paket metadata, yedi manifest girdisi, sekiz mühür dosyası, 158 bileşenli SBOM, gömülü MSI eşliği ve MSI başlangıç kısayolu doğrulandı. Burn, MSI, Desktop ve Service `NotSigned`. npm üretim bağımlılıkları ve çözümdeki 15 projeyi kapsayan doğrudan/geçişli NuGet açık taraması sıfır bulgu bildirdi. Bu denetim kurulu sistem, SmartScreen ve gerçek offline kurulum kanıtı sağlamaz.
+
+İlk kalıcı VM oluşturma komutu otomatik izin incelemesinde açık yapılandırma onayı gerekçesiyle reddedildi. Kullanıcı doğrudan yetkiyi verdikten sonra sadece `WireVanta-Peer-02` oluşturuldu. 4 GiB, 2 vCPU, 80 GiB dinamik VDI, UEFI, TPM 2.0 ve yalnız `WireVanta-Lab` iç ağı ayarlandı. Oracle platform anahtarı ve Microsoft imzaları yüklendi, Secure Boot komutu başarılı. Çalışan VM'de NVRAM okuma komutu kilit nedeniyle sonuç vermedi. İşletim sistemi içinden son doğrulama kurulum sonrasına açık. Yerel Windows 11 x64 ISO'su 26300.9457 olarak tanındı. Yerleşik otomatik şablondaki Windows denetimlerini atlayan ayarlar kullanılmadan standart Setup'ta Pro seçildi ve lisans koşulları ekranına ulaşıldı. Bu ayrı konuk için Windows kullanım hakkı ve koşul onayı açık. Test kapalı, ilk Peer Saved ve diğer VM ayarları korunuyor.
+
+Yerel donanım ve kurulum kanıt manifesti SHA-256 `4513C4E8389C7DE17DA2C692F7127744AFC64FD478D747F104A5B7E61EFF9D17`. Peer-02 işletim sistemi, Guest Additions, çift yığın ve 60/300 sn bağımsız doğrulamalar henüz tamamlanmadı. Üretim **BLOCKED**.
+
 ## Kurulum ve kaldırma
 
 Kişisel kullanım için masaüstündeki aynı mühürlü Burn EXE çevrimdışı WebView2 zincirini içerir. Bağımsız MSI önceden mevcut WebView2 Runtime gerektirir. Kurulumdan önce paket SHA-256 değerini manifestle karşılaştır. Windows güvenlik uyarısında paketin gerçek imza ve köken durumunu kontrol et. Normal kaldırmada Windows'un Yüklü Uygulamalar sayfasından WireVanta'yı kaldır. Varsayılan işlem veriyi korur. Testte açık veri silme senaryosu yalnız yedek ve sahiplik doğrulamasıyla çalıştırılır.
