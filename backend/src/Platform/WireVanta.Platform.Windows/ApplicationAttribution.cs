@@ -26,9 +26,14 @@ internal sealed class ApplicationAttribution(Func<int, ProcessLifetime?> readPro
     private readonly long[] delays = new long[DelayBoundsMs.Length + 1];
     private int lifetimeCount;
     private int queued, highWater;
+    private readonly object wake = new();
+    private int sleeping;
+    private bool completed;
     private long? lastPrune;
     private long? lastRetry;
     private long queueLost;
+    private long lastDrain;
+    private string? firstOverflow;
     private long accepted, processed, droppedUpload, droppedDownload, droppedLifecycle;
     private long lateEvidenceRejected, maximumDelayMs, lifetimeRejected, connectionRejected, shutdownDiscarded;
     private long previousQueueLost;
@@ -36,7 +41,9 @@ internal sealed class ApplicationAttribution(Func<int, ProcessLifetime?> readPro
     private long retiredMatches, lateMatches, noPidBytes, noIdentityBytes, outsideLifetimeBytes, lossBytes;
     private long tcpLifetimeMatches, rejectionOmissions;
 
-    public string Diagnostics => FormattableString.Invariant(
+    public string Diagnostics => QueueDiagnostics + Volatile.Read(ref firstOverflow);
+
+    private string QueueDiagnostics => FormattableString.Invariant(
         $"retiredMatches={retiredMatches}; lateMatches={lateMatches}; noPidBytes={noPidBytes}; noIdentityBytes={noIdentityBytes}; outsideLifetimeBytes={outsideLifetimeBytes}; tcpLifetimeMatches={tcpLifetimeMatches}; rejectionOmissions={rejectionOmissions}; lossBytes={lossBytes}; queueDepth={Volatile.Read(ref queued)}; queueHighWater={Volatile.Read(ref highWater)}; accepted={Interlocked.Read(ref accepted)}; processed={Interlocked.Read(ref processed)}; droppedUploadBytes={Interlocked.Read(ref droppedUpload)}; droppedDownloadBytes={Interlocked.Read(ref droppedDownload)}; droppedLifecycle={Interlocked.Read(ref droppedLifecycle)}; maximumQueueDelayMs={Interlocked.Read(ref maximumDelayMs)}; queueDelayHistogram={DelayHistogram()}; lateEvidenceRejected={lateEvidenceRejected}; lifetimeRejected={lifetimeRejected}; connectionRejected={connectionRejected}; shutdownDiscarded={Interlocked.Read(ref shutdownDiscarded)}");
 
     private string DelayHistogram() => string.Join(",", Enumerable.Range(0, delays.Length).Select(index =>
@@ -48,8 +55,35 @@ internal sealed class ApplicationAttribution(Func<int, ProcessLifetime?> readPro
     internal bool HasWaitingEvidence => waiting.Count != 0;
     internal bool HasQueuedEvents => queue.Reader.TryPeek(out _);
     internal long QueueLost => Interlocked.Read(ref queueLost);
-    internal void Complete() => queue.Writer.TryComplete();
-    internal ValueTask<bool> WaitForEventsAsync(CancellationToken cancellationToken) => queue.Reader.WaitToReadAsync(cancellationToken);
+    internal void Complete()
+    {
+        queue.Writer.TryComplete();
+        lock (wake)
+        {
+            completed = true;
+            Monitor.Pulse(wake);
+        }
+    }
+
+    internal bool WaitForWork()
+    {
+        if (HasQueuedEvents) return true;
+        lock (wake)
+        {
+            // Publish before rechecking the channel so a racing writer cannot miss the waiter.
+            Volatile.Write(ref sleeping, 1);
+            try
+            {
+                while (!HasQueuedEvents)
+                {
+                    if (!HasWaitingEvidence && completed) return false;
+                    if (!Monitor.Wait(wake, HasWaitingEvidence ? 20 : Timeout.Infinite)) break;
+                }
+                return true;
+            }
+            finally { Volatile.Write(ref sleeping, 0); }
+        }
+    }
 
     internal void DiscardAfterStop()
     {
@@ -90,9 +124,21 @@ internal sealed class ApplicationAttribution(Func<int, ProcessLifetime?> readPro
         {
             Interlocked.Increment(ref accepted);
             if (depth > highWater) Volatile.Write(ref highWater, depth);
+            if (Volatile.Read(ref sleeping) != 0 && Interlocked.Exchange(ref sleeping, 0) != 0)
+            {
+                lock (wake) Monitor.Pulse(wake);
+            }
             return;
         }
         Interlocked.Decrement(ref queued);
+        if (depth > limit && firstOverflow is null)
+        {
+            var timestamp = time.GetTimestamp();
+            var previous = Interlocked.Read(ref lastDrain);
+            var gap = previous == 0 ? -1L : (long)time.GetElapsedTime(previous, timestamp).TotalMicroseconds;
+            Volatile.Write(ref firstOverflow, FormattableString.Invariant(
+                $"; overflowUtcMs={time.GetUtcNow().ToUnixTimeMilliseconds()}; overflowDepth={depth}; overflowAccepted={Interlocked.Read(ref accepted)}; overflowProcessed={Interlocked.Read(ref processed)}; overflowDrainGapUs={gap}"));
+        }
         RecordDrop(observation);
     }
 
@@ -146,7 +192,8 @@ internal sealed class ApplicationAttribution(Func<int, ProcessLifetime?> readPro
             delays[bucket < 0 ? ~bucket : bucket]++;
             batch.Add(row);
         }
-        processed += batch.Count;
+        Interlocked.Add(ref processed, batch.Count);
+        Interlocked.Exchange(ref lastDrain, time.GetTimestamp());
 
         var lost = Interlocked.Read(ref queueLost);
         var newLoss = lost != previousQueueLost || etwLost != previousEtwLost;
@@ -330,13 +377,13 @@ internal sealed class ApplicationAttribution(Func<int, ProcessLifetime?> readPro
                 }
                 else if (known is null || known.BeginUtc < lifetime.BeginUtc) known = lifetime;
             }
-            if (known is not null && history.Any(lifetime => lifetime != known && lifetime.BeginUtc == known.BeginUtc))
+            if (known is not null && history.Count > 1 && Ambiguous(history, known))
             {
                 rejection = new("ambiguous-generation", known, connection);
                 return null;
             }
             if (known is not null && connection?.FirstOpenUtc is { } opened && opened < known.BeginUtc &&
-                history.Any(prior => prior != known && prior.TraceStartUtc <= opened && opened <= prior.StopUtc))
+                history.Count > 1 && EarlierOwner(history, known, opened))
             {
                 rejection = new("connection-before-generation", known, connection);
                 return null;
@@ -377,6 +424,12 @@ internal sealed class ApplicationAttribution(Func<int, ProcessLifetime?> readPro
         else rejection = new(known is null ? "no-identity" : "lifetime-without-identity", known, connection);
         return null;
     }
+
+    private static bool Ambiguous(List<Lifetime> history, Lifetime known) =>
+        history.Any(other => other != known && other.BeginUtc == known.BeginUtc);
+
+    private static bool EarlierOwner(List<Lifetime> history, Lifetime known, DateTime opened) =>
+        history.Any(other => other != known && other.TraceStartUtc <= opened && opened <= other.StopUtc);
 
     private static string TcpWitness(Observation measurement, TcpLifetime? connection, Lifetime owner, DateTime exited, List<Lifetime> history)
     {

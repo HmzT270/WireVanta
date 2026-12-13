@@ -88,7 +88,9 @@ public sealed class ApplicationMeter : IDisposable
             session.Subscribe(ReadEvent);
             subscribed = true;
             var trace = session;
-            if (continuous) processor = Task.Run(() => ProcessAttributionAsync(trace, stopProcessing.Token));
+            if (continuous)
+                processor = Task.Factory.StartNew(() => ProcessAttribution(trace, stopProcessing.Token),
+                    CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
             worker = Task.Factory.StartNew(() => Consume(trace), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
         }
         catch (Exception ex) when (IsTraceFailure(ex))
@@ -333,21 +335,12 @@ public sealed class ApplicationMeter : IDisposable
         return (apps, status, lostEtw, lostQueue);
     }
 
-    private async Task ProcessAttributionAsync(ITraceSession trace, CancellationToken cancellationToken)
+    private void ProcessAttribution(ITraceSession trace, CancellationToken cancellationToken)
     {
         try
         {
-            while (!cancellationToken.IsCancellationRequested)
+            while (!cancellationToken.IsCancellationRequested && attribution.WaitForWork())
             {
-                if (!attribution.HasQueuedEvents)
-                {
-                    if (attribution.HasWaitingEvidence) await Task.Delay(20, cancellationToken);
-                    else
-                    {
-                        if (!await attribution.WaitForEventsAsync(cancellationToken)) break;
-                        await Task.Delay(2, cancellationToken);
-                    }
-                }
                 var sample = attribution.Drain("starting", trace.EventsLost, continuous: true, includeLegacyTotals: false);
                 lock (frames)
                 {

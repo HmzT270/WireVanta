@@ -724,7 +724,16 @@ public sealed class ApplicationMeterTests
     {
         private readonly ManualResetEventSlim stop = new();
         public readonly List<(Guid Provider, ulong Keywords)> Enabled = [];
-        public int EventsLost { get; set; }
+        public Action? OnLossRead { get; init; }
+        public int EventsLost
+        {
+            get
+            {
+                OnLossRead?.Invoke();
+                return field;
+            }
+            set;
+        }
         public int FailAt { get; init; } = -1;
         public bool ExitImmediately { get; init; }
         public bool FailConsumer { get; init; }

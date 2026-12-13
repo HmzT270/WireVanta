@@ -109,6 +109,10 @@ public sealed class AttributionQueueTimingTests
         Assert.Equal(excess, queue.QueueLost);
         Assert.Equal(9_542_400, peak["droppedUploadBytes"]);
         Assert.Equal(0, peak["droppedDownloadBytes"]);
+        Assert.Equal(TrafficLimit + 1, peak["overflowDepth"]);
+        Assert.Equal(TrafficLimit, peak["overflowAccepted"]);
+        Assert.Equal(0, peak["overflowProcessed"]);
+        Assert.Equal(-1, peak["overflowDrainGapUs"]);
 
         for (var i = 0; i < 1_024; i++)
             queue.StopProcess(Sender + i, now, now);
@@ -119,6 +123,26 @@ public sealed class AttributionQueueTimingTests
         Assert.Equal(final["accepted"], final["processed"]);
         Assert.Equal(excess, queue.QueueLost);
         Assert.Equal(peak["droppedUploadBytes"], final["droppedUploadBytes"]);
+        Assert.Equal(peak["overflowDepth"], final["overflowDepth"]);
+    }
+
+    [Fact]
+    public void FirstOverflowKeepsTheOriginalConsumerGapAndUtc()
+    {
+        var clock = new QueueClock { Millisecond = 1 };
+        var queue = new ApplicationAttribution(_ => null, capacity: 16, clock: clock);
+        queue.Measure(0, DateTime.UnixEpoch, 64, upload: false);
+        queue.Drain("ready", 0, continuous: true);
+        clock.Millisecond = 21;
+        for (var i = 0; i < 16; i++)
+            queue.Measure(0, DateTime.UnixEpoch, 64, upload: false);
+        clock.Millisecond = 42;
+        queue.Measure(0, DateTime.UnixEpoch, 64, upload: false);
+        var counters = Counters(queue);
+        Assert.Equal(21, counters["overflowUtcMs"]);
+        Assert.Equal(20_000, counters["overflowDrainGapUs"]);
+        Assert.Equal(1, counters["overflowProcessed"]);
+        Assert.Equal(128, counters["droppedDownloadBytes"]);
     }
 
     private static Dictionary<string, long> Counters(ApplicationAttribution queue) =>

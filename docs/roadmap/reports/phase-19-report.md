@@ -658,6 +658,18 @@ Kullanıcı, Peer-02 için Windows kullanım hakkını ve lisans koşullarını 
 
 [27 koşunun kararları, sayaçları ve SHA-256 kanıtları](phase-19-peer02.md) ile [güncel 24 hücre](../phases/phase-15.md) önceki tarihli durum özetlerini günceller. TCP4 üç hızda iki yönde geçti. UDP4 gönderim kaybı ve soğuk UDP6 kaybı açık. Kısa UDP yükleri arasında 6.816 FIFO reddi görüldü. Kontrollü muhasebe regresyonları 8/8 geçti. Kesin tetikleyici açık. Test konuğunda özgün 16 kalem doğrulandı, geçici erişimler kaldırıldı. 24 saat soak NOT RUN, üretim BLOCKED.
 
+## FIFO tüketicisi ve yeniden kabul
+
+14 Aralık 2026. **Önceki aday** `27309db` ve 13 Aralık sonuçları tarihsel olarak korunur. [UDP sayaç karşılaştırması](phase-19-udp-analysis.md) 15 ve 24 numaralı gönderimlerde tam atıf ile uçlardaki teslim kaybını ayırır. Yeni kaynakta ağ teslimi düzelmiş sayılmaz.
+
+**Darboğaz.** Sürekli okuyucu ilk olay için havuz iş parçacığını ve ardından 2 ms zamanlayıcıyı bekliyordu. Geç kimlik kanıtı varken yeni olaylar 20 ms beklemeyi kesemiyordu. ETW oturumu açmadan gerçek `ObserveNetwork` ve tüketici koduna aynı süreç için 22.176 × 1.400 bayt UDP girişi verildi. Tüketici elle durdurulmadı. Başlangıçtaki süreç kaydı işlendikten sonra sekiz bağımsız denemede gönderim 1,612–4,927 ms sürdü. Gönderim bittiğinde tüketici sekizinde de sıfır trafik olayı okumuştu. Her defasında 15.360 tepe ve 6.816 ret görüldü. Bu koşulda SQLite yazımı, IPC istemcisi ve sanal ağ yok. Gerçek ETW teslim zamanlaması ve geçmiş kayıpların nedeni bu deneyden çıkarılamaz.
+
+**Düzeltme.** Tek uzun ömürlü okuyucu ilk bildirimde uyanır. Gecikmiş kanıt beklerken yeni veri ve kapanış da uyandırır. Kanal tekrar kontrol edilir. Boşta etkin döngü yok. Süreç geçmişinde tek nesil için ikinci arama kaldırıldı. FIFO kapasitesi 16.384, yaşam döngüsü rezervi 1.024, okuma üst sınırı 512 ve geç kanıt penceresi 2 sn kaldı. TrafficWorker saniyelik kareyi kısa kilitle devralıyor, SQLite yazıcısı ayrı. 3 sn kapanış sınırı ve işlenmeyen kayıtların kayıp muhasebesi korundu.
+
+**Ölçüm.** Düzeltme sonrası hedefli Release testinde aynı sekiz sınırsız girişin ilk ikisinde 1.659 ve 1.667 ret oldu. Son altı denemede 4,719–6,465 ms gönderim sonunda 13.225–17.648 olay okunmuştu, tepe 4.616–8.951 ve ret sıfırdı. Ayrı kapsam ölçümlü koşuda ilk denemede 1.696 ret, diğer yedisinde sıfır. Bu aşırı yükte sıfır kayıp garantisi yok. Test her çalıştırmada kabul, ret ve bayt eşitliğini denetler. Ayrı aralıklı 12 × 2.048 olayda tüm baytlar tek PID'ye yazıldı ve ret olmadı. Havuzdan bağımsız tek okuyucu, uyandırma, tüketim, boşaltma ve ilk taşma sayacı doğrulandı. Yerel biçim denetimi, Release derleme (0 uyarı), 212 servis ve 4 çekirdek testi PASS.
+
+**Kabul.** Yeni aday için önceki kurulu hash, hizmet, yük, kaynak, Dashboard, güvenlik, paket ve yükseltme sonuçları taşınmaz. İlk taşma bilgisi gelecek koşularda zaman eşleştirmeyi destekler. 490 ve 17.767 tarihsel ret, yeni 6.816 ret ve fiziksel 900 sn açık. 24 saat NOT RUN, üretim BLOCKED.
+
 ## Kurulum ve kaldırma
 
 Kişisel kullanım için masaüstündeki aynı mühürlü Burn EXE çevrimdışı WebView2 zincirini içerir. Bağımsız MSI önceden mevcut WebView2 Runtime gerektirir. Kurulumdan önce paket SHA-256 değerini manifestle karşılaştır. Windows güvenlik uyarısında paketin gerçek imza ve köken durumunu kontrol et. Normal kaldırmada Windows'un Yüklü Uygulamalar sayfasından WireVanta'yı kaldır. Varsayılan işlem veriyi korur. Testte açık veri silme senaryosu yalnız yedek ve sahiplik doğrulamasıyla çalıştırılır.
