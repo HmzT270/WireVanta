@@ -54,6 +54,6 @@ jobs:
           dotnet restore $queueLab --locked-mode
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           dotnet build $queueLab -c Release --no-restore
-      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934
+      - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3
         with:
           category: /language:${{ matrix.language }}
