@@ -22,10 +22,12 @@ Mühürlü `27309db` için bu bölüm 300 saniyelik yön başına süreyi izler.
 
 | Protokol | Test → Peer 1 / 10 / 25 MiB/s | Peer → Test 1 / 10 / 25 MiB/s |
 |---|---|---|
-| TCP IPv4 | PASS, 1,000 MiB/s, 300,002 sn, sıfır kayıp / NOT RUN / PASS, 24,999 MiB/s, 300 sn, sıfır kayıp | BLOCKED, konuk kapanışı, yaklaşık 124 sn kısmi / NOT RUN / NOT RUN |
-| TCP IPv6 | NOT RUN / NOT RUN / NOT RUN | NOT RUN / NOT RUN / NOT RUN |
-| UDP IPv4 | NOT RUN / NOT RUN / NOT RUN. Ayrı kısa 10 MiB/s kontrolü PASS | NOT RUN / NOT RUN / NOT RUN |
-| UDP IPv6 | FAIL, 300,011 sn, ilk 15 datagram eksik / NOT RUN / NOT RUN. Önceki kısa socket hatası ve tanılamalı kısa teslim kaybı FAIL | NOT RUN / NOT RUN / NOT RUN |
+| TCP IPv4 | PASS / PASS / PASS | PASS / PASS / PASS |
+| TCP IPv6 | BLOCKED / PASS / BLOCKED | PASS / PASS / BLOCKED |
+| UDP IPv4 | PASS / FAIL / BLOCKED | PASS / PASS / BLOCKED |
+| UDP IPv6 | FAIL soğuk, PASS hazır / PASS / BLOCKED | PASS / BLOCKED / BLOCKED |
+
+13 Aralık güncellemesi. İlk Peer ile TCP4 gönderim 1 ve 25 MiB/s sonuçları korundu. Yeni [Peer-02 koşularında](../reports/phase-19-peer02.md) 1 MiB/s TCP6 gönderiminde gözlem sürekliliği, 10 MiB/s UDP6 alımında kaynak izleme uyarısı açık. TCP6 25 MiB/s iki yönde hedefin altında. UDP 25 MiB/s dört hücrede kısa kapasite yetersiz, tam süre NOT RUN. 10 MiB/s UDP4 gönderiminde iki ayrı koşuda 300 ve 31 datagram eksik. Hazır UDP6 tekrarı soğuk kaybı kapatmaz. 24 hücrenin 14'ü PASS, birinde soğuk FAIL ve hazır PASS birlikte, biri FAIL, sekizi BLOCKED.
 
 5 sn burst, kısa çift yönlü trafik, eşzamanlı göndericiler, PID yaşam döngüsü ve geç TCP4/TCP6 için önceki PASS kanıtı korunur. Sürekli küçük paket/yoğun olay, büyük paket/hız, bağlantı döngüsü, eşzamanlı uygulama ve iki yönlü kademelerin tam matrisi **NOT RUN**. Üçer bağımsız 60 sn konuk ve fiziksel TCP4 kapasite kıyası **PASS**. Fiziksel kısa %60 ve %85 **PASS**, genişletilmiş konuk %60/%85 **NOT RUN**. Kısa adaptör eşliği **PASS**, bütün süre ve yön matrisi açık. 900 sn fiziksel yüksek yükün önceki TCP yazma zaman aşımı **FAIL**. Birleşik Desktop/WebView2 kaynakları ve bu yük altındaki Dashboard yanıtı **NOT RUN**. Tarihsel 490 ve 17.767 FIFO kaybı için kök neden **BLOCKED**.
 

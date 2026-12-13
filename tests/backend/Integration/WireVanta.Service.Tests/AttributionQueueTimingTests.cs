@@ -91,6 +91,36 @@ public sealed class AttributionQueueTimingTests
         }
     }
 
+    [Fact]
+    public void UploadOverflowAccountsForEveryRejectedByteAndKeepsLifecycleReserve()
+    {
+        const int excess = 6_816;
+        const uint payload = 1_400;
+        var clock = new QueueClock();
+        var queue = new ApplicationAttribution(_ => new ProcessLifetime(DateTime.UnixEpoch, "fixture"), clock: clock);
+        var now = clock.GetUtcNow().UtcDateTime;
+        // A controlled overflow checks accounting independently of the actual arrival timing.
+        for (var i = 0; i < TrafficLimit + excess; i++)
+            queue.Measure(Sender, now, payload, upload: true);
+
+        var peak = Counters(queue);
+        Assert.Equal(TrafficLimit, peak["queueHighWater"]);
+        Assert.Equal(TrafficLimit, peak["accepted"]);
+        Assert.Equal(excess, queue.QueueLost);
+        Assert.Equal(9_542_400, peak["droppedUploadBytes"]);
+        Assert.Equal(0, peak["droppedDownloadBytes"]);
+
+        for (var i = 0; i < 1_024; i++)
+            queue.StopProcess(Sender + i, now, now);
+        Assert.Equal(16_384, Counters(queue)["accepted"]);
+        while (queue.HasQueuedEvents) queue.Drain("ready", 0, continuous: true);
+        var final = Counters(queue);
+        Assert.Equal(0, final["droppedLifecycle"]);
+        Assert.Equal(final["accepted"], final["processed"]);
+        Assert.Equal(excess, queue.QueueLost);
+        Assert.Equal(peak["droppedUploadBytes"], final["droppedUploadBytes"]);
+    }
+
     private static Dictionary<string, long> Counters(ApplicationAttribution queue) =>
         queue.Diagnostics.Split("; ").Select(field => field.Split('=', 2))
             .Where(field => long.TryParse(field[1], CultureInfo.InvariantCulture, out _))

@@ -634,6 +634,30 @@ Mühürlü `27309db` için paket metadata, yedi manifest girdisi, sekiz mühür 
 
 Yerel donanım ve kurulum kanıt manifesti SHA-256 `4513C4E8389C7DE17DA2C692F7127744AFC64FD478D747F104A5B7E61EFF9D17`. Peer-02 işletim sistemi, Guest Additions, çift yığın ve 60/300 sn bağımsız doğrulamalar henüz tamamlanmadı. Üretim **BLOCKED**.
 
+### 13 Aralık 2026 — Peer-02 ilk oturum hazırlığı
+
+Kullanıcı, Peer-02 için Windows kullanım hakkını ve lisans koşullarını doğruladı. Önceki lisans bekleme kaydı kapandı. ISO SHA-256 değeri merkezi matrisle eşleşti. Konuk ve disk kimlikleri doğrulandı. Standart Windows 11 Pro kurulumu Türkiye ve Türkçe Q seçimlerinden sonra internet gerektirdi. Kullanıcının yalnız kurulum için onayladığı geçici NAT ile güncelleme ve konuk yeniden başlatması gerçekleşti. Windows oturum açma seçenekleri ekranına ulaşıldı. Harici hesap oluşturulmadı. Konsol kanıtı SHA-256 `305F7C524AAD3BCEBD84B8ED0148C5717073B6C0AD47C7C8C9E3F51E1737C399`.
+
+**PASS** — İlk oturum için geçici NAT kaldırıldı. Tek etkin kartın WireVanta-Lab iç ağına bağlı olduğu doğrulandı. Yerel hesapla Windows 11 Pro masaüstü açıldı. Konum, cihaz bulma, isteğe bağlı tanılama, yazma verisi ve kişiselleştirilmiş teklifler kapatıldı. İlk masaüstü kanıtı SHA-256 `3D048AA2AA35C5149F97F1393E602B29F038A87C522ECB42A9B4F03B11F540FB`. Oracle imzalı Guest Additions 7.2.14 kuruldu ve Windows üzerinden yeniden başlatıldı.
+
+**PASS** — Mühürlü adayın SHA256SUMS.txt dosyasındaki yedi içerik ve dokuz yerel test betiği kayıtlı özetlerle eşleşti. Yerel ağ ön kontrolünün altı örneğinde geçerli yapı kabul edildi, NAT, ikinci etkin kart, Saved durumu, yanlış UUID ve farklı iç ağ reddedildi. Bunlar örnek girdilerle yapılan ön kontrol testleridir. Önceki iki TRX kaydında 208 ve 4 başarılı test doğrulandı. Başlangıç commit'i `4b00a6d` için GitHub CI ve CodeQL başarılı.
+
+### 13 Aralık 2026 — İzole Peer-02 ile bağımsız kararlılık
+
+**PASS** — Konuk UAC onayıyla Secure Boot ve TPM 2.0 hazır olarak doğrulandı. GuestControl, yönetici olmayan standart kullanıcıyla çalıştı. Peer-02 tek iç kart üzerinde varsayılan rotasız IPv4/IPv6 adresleri aldı. İki gelen trafik kuralı yalnız Test eşinden kabul betiğine ve ölçüm portuna açıldı. Test'in mevcut NAT kartının sanal kablosu koşu boyunca çıkarıldı. Test 8 GiB, Peer-02 4 GiB. Önceki Peer Saved oturumuna dokunulmadı. Yeni konukta WebView2 Runtime vardı.
+
+**PASS** — İlk 60 saniyelik kayıtta işçilerin başlama farkı ortak süreyi kısalttı. İkinci koşuda üç sistemde 90 saniyelik kayıt alındı. Ortak pencere 82,344 sn. En uzun monoton örnek aralığı ana sistemde 256 ms, Test'te 279 ms, Peer-02'de 271 ms. Kanıt manifesti SHA-256 `77057F99ABE35917EF43F75CC05F09B2805FD0BEE6EC8E400B5ABBFE667B0A20`.
+
+**PASS** — Ürün kurulu değilken iki uç bağımsız TCP4 makbuzunda 300,005 sn ve 1,000 MiB/s hedefinde 314.572.800 bayt eşleşti. Ortak izleme 355,603 sn. En uzun monoton aralıklar sırasıyla 255, 295 ve 305 ms. Son kullanılabilir bellek 5.449, 6.305 ve 1.768 MiB. Beş işçi çıkışı 0. Kanıt manifesti SHA-256 `E3AAC09E23B8096FE03CEC671FF64EF3169269B2C059C739B62952FC2D3EF6E7`.
+
+**FAIL / PASS** — Ürün kurulu değilken 10 MiB/s kısa UDP6 tanısında iki komşu kaydı da başlangıçta yoktu. 43.615 veri datagramının ilk 15'i kayboldu. Göndericide UDP çıkışı 43.618, tekil hedefe NIC çıkışı 43.604 arttı. Alıcı NIC girişi de 43.604, UDP girişi 43.603 arttı. Üç kontrol datagramı bu sayaçlara dahildir. Hazır tekrarda gönderici komşusu Reachable, alıcı komşusu Stale idi. 43.680 veri datagramının tümü sıralı ve tekil ulaştı. İki sayaç katmanının toplu farkı, paket düzeyinde kesin nedeni kanıtlamaz. Hazır tekrar önceki 300 sn başarısızlığı kapatmaz. Soğuk ve hazır manifestler sırasıyla `3892B360FD4BA2C16F16FB2706F597E15B757622C08A3234A316D0661860E206` ve `0589B2F2BB59C38E17469DD8353FC94081CA9C9B0116E2FAC3873A88C4099087`.
+
+**PASS** — Salt okunur paylaşım konuk oturumunda okunamadı ve kaldırıldı. GuestControl ile taşınan yerel medya tek tek doğrulandı. Özgün 16 kalem `7F195A33901A0FB66E7B5071FDAFC18F06B687582F215997680808A6BA5C685D` envanteriyle eşleşip ayrı dizine alındı. Mühürlü `27309db` MSI temiz kurulum kodu 0. LocalService, servis SID, TCP dinleyicisi bulunmaması, SQLite, IPC sağlık kontrolü, yayınlanan Başlat kısayolu, simge ve standart Readers üyeliği doğrulandı.
+
+### 13 Aralık 2026 — Peer-02 ile 300 saniyelik kabul ve kapanış
+
+[27 koşunun kararları, sayaçları ve SHA-256 kanıtları](phase-19-peer02.md) ile [güncel 24 hücre](../phases/phase-15.md) önceki tarihli durum özetlerini günceller. TCP4 üç hızda iki yönde geçti. UDP4 gönderim kaybı ve soğuk UDP6 kaybı açık. Kısa UDP yükleri arasında 6.816 FIFO reddi görüldü. Kontrollü muhasebe regresyonları 8/8 geçti. Kesin tetikleyici açık. Test konuğunda özgün 16 kalem doğrulandı, geçici erişimler kaldırıldı. 24 saat soak NOT RUN, üretim BLOCKED.
+
 ## Kurulum ve kaldırma
 
 Kişisel kullanım için masaüstündeki aynı mühürlü Burn EXE çevrimdışı WebView2 zincirini içerir. Bağımsız MSI önceden mevcut WebView2 Runtime gerektirir. Kurulumdan önce paket SHA-256 değerini manifestle karşılaştır. Windows güvenlik uyarısında paketin gerçek imza ve köken durumunu kontrol et. Normal kaldırmada Windows'un Yüklü Uygulamalar sayfasından WireVanta'yı kaldır. Varsayılan işlem veriyi korur. Testte açık veri silme senaryosu yalnız yedek ve sahiplik doğrulamasıyla çalıştırılır.

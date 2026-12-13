@@ -21,7 +21,7 @@
 | 16 | DELIVERED | Yerel tasarım revizyonu, tarayıcıda 17 ekran, yerel WebView2 smoke ve giriş paketi optimizasyonu. Gerçek verili nihai görsel inceleme Phase 17 sonrasında, kalan Windows kabulleri Phase 19'da açık. [Phase 16 raporu](reports/phase-16-report.md) |
 | 17 | DELIVERED · VM kabulü açık | IPC 1.12, doğrulanmış uygulama kimliği, sunucu sayfalama ve 17 ekranın yerel regresyonu. [Phase 17 raporu](reports/phase-17-report.md) |
 | 18 | DELIVERED · VM kabulü açık | Dar Readers akışı, makine kurulum dili, MSI/Burn ve yerel içerik denetimi. [Phase 18 raporu](reports/phase-18-report.md) |
-| 19 | `27309db` fiziksel kurulu · Üretim BLOCKED | Resmî 600/1.800 sn ve Dashboard p95 PASS. Konuk LocalService ile TCP4 Test → Peer 1 MiB/s, 300 sn PASS. Soğuk UDP6 300 sn ilk 15 datagram eksik, FAIL. Ters TCP4 konuk kapanışıyla BLOCKED. 13 düşük ve orta hız profili NOT RUN. Test MSI kaldırıldı ve 16 özgün kalem doğrulandı. Tarihsel Peer ve FIFO kök nedenleri açık, soak DEFERRED. [Güncel kanıt](reports/phase-19-report.md#kurulu-localservice-ile-300-saniyelik-düşük-yük-matrisi) |
+| 19 | `27309db` fiziksel kurulu · Üretim BLOCKED | Resmî 600/1.800 sn ve Dashboard p95 PASS. 24 temel hücrede 14 PASS, bir soğuk FAIL ve hazır PASS, bir FAIL, sekiz BLOCKED. Yeni 6.816 FIFO kaybı ve fiziksel 900 sn açık. Test MSI kaldırıldı, özgün 16 kalem doğrulandı. 24 saat soak yeniden yetkili, NOT RUN. [Peer-02 ölçümleri](reports/phase-19-peer02.md) |
 
 Güncel ürün tamamlama kapsamı, açık kabul kapıları ve yerel teslimat doğrulamaları [merkezi tamamlama matrisinde](completion-matrix.md). 24 saat soak yeniden yetkilendirildi ve geçerli referans ön koşulları sağlandığında gerçek süreyle koşulacak.
 
