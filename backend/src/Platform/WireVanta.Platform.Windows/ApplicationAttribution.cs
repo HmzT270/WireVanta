@@ -6,7 +6,8 @@ namespace WireVanta.Platform.Windows;
 
 internal sealed record ProcessLifetime(DateTime StartedUtc, string Name);
 
-internal sealed class ApplicationAttribution(Func<int, ProcessLifetime?> readProcess, int capacity = 16384, TimeProvider? clock = null)
+internal sealed class ApplicationAttribution(Func<int, ProcessLifetime?> readProcess, int capacity = 16384, TimeProvider? clock = null,
+    TimeSpan? idleRecheck = null)
 {
     private static readonly TimeSpan ClosedRetention = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan LateEvidenceLimit = TimeSpan.FromSeconds(2);
@@ -17,6 +18,8 @@ internal sealed class ApplicationAttribution(Func<int, ProcessLifetime?> readPro
     // trace thread, then fall back to immediate byte-accounted drops until the queue recovers.
     internal static readonly TimeSpan BackpressureLimit = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan BackpressureSlice = TimeSpan.FromMilliseconds(10);
+    private const int BackpressureStallSlices = 100;
+    private readonly TimeSpan idleRecheck = idleRecheck ?? TimeSpan.FromMilliseconds(100);
     private static readonly int[] DelayBoundsMs = [1, 5, 10, 20, 50, 100, 150, 250, 500, 1000, 2000, 5000];
     private readonly int trafficLimit = capacity - capacity / 16;
     private readonly Channel<Observation> queue = Channel.CreateBounded<Observation>(
@@ -94,16 +97,20 @@ internal sealed class ApplicationAttribution(Func<int, ProcessLifetime?> readPro
         if (HasQueuedEvents) return true;
         lock (wake)
         {
-            // Publish before rechecking the channel so a racing writer cannot miss the waiter.
-            Volatile.Write(ref sleeping, 1);
             try
             {
-                while (!HasQueuedEvents)
+                while (true)
                 {
+                    // Publish before every recheck. A writer can read the flag in one wait round and
+                    // clear it in the next, so its pulse may wake this reader for an event that was
+                    // already drained. Waiting again without republishing would miss every later write.
+                    Interlocked.Exchange(ref sleeping, 1);
+                    if (HasQueuedEvents) return true;
                     if (!HasWaitingEvidence && completed) return false;
-                    if (!Monitor.Wait(wake, HasWaitingEvidence ? 20 : Timeout.Infinite)) break;
+                    // The idle recheck bounds any missed signal. Late evidence keeps its 20 ms retry.
+                    if (HasWaitingEvidence) { if (!Monitor.Wait(wake, 20)) return true; }
+                    else Monitor.Wait(wake, idleRecheck);
                 }
-                return true;
             }
             finally { Volatile.Write(ref sleeping, 0); }
         }
@@ -152,10 +159,7 @@ internal sealed class ApplicationAttribution(Func<int, ProcessLifetime?> readPro
             Interlocked.Increment(ref accepted);
             if (overloaded && depth <= trafficLimit / 2) overloaded = false;
             if (depth > highWater) Volatile.Write(ref highWater, depth);
-            if (Volatile.Read(ref sleeping) != 0 && Interlocked.Exchange(ref sleeping, 0) != 0)
-            {
-                lock (wake) Monitor.Pulse(wake);
-            }
+            WakeReader();
             return;
         }
         Interlocked.Decrement(ref queued);
@@ -170,6 +174,17 @@ internal sealed class ApplicationAttribution(Func<int, ProcessLifetime?> readPro
         RecordDrop(observation);
     }
 
+    /// <summary>Writer side of the reader handshake: claim the published flag, then pulse once.</summary>
+    internal void WakeReader()
+    {
+        if (Volatile.Read(ref sleeping) != 0 && Interlocked.Exchange(ref sleeping, 0) != 0)
+        {
+            lock (wake) Monitor.Pulse(wake);
+        }
+    }
+
+    internal bool ReaderPublished => Volatile.Read(ref sleeping) != 0;
+
     private bool WaitForSpace(int limit)
     {
         // After a timed-out wait, drop immediately until the consumer has drained half the traffic
@@ -182,17 +197,30 @@ internal sealed class ApplicationAttribution(Func<int, ProcessLifetime?> readPro
             Interlocked.Exchange(ref producerWaiting, 1);
             try
             {
+                // Count only slices in which the reader made no progress. A process-wide pause, such
+                // as a blocking GC, suspends both threads and must not read as a stalled reader.
+                var progress = Interlocked.Read(ref processed);
+                var stalledSince = start;
+                var stalledSlices = 0;
                 while (Volatile.Read(ref queued) > limit)
                 {
-                    var remaining = BackpressureLimit - Stopwatch.GetElapsedTime(start);
                     if (!backpressure) return false;
-                    if (remaining <= TimeSpan.Zero)
+                    var current = Interlocked.Read(ref processed);
+                    if (current != progress)
+                    {
+                        progress = current;
+                        stalledSince = Stopwatch.GetTimestamp();
+                        stalledSlices = 0;
+                    }
+                    else if (stalledSlices >= BackpressureStallSlices &&
+                             Stopwatch.GetElapsedTime(stalledSince) >= BackpressureLimit)
                     {
                         overloaded = true;
                         Interlocked.Increment(ref backpressureTimeouts);
                         return false;
                     }
-                    Monitor.Wait(space, remaining < BackpressureSlice ? remaining : BackpressureSlice);
+                    Monitor.Wait(space, BackpressureSlice);
+                    stalledSlices++;
                 }
                 return true;
             }
