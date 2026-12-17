@@ -89,13 +89,18 @@ public sealed class ApplicationMeter : IDisposable
             subscribed = true;
             var trace = session;
             if (continuous)
+            {
+                // Waiting is only safe while a dedicated reader exists to free space.
+                attribution.EnableBackpressure();
                 processor = Task.Factory.StartNew(() => ProcessAttribution(trace, stopProcessing.Token),
                     CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+            }
             worker = Task.Factory.StartNew(() => Consume(trace), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
         }
         catch (Exception ex) when (IsTraceFailure(ex))
         {
             failure = Describe(stage, ex);
+            attribution.DisableBackpressure();
             session?.Dispose();
             session = null;
             subscribed = false;
@@ -368,6 +373,10 @@ public sealed class ApplicationMeter : IDisposable
         {
             failure = Describe("attribution", ex);
             subscribed = false;
+        }
+        finally
+        {
+            attribution.DisableBackpressure();
         }
     }
 

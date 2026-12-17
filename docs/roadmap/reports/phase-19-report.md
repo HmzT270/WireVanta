@@ -670,6 +670,18 @@ Kullanıcı, Peer-02 için Windows kullanım hakkını ve lisans koşullarını 
 
 **Kabul.** Yeni aday için önceki kurulu hash, hizmet, yük, kaynak, Dashboard, güvenlik, paket ve yükseltme sonuçları taşınmaz. İlk taşma bilgisi gelecek koşularda zaman eşleştirmeyi destekler. 490 ve 17.767 tarihsel ret, yeni 6.816 ret ve fiziksel 900 sn açık. 24 saat NOT RUN, üretim BLOCKED.
 
+## Sınırlı geri basınç ve kaynak düzeltmesi
+
+17 Aralık 2026. `a5f7d92` adayı Test konuğunda kurulmadan önce kaynakta kalan kayıp yeniden ölçüldü. Bu aday da gerçek trafik kabulü almadı ve yeni kaynakla değiştirilir.
+
+**Kanıt.** `a5f7d92` ikilileriyle aynı 8 × 22.176 olaylık sentetik UDP girişinde bir koşuda üç deneme kayıplıydı: 3.646, 1.666 ve 5.661 ret. Tepe her birinde 15.360 oldu. Yerel üretici 22.176 olayı 3–29 ms içinde yazıyor. Isınmış okuyucu aynı sürede 7.000–13.000 olay işliyor. Kayıp, okuyucunun ilk JIT turu veya kısa planlayıcı gecikmesi gibi birkaç milisaniyelik duraklamalarında görüldü. Dolu kanalda olayın hemen düşürülmesi, ETW'nin toplu tampon teslimiyle birleşince bu kısa duraklamaları kalıcı kayba çeviriyordu.
+
+**Düzeltme.** Kapasite 16.384, yaşam döngüsü rezervi 1.024, okuma üst sınırı 512 ve geç kanıt penceresi 2 sn değişmedi. Ayrık okuyucu çalışırken ETW geri çağırması dolu kanalda en çok 1 sn yer bekler. Bu sürede yeni olaylar oturumun 8 MiB çekirdek tamponunda kalır, oranın taşması `EventsLost` ile ayrı sayılır. Okuyucu her okuma turunda bekleyen üreticiyi işlemeden önce uyandırır. 1 sn aşılırsa üretici aşırı yük kipine geçer ve kuyruk trafik bütçesinin yarısına inene kadar olayları önceki gibi bayt muhasebesiyle düşürür. Okuyucu biterse, kapanışta veya başlangıç hatasında bekleme kapanır. Sürekli okuyucusu olmayan kip eski anında düşürme davranışını korur. Tanılamaya `backpressureWaits`, `backpressureTimeouts`, `backpressureWaitUs` ve `backpressureMaxWaitUs` eklendi. FIFO sırası, PID nesli, atıf ve kayıp muhasebesi değişmedi.
+
+**Ölçüm.** Yeni kaynakta aynı test artık her denemede sıfır kayıp ve 15.360 altı tepe şartı arar. Ardışık 10 koşuda 80/80 deneme kayıpsız geçti. En uzun üretici beklemesi 8.928 µs, sınır aşımı 0. Üç yeni test bekleyen üreticinin okuyucu tarafından serbest bırakıldığını, duran okuyucuda beklemenin yaklaşık 1 sn ile sınırlandığını ve ardından 100 olayın 500 ms içinde bayt muhasebesiyle düştüğünü doğrular. Aynı testler yaşam döngüsü rezervinin, kapanışta bekleyen üreticinin serbest kalmasının ve okuyucusuz kipte anında düşürmenin korunduğunu da sınar. `dotnet format --verify-no-changes`, Release derleme (0 uyarı), 215 servis ve 4 çekirdek testi PASS.
+
+**Kabul.** Sentetik giriş gerçek ETW teslim zamanlamasını kanıtlamaz. 490, 17.767 ve 6.816 tarihsel ret bu bulguyla kesin neden olarak eşlenmez. Yeni kaynaktan ayrı aday mühürlenir. Kurulu hizmet, gerçek UDP/TCP yükü, kaynak, Dashboard, güvenlik ve paket kabulleri yeni adayda yeniden koşulur. 24 saat NOT RUN, üretim BLOCKED.
+
 ## Kurulum ve kaldırma
 
 Kişisel kullanım için masaüstündeki aynı mühürlü Burn EXE çevrimdışı WebView2 zincirini içerir. Bağımsız MSI önceden mevcut WebView2 Runtime gerektirir. Kurulumdan önce paket SHA-256 değerini manifestle karşılaştır. Windows güvenlik uyarısında paketin gerçek imza ve köken durumunu kontrol et. Normal kaldırmada Windows'un Yüklü Uygulamalar sayfasından WireVanta'yı kaldır. Varsayılan işlem veriyi korur. Testte açık veri silme senaryosu yalnız yedek ve sahiplik doğrulamasıyla çalıştırılır.

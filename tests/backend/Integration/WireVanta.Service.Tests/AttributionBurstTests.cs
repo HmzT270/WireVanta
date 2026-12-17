@@ -72,7 +72,12 @@ public sealed class AttributionBurstTests(ITestOutputHelper output)
             var last = meter.Drain();
             var lost = last.QueueLost;
             var peak = Read(meter, "queueHighWater");
-            output.WriteLine($"burst {iteration} sendUs={sent.TotalMicroseconds:F0} processed={processed} totalUs={elapsed.TotalMicroseconds:F0} peak={peak} lost={lost} gc={GC.CollectionCount(0) - gc}");
+            output.WriteLine($"burst {iteration} sendUs={sent.TotalMicroseconds:F0} processed={processed} totalUs={elapsed.TotalMicroseconds:F0} peak={peak} lost={lost} gc={GC.CollectionCount(0) - gc} waits={Read(meter, "backpressureWaits")} maxWaitUs={Read(meter, "backpressureMaxWaitUs")}");
+            // With a live dedicated reader the trace thread waits for space instead of dropping,
+            // including the first, cold-JIT burst that previously lost about 1.7k events.
+            Assert.Equal(0, lost);
+            Assert.Equal(0, Read(meter, "backpressureTimeouts"));
+            Assert.True(peak <= 15_360);
             Assert.Equal(count + 1, Read(meter, "processed") + lost);
             Assert.Equal(0, Read(meter, "droppedLifecycle"));
             Assert.Equal(lost * payload, Read(meter, "droppedUploadBytes"));
@@ -83,7 +88,91 @@ public sealed class AttributionBurstTests(ITestOutputHelper output)
         }
     }
 
-    private static long Read(ApplicationMeter meter, string key) =>
-        long.Parse(meter.Diagnostics.Split("; ").Single(field => field.StartsWith(key + "=", StringComparison.Ordinal))
+    [Fact]
+    public async Task BackpressureWaitsForTheReaderThenFallsBackToAccountedDrops()
+    {
+        const int capacity = 64;
+        const int trafficLimit = capacity - capacity / 16;
+        const uint payload = 1_400;
+        var now = DateTime.UnixEpoch.AddMinutes(1);
+        var queue = new ApplicationAttribution(_ => new ProcessLifetime(DateTime.UnixEpoch, "fixture"), capacity);
+        queue.EnableBackpressure();
+        for (var i = 0; i < trafficLimit; i++) queue.Measure(7, now, payload, upload: true);
+
+        // A reader that frees space releases the waiting producer without a loss.
+        var producer = Task.Run(() => queue.Measure(7, now, payload, upload: true));
+        await Task.Delay(50);
+        Assert.False(producer.IsCompleted);
+        queue.Drain("ready", 0, continuous: true);
+        await producer.WaitAsync(TimeSpan.FromSeconds(2));
+        Assert.Equal(0, queue.QueueLost);
+        Assert.Equal(1, Read(queue.Diagnostics, "backpressureWaits"));
+        Assert.Equal(0, Read(queue.Diagnostics, "backpressureTimeouts"));
+
+        // A stalled reader bounds the wait, then later events drop at once with byte accounting.
+        while (Read(queue.Diagnostics, "queueDepth") < trafficLimit) queue.Measure(7, now, payload, upload: true);
+        var timer = Stopwatch.StartNew();
+        queue.Measure(7, now, payload, upload: true);
+        var bounded = timer.Elapsed;
+        Assert.InRange(bounded, ApplicationAttribution.BackpressureLimit - TimeSpan.FromMilliseconds(50), TimeSpan.FromSeconds(5));
+        timer.Restart();
+        for (var i = 0; i < 100; i++) queue.Measure(7, now, payload, upload: true);
+        Assert.True(timer.Elapsed < TimeSpan.FromMilliseconds(500));
+        Assert.Equal(101, queue.QueueLost);
+        Assert.Equal(1, Read(queue.Diagnostics, "backpressureTimeouts"));
+        Assert.Equal(101 * payload, Read(queue.Diagnostics, "droppedUploadBytes"));
+
+        // Lifecycle reserve stays usable while traffic is overloaded.
+        queue.StopProcess(8, now, now);
+        Assert.Equal(0, Read(queue.Diagnostics, "droppedLifecycle"));
+
+        // Recovery below half of the traffic budget re-enables waiting.
+        while (queue.HasQueuedEvents) queue.Drain("ready", 0, continuous: true);
+        queue.Measure(7, now, payload, upload: true);
+        for (var i = 1; i < trafficLimit; i++) queue.Measure(7, now, payload, upload: true);
+        var resumed = Task.Run(() => queue.Measure(7, now, payload, upload: true));
+        await Task.Delay(50);
+        Assert.False(resumed.IsCompleted);
+        queue.Drain("ready", 0, continuous: true);
+        await resumed.WaitAsync(TimeSpan.FromSeconds(2));
+        Assert.Equal(101, queue.QueueLost);
+    }
+
+    [Fact]
+    public async Task CompletionReleasesAWaitingProducerAndCountsTheDrop()
+    {
+        const int capacity = 32;
+        var now = DateTime.UnixEpoch.AddMinutes(1);
+        var queue = new ApplicationAttribution(_ => null, capacity);
+        queue.EnableBackpressure();
+        for (var i = 0; i < capacity - capacity / 16; i++) queue.Measure(9, now, 100, upload: false);
+        var producer = Task.Run(() => queue.Measure(9, now, 100, upload: false));
+        await Task.Delay(50);
+        Assert.False(producer.IsCompleted);
+        var timer = Stopwatch.StartNew();
+        queue.Complete();
+        await producer.WaitAsync(TimeSpan.FromMilliseconds(500));
+        Assert.True(timer.Elapsed < TimeSpan.FromMilliseconds(500));
+        Assert.Equal(1, queue.QueueLost);
+        Assert.Equal(100, Read(queue.Diagnostics, "droppedDownloadBytes"));
+    }
+
+    [Fact]
+    public void WithoutADedicatedReaderOverflowStillDropsImmediately()
+    {
+        const int capacity = 32;
+        var now = DateTime.UnixEpoch.AddMinutes(1);
+        var queue = new ApplicationAttribution(_ => null, capacity);
+        var timer = Stopwatch.StartNew();
+        for (var i = 0; i < capacity; i++) queue.Measure(9, now, 100, upload: true);
+        Assert.True(timer.Elapsed < TimeSpan.FromMilliseconds(500));
+        Assert.Equal(capacity / 16, queue.QueueLost);
+        Assert.Equal(0, Read(queue.Diagnostics, "backpressureWaits"));
+    }
+
+    private static long Read(ApplicationMeter meter, string key) => Read(meter.Diagnostics, key);
+
+    private static long Read(string diagnostics, string key) =>
+        long.Parse(diagnostics.Split("; ").Single(field => field.StartsWith(key + "=", StringComparison.Ordinal))
             .Split('=')[1], CultureInfo.InvariantCulture);
 }

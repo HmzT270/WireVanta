@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Threading.Channels;
 using WireVanta.Abstractions;
 
@@ -11,6 +12,11 @@ internal sealed class ApplicationAttribution(Func<int, ProcessLifetime?> readPro
     private static readonly TimeSpan LateEvidenceLimit = TimeSpan.FromSeconds(2);
     private const int RejectionLimit = 32;
     private const int LateEvidenceCapacity = 2048;
+    // A blocked real-time ETW callback leaves later events in the session's kernel buffers, where
+    // overflow is still counted as EventsLost. Bound the wait so a stalled consumer cannot hold the
+    // trace thread, then fall back to immediate byte-accounted drops until the queue recovers.
+    internal static readonly TimeSpan BackpressureLimit = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan BackpressureSlice = TimeSpan.FromMilliseconds(10);
     private static readonly int[] DelayBoundsMs = [1, 5, 10, 20, 50, 100, 150, 250, 500, 1000, 2000, 5000];
     private readonly int trafficLimit = capacity - capacity / 16;
     private readonly Channel<Observation> queue = Channel.CreateBounded<Observation>(
@@ -40,8 +46,16 @@ internal sealed class ApplicationAttribution(Func<int, ProcessLifetime?> readPro
     private long previousEtwLost;
     private long retiredMatches, lateMatches, noPidBytes, noIdentityBytes, outsideLifetimeBytes, lossBytes;
     private long tcpLifetimeMatches, rejectionOmissions;
+    private readonly object space = new();
+    private volatile bool backpressure;
+    private int producerWaiting;
+    private bool overloaded;
+    private long backpressureWaits, backpressureTimeouts, backpressureWaitUs, backpressureMaxWaitUs;
 
-    public string Diagnostics => QueueDiagnostics + Volatile.Read(ref firstOverflow);
+    public string Diagnostics => QueueDiagnostics + BackpressureDiagnostics + Volatile.Read(ref firstOverflow);
+
+    private string BackpressureDiagnostics => FormattableString.Invariant(
+        $"; backpressureWaits={Interlocked.Read(ref backpressureWaits)}; backpressureTimeouts={Interlocked.Read(ref backpressureTimeouts)}; backpressureWaitUs={Interlocked.Read(ref backpressureWaitUs)}; backpressureMaxWaitUs={Interlocked.Read(ref backpressureMaxWaitUs)}");
 
     private string QueueDiagnostics => FormattableString.Invariant(
         $"retiredMatches={retiredMatches}; lateMatches={lateMatches}; noPidBytes={noPidBytes}; noIdentityBytes={noIdentityBytes}; outsideLifetimeBytes={outsideLifetimeBytes}; tcpLifetimeMatches={tcpLifetimeMatches}; rejectionOmissions={rejectionOmissions}; lossBytes={lossBytes}; queueDepth={Volatile.Read(ref queued)}; queueHighWater={Volatile.Read(ref highWater)}; accepted={Interlocked.Read(ref accepted)}; processed={Interlocked.Read(ref processed)}; droppedUploadBytes={Interlocked.Read(ref droppedUpload)}; droppedDownloadBytes={Interlocked.Read(ref droppedDownload)}; droppedLifecycle={Interlocked.Read(ref droppedLifecycle)}; maximumQueueDelayMs={Interlocked.Read(ref maximumDelayMs)}; queueDelayHistogram={DelayHistogram()}; lateEvidenceRejected={lateEvidenceRejected}; lifetimeRejected={lifetimeRejected}; connectionRejected={connectionRejected}; shutdownDiscarded={Interlocked.Read(ref shutdownDiscarded)}");
@@ -55,8 +69,18 @@ internal sealed class ApplicationAttribution(Func<int, ProcessLifetime?> readPro
     internal bool HasWaitingEvidence => waiting.Count != 0;
     internal bool HasQueuedEvents => queue.Reader.TryPeek(out _);
     internal long QueueLost => Interlocked.Read(ref queueLost);
+    /// <summary>Lets the single producer wait for a running dedicated consumer instead of dropping at once.</summary>
+    internal void EnableBackpressure() => backpressure = true;
+
+    internal void DisableBackpressure()
+    {
+        backpressure = false;
+        lock (space) Monitor.PulseAll(space);
+    }
+
     internal void Complete()
     {
+        DisableBackpressure();
         queue.Writer.TryComplete();
         lock (wake)
         {
@@ -120,9 +144,13 @@ internal sealed class ApplicationAttribution(Func<int, ProcessLifetime?> readPro
         var depth = Interlocked.Increment(ref queued);
         var limit = observation.Bytes > 0 ? trafficLimit : capacity;
         var time = clock ?? TimeProvider.System;
+        // The reservation stays counted while waiting. Only the consumer lowers the depth, so a
+        // successful wait keeps this single writer within the limit until it writes.
+        if (depth > limit && WaitForSpace(limit)) depth = Volatile.Read(ref queued);
         if (depth <= limit && queue.Writer.TryWrite(observation with { Enqueued = time.GetTimestamp() }))
         {
             Interlocked.Increment(ref accepted);
+            if (overloaded && depth <= trafficLimit / 2) overloaded = false;
             if (depth > highWater) Volatile.Write(ref highWater, depth);
             if (Volatile.Read(ref sleeping) != 0 && Interlocked.Exchange(ref sleeping, 0) != 0)
             {
@@ -140,6 +168,43 @@ internal sealed class ApplicationAttribution(Func<int, ProcessLifetime?> readPro
                 $"; overflowUtcMs={time.GetUtcNow().ToUnixTimeMilliseconds()}; overflowDepth={depth}; overflowAccepted={Interlocked.Read(ref accepted)}; overflowProcessed={Interlocked.Read(ref processed)}; overflowDrainGapUs={gap}"));
         }
         RecordDrop(observation);
+    }
+
+    private bool WaitForSpace(int limit)
+    {
+        // After a timed-out wait, drop immediately until the consumer has drained half the traffic
+        // budget. Dropping here keeps byte accounting, while kernel-side ETW loss only has counts.
+        if (!backpressure || overloaded) return false;
+        var start = Stopwatch.GetTimestamp();
+        lock (space)
+        {
+            // Publish with a full fence before rereading the depth that the consumer lowers first.
+            Interlocked.Exchange(ref producerWaiting, 1);
+            try
+            {
+                while (Volatile.Read(ref queued) > limit)
+                {
+                    var remaining = BackpressureLimit - Stopwatch.GetElapsedTime(start);
+                    if (!backpressure) return false;
+                    if (remaining <= TimeSpan.Zero)
+                    {
+                        overloaded = true;
+                        Interlocked.Increment(ref backpressureTimeouts);
+                        return false;
+                    }
+                    Monitor.Wait(space, remaining < BackpressureSlice ? remaining : BackpressureSlice);
+                }
+                return true;
+            }
+            finally
+            {
+                Interlocked.Exchange(ref producerWaiting, 0);
+                var waitedUs = (long)Stopwatch.GetElapsedTime(start).TotalMicroseconds;
+                Interlocked.Increment(ref backpressureWaits);
+                Interlocked.Add(ref backpressureWaitUs, waitedUs);
+                if (waitedUs > Interlocked.Read(ref backpressureMaxWaitUs)) Interlocked.Exchange(ref backpressureMaxWaitUs, waitedUs);
+            }
+        }
     }
 
     private void RecordDrop(Observation observation)
@@ -191,6 +256,11 @@ internal sealed class ApplicationAttribution(Func<int, ProcessLifetime?> readPro
             var bucket = Array.BinarySearch(DelayBoundsMs, (int)Math.Min(delay, int.MaxValue));
             delays[bucket < 0 ? ~bucket : bucket]++;
             batch.Add(row);
+        }
+        // Release a waiting producer before attributing the batch so ingestion overlaps processing.
+        if (batch.Count != 0 && Volatile.Read(ref producerWaiting) != 0)
+        {
+            lock (space) Monitor.Pulse(space);
         }
         Interlocked.Add(ref processed, batch.Count);
         Interlocked.Exchange(ref lastDrain, time.GetTimestamp());
