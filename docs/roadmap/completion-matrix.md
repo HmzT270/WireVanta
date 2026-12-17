@@ -47,6 +47,7 @@
 
 ## Bu denetimde tamamlanan doğrulamalar
 
+- 17 Aralık 2026. FIFO kaynağından yeni aday `9123c31988d4204db3217e10454101d76441d16c` mühürlendi. Mühür SHA-256 `F1D4B8FD5A1F0592F1792CB7C7BB51CEE1910E580549F7BC6B410E5B7EF9510C`, MSI `96ADD6F3AE915850AAE0308625B0AB9BB150FDEB229666A01604BE18A1CA457B`, Burn `51BFD7911234C78FC14131A9E778DFE1124DC7631EEFCAD8161C3987AAEE2027`. Paket denetimleri PASS, ikililer `NotSigned`. Kurulu kabuller bu adayda NOT RUN. Aşağıdaki iki madde önceki `27309db` adayına aittir.
 - Aday sekiz dosyada boyut ve SHA-256 eşliği verdi. MSI veritabanı, üç kültür, LocalService, Start simgesi ve release metadata denetimi geçti. SBOM 158 bileşen. Burn içinden çıkarılmış MSI'ın hash'i bağımsız MSI ile aynı.
 - Mühürlü Burn EXE 452.545.417 bayt, SHA-256 `1931EA207F933F72CC5A609E44750435CE0B7DD50BD4CF7C420D404517E29EAB`. MSI 163.905.536 bayt, SHA-256 `B5C3009C8B26EFAF1CA6895D808B48EDBC1623659F1DDDBC8B1EEEC18D467E37`. Yerel aday paket yolu `artifacts/candidates/1.1.0/27309dbfacc9f60ff403e5be18ae699f63cc620e/package`.
 - npm kilit dosyasının üretim bağımlılıkları ve 15 çözüm projesinin doğrudan/geçişli NuGet açık denetiminde bildirilen güvenlik açığı 0. Paket kontrolünde imzalar `NotSigned`. Başlangıç HEAD ve gerçek origin SHA eşleşti. Başlangıç CI ve C#/JavaScript CodeQL geçti.

@@ -684,6 +684,14 @@ Kullanıcı, Peer-02 için Windows kullanım hakkını ve lisans koşullarını 
 
 **Kabul.** Sentetik giriş gerçek ETW teslim zamanlamasını kanıtlamaz. 490, 17.767 ve 6.816 tarihsel ret bu bulguyla kesin neden olarak eşlenmez. Kaybolan uyandırma yalnız `a5f7d92` kaynağında vardı. Kurulu `27309db` ve önceki adaylarda bu el sıkışma yoktu. Yeni kaynaktan ayrı aday mühürlenir. Kurulu hizmet, gerçek UDP/TCP yükü, kaynak, Dashboard, güvenlik ve paket kabulleri yeni adayda yeniden koşulur. 24 saat NOT RUN, üretim BLOCKED.
 
+### 17 Aralık 2026 — `9123c31` adayı
+
+Kaynak `9123c31988d4204db3217e10454101d76441d16c` GitHub CI ve CodeQL'den geçtikten sonra temiz ağaçta mühürlendi. `candidate.json` SHA-256 `F1D4B8FD5A1F0592F1792CB7C7BB51CEE1910E580549F7BC6B410E5B7EF9510C`, mühür zamanı 16:09:46 UTC. Burn EXE 452.553.655 bayt, SHA-256 `51BFD7911234C78FC14131A9E778DFE1124DC7631EEFCAD8161C3987AAEE2027`. MSI 163.913.728 bayt, SHA-256 `96ADD6F3AE915850AAE0308625B0AB9BB150FDEB229666A01604BE18A1CA457B`. Desktop EXE `A3084D88AC9459F1CF80A3FDBA72D9D9F05710FB0CD6CD1D9F213411B772AB1D`, Service EXE `3E6466C5FB152BD13A726CF954234FFBBEA8DE3EA85CF0F5B4F784197F9CE262`. Paket metadata, 158 bileşenli SBOM, gömülü MSI eşliği, MSI içi Desktop/Service eşliği ve Başlat simgesi denetimi PASS. Dört ikili de `NotSigned`. Yerel paket yolu `artifacts/candidates/1.1.0/9123c31988d4204db3217e10454101d76441d16c/package`.
+
+**Reddedilen ilk mühür.** Aynı commit için ilk deneme, mühürleme betiğinin MSI içi yük denetiminde durdu: MSI'daki Desktop EXE bağımsız EXE ile eşleşmedi. Neden, daha önce yarıda kesilen bir mühür denemesinden kalan `installer/WireVanta.Msi` ara çıktısıydı. WiX bağlama izi eski yük dizinini gösterdiği için `-t:Rebuild` MSI'ı yeniden üretmedi. Eksik aday dizini ve yalnız bu oturumda üretilen WiX `obj/bin` çıktıları silindi, mühür temiz durumdan tekrarlandı. Bağımsız Desktop EXE hash'i iki denemede aynı kaldı. Kabul edilmiş bir aday etkilenmedi. Denetim tasarlandığı gibi çalıştı.
+
+**Durum.** Aday henüz kurulmadı. WireVanta-Test `aborted`, Peer ve Peer-02 `saved` durumda. Host'ta 6,9 GiB boş fiziksel RAM var. Test (8 GiB) ve Peer-02 (4 GiB) birlikte açılamaz. Kullanıcı uygulamaları ve VM bellek ayarları onaysız değiştirilmez. Kurulu hizmet, 24 hücre, fiziksel 900 sn, kaynak, Dashboard, güvenlik ve installer yaşam döngüsü bu adayda NOT RUN. 24 saat NOT RUN, üretim BLOCKED.
+
 ## Kurulum ve kaldırma
 
 Kişisel kullanım için masaüstündeki aynı mühürlü Burn EXE çevrimdışı WebView2 zincirini içerir. Bağımsız MSI önceden mevcut WebView2 Runtime gerektirir. Kurulumdan önce paket SHA-256 değerini manifestle karşılaştır. Windows güvenlik uyarısında paketin gerçek imza ve köken durumunu kontrol et. Normal kaldırmada Windows'un Yüklü Uygulamalar sayfasından WireVanta'yı kaldır. Varsayılan işlem veriyi korur. Testte açık veri silme senaryosu yalnız yedek ve sahiplik doğrulamasıyla çalıştırılır.
