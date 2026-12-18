@@ -27,6 +27,8 @@ Yerel kapanışta TrafficWorker yaşam döngüsü ve eşzamanlılığı ölçül
 | UDP IPv4 | BLOCKED / PASS / FAIL | PASS / BLOCKED / FAIL |
 | UDP IPv6 | FAIL / FAIL / FAIL | FAIL / BLOCKED / PASS |
 
+Kök neden analizi: UDP kayıpları iki sanal NIC arasında, soket tamponunda değil. TCP4 Peer → Test 25 FAIL'i değerlendiricinin konuk saatindeki 331 sn geri adımda örnekleri duvar saatine göre sıralamasından doğdu. Monoton sırayla aynı kanıtta adaptör farkı %0, karar BLOCKED. Tablodaki özgün karar korunur. Kalan hücreler bağımsız fiziksel eşle yeniden koşulur. [Analiz](../reports/phase-19-report.md#18-aralık-2026--9123c31-kurulu-hizmet-ve-24-hücre)
+
 Aşağıdaki tablo önceki `27309db` adayının tarihsel sonucudur ve yeni adaya taşınmaz.
 
 Mühürlü `27309db` için bu bölüm 300 saniyelik yön başına süreyi izler. Konuk matrisi bağımsız Test ve Peer ağına aittir. Kısa işlevsel kanıt ve fiziksel 1.800 sn normal yük ayrı kabullerdir. [Phase 19 ölçüm raporu](../reports/phase-19-report.md)

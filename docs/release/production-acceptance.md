@@ -16,7 +16,7 @@
 | Windows MSI ve Burn yaşam döngüsü | PASS · İngilizce ve Almanca MSI, Türkçe offline Burn, repair, keep/purge, yükseltme, downgrade engeli, kontrollü rollback, sahiplik kontrollü firewall temizliği, LocalService, IPC, SQLite ve gerçek trafik | Runtime eksik senaryosu ve diğer yayın kontrolleri ayrı izlenir. [Phase 14 raporu](../roadmap/reports/phase-14-report.md) |
 | Kurulu Desktop | PASS · standart kullanıcı, WebView2, üç dil, Açık/Sistem/Koyu seçimi ve Desktop kapandıktan sonra servis sağlığı | [Phase 14 raporu](../roadmap/reports/phase-14-report.md) |
 | Runtime eksikken çevrimdışı kurulum | BLOCKED · WireVanta-Test üzerinde Windows ile gelen ortak WebView2 Runtime kurulu | Runtime bulunmayan referans Windows ortamı gerekli |
-| Nihai imza ve SmartScreen | Authenticode `NotSigned` · SmartScreen NOT RUN | Gerçek Windows gözlemi açık |
+| Nihai imza ve SmartScreen | Authenticode `NotSigned` · Onaylı kapsam istisnası (18 Aralık 2026, kullanıcı kararı: imzasız dağıtım, sertifika satın alınmaz) · SmartScreen NOT RUN | İmza PASS sayılmaz. SmartScreen gerçek indirme kökeniyle gözlemlenir, sonuç ve imzasız dağıtım uyarısı kurulum belgesinde açıkça yazılır |
 
 Geçmiş FAIL, NOT RUN ve BLOCKED sonuçları ile PASS ölçümleri [Phase 13 raporunda](../roadmap/reports/phase-13-report.md) korunur. Yeni uzun koşular mevcut VirtualBox ortamında başlatılmaz.
 
