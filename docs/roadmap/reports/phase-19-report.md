@@ -692,6 +692,49 @@ Kaynak `9123c31988d4204db3217e10454101d76441d16c` GitHub CI ve CodeQL'den geçti
 
 **Durum.** Aday henüz kurulmadı. WireVanta-Test `aborted`, Peer ve Peer-02 `saved` durumda. Host'ta 6,9 GiB boş fiziksel RAM var. Test (8 GiB) ve Peer-02 (4 GiB) birlikte açılamaz. Kullanıcı uygulamaları ve VM bellek ayarları onaysız değiştirilmez. Kurulu hizmet, 24 hücre, fiziksel 900 sn, kaynak, Dashboard, güvenlik ve installer yaşam döngüsü bu adayda NOT RUN. 24 saat NOT RUN, üretim BLOCKED.
 
+### 18 Aralık 2026 — `9123c31` kurulu hizmet ve 24 hücre
+
+**Ortam.** Kullanıcı onayıyla host belleği yeniden denetlendi, 19,5 GiB boş bellekle Test (8 GiB, 4 vCPU) ve Peer-02 (4 GiB, 2 vCPU) birlikte açıldı. Peer Saved oturumuna, VM bellek ayarlarına ve Hyper-V yapılandırmasına dokunulmadı. VirtualBox 7.2.14 bu hostta Hyper-V/NEM üzerinden çalışıyor. Konuk medyası `a5f7d92` şablonundan yalnız koşu kimliği, park adı ve aday EXE özetleri değiştirilerek üretildi. 241 dosya tek tek SHA-256 ile doğrulandı. Kayıt kimliği `2aea0f3095544724a57522fb682dd590`.
+
+**PASS · Kurulum.** Özgün 16 kalem `7F195A33901A0FB66E7B5071FDAFC18F06B687582F215997680808A6BA5C685D` envanteriyle ayrı dizine alındı. Mühürlü MSI temiz kurulum kodu 0. LocalService/Unrestricted, TCP dinleyicisi yokluğu, SQLite, IPC sağlık kontrolü, yayınlanan Başlat kısayolu, simge dizini 0, önbellekteki PE özeti ve standart Readers üyeliği bağımsız doğrulandı. Kurulu Desktop ve Service EXE özetleri adayla aynı. UAC onayı konuk ekranında kullanıcı onay akışıyla verildi, atlatılmadı.
+
+**Ön koşul düzeltmeleri.** İlk TCP4 gönderim koşusunda Test konuğu 331 sn dondu. VBox.log `AHCI#0: Port 0 reset`, `VD#0: Cancelling all active requests` ve `Guest seems to be unresponsive` kaydetti. Bu koşu BLOCKED. İkinci koşuda Peer-02 gelen kuralları yoktu, soket zaman aşımları oluştu. Bu da BLOCKED. Peer-02'ye yalnız ölçüm betiği, 47170 portu ve Test adresleriyle sınırlı iki geçici gelen kural eklendi. Koşular sonunda kaldırıldı ve kalan kural sayısı 0 doğrulandı.
+
+**Sonuç.** 24 hücrede son karar 7 PASS, 7 FAIL ve 10 BLOCKED. 27 sonuç kaydının tamamlanan 23'ünde ETW, FIFO, yaşam döngüsü ve kalıcılık kaybı **0**. Hizmet CPU ortalaması %0,17–1,72, çoğu koşuda %0,2–0,45. Tepe özel çalışma kümesi 72,9–83,7 MB. Kuyruk p95 üst sınırı en çok 5 ms. IPC p95 çoğunlukla 2,5–4,4 ms, Test duraklamalı iki UDP koşusunda 17,9 ve 96,3 ms. `results.ndjson` SHA-256 `4BA080AEC75B9D9D2E414A57EE0DBBF72F4D7D528845D68AA2F578D5C032647B`, `batch.log` `8A84AEDD86EE25378B0A6A55C153C7CE2AF001D12CEE200084E90886FCD68C56`. Ham kanıt Git dışında.
+
+| Profil | Karar | Neden ve ölçüm |
+|---|---|---|
+| TCP4 Test → Peer 1 | BLOCKED (son) · FAIL (önceki) · 2 × BLOCKED | Soğuk ilk koşu (`e8b986c8`) ilk ~7 sn `starting`, sonra `ready`. 314.572.800 bayt iki uçta eşit, atıf hatası 0. Değerlendirici `ready` dışındaki her durumu FAIL sayar, eşik gevşetilmedi. Isınmış tekrar (`6727a4bd`) baştan sona `ready`, atıf ve adaptör farkı 0, ama iki uçta TCP yeniden iletimi ve 5,7 sn Peer heartbeat boşluğu nedeniyle BLOCKED. İlk iki deneme yukarıdaki VM donması ve firewall nedeniyle BLOCKED |
+| TCP4 Test → Peer 10 | PASS | |
+| TCP4 Test → Peer 25 | BLOCKED | Gönderici TCP yeniden iletimi, 24,999 MiB/s, atıf 0 |
+| TCP4 Peer → Test 1 | PASS | |
+| TCP4 Peer → Test 10 | BLOCKED | Gönderici TCP yeniden iletimi, atıf 0 |
+| TCP4 Peer → Test 25 | FAIL | Windows/IPC adaptör farkı ±%2 dışında ve kuyruk p95 örneği eksik. Adaptör ilk/son çerçeveleri IPC çerçeveleriyle eşleşmediği için değerlendirici soket/IPC zaman pencerelerine düştü ve negatif pencere farkları üretti (−27.326.546 bayt, −699 örnek). IPC örneklerindeki birikimli sayaçlar monoton, son örnekte kabul = işlenen = 415.695. Ürün sayaç sıfırlanması görülmedi. Önceki 331 sn duraklama sonrası konuk saat düzeltmesi olası neden, FAIL korunur. 7.864.188.928 bayt iki uçta eşit, atıf %0,98 |
+| TCP6 Test → Peer 1 | PASS | |
+| TCP6 Test → Peer 10 | BLOCKED | Gönderici TCP yeniden iletimi |
+| TCP6 Test → Peer 25 | BLOCKED | Gönderici TCP yeniden iletimi, 21,529 MiB/s, atıf %0,19 |
+| TCP6 Peer → Test 1 | PASS | |
+| TCP6 Peer → Test 10 | BLOCKED · NO-RESULT (önceki) | İlk denemede trafik tamamlandı (3.145.662.464 bayt iki uçta), Test 125 sn duraklayınca kaynak kanıtı zaman aşımına düştü ve sonuç yazılmadı. Tekrar gönderici TCP yeniden iletimi ve Peer heartbeat boşluğuyla BLOCKED |
+| TCP6 Peer → Test 25 | BLOCKED | Gönderici TCP yeniden iletimi, 22,078 MiB/s, atıf 0 |
+| UDP4 Test → Peer 1 | BLOCKED | 38.400/38.400 datagram, Peer heartbeat boşluğu 5,5 sn |
+| UDP4 Test → Peer 10 | PASS | 384.000/384.000 |
+| UDP4 Test → Peer 25 | FAIL | 580.884 beklenen, 173 eksik, 1 sıra dışı. 15,127 MiB/s, hedef altında |
+| UDP4 Peer → Test 1 | PASS | 38.400/38.400 |
+| UDP4 Peer → Test 10 | BLOCKED | 383.995/383.995, Peer heartbeat boşluğu 6,1 sn |
+| UDP4 Peer → Test 25 | FAIL | 367.147 beklenen, 1.318 eksik, 252 sıra dışı. 9,56 MiB/s, atıf %0,36, IPC p95 17,9 ms |
+| UDP6 Test → Peer 1 | FAIL | 38.400 beklenen, 22 eksik. Test kaynak örneğinde heartbeat boşluğu, IPC p95 96,3 ms |
+| UDP6 Test → Peer 10 | FAIL | 383.984 beklenen, 154 eksik |
+| UDP6 Test → Peer 25 | FAIL | 610.785 beklenen, 18 eksik, 15,906 MiB/s |
+| UDP6 Peer → Test 1 | FAIL | 38.400 beklenen, 1 eksik. Hizmet örnekleyicisinde 101 sn boşluk, Test konuğu yeniden duraksadı |
+| UDP6 Peer → Test 10 | BLOCKED | Uç veya ürün gözlemi tamamlanmadı |
+| UDP6 Peer → Test 25 | PASS | 453.984/453.984, 11,822 MiB/s |
+
+**Değerlendirme.** UDP FAIL'lerinin yedisinde de eksik datagramlar uygulama soketleri arasında, sanal iç ağ üzerinde kayboldu. Ürün kayıp sayaçları 0 ve atıf, gönderen sürecin soket baytlarıyla %0,36'nın altında eşleşti. Bu sonuç ürünün paketleri düşürdüğünü göstermez. UDP yeniden iletim yapmadığından konuk duraklamaları ve 2 vCPU'lu Peer-02'nin yüksek CPU'su kayba doğrudan yansıyor. Yine de teslim eşliği kabul şartıdır, FAIL kayıtları değiştirilmedi. TCP BLOCKED'larının tamamı yeniden iletim veya heartbeat boşluğu gibi ortam bulgularıdır. Test koşular boyunca dört kez duraksadı (331, 48, 125 ve yaklaşık 101 sn). Bu, 11 Aralık'taki 71–73 sn Peer duraklamalarıyla aynı sınıfta ve VirtualBox/NEM ortamına ait. Hyper-V ayarları kapsam dışı.
+
+**FIFO.** Sınırlı geri basınç ve kaybolan uyandırma düzeltmeli kurulu hizmet, 25 MiB/s TCP ve UDP dahil 23 tamamlanmış koşuda tek bir FIFO, ETW, yaşam döngüsü veya kalıcılık kaybı vermedi. Önceki adayda kısa UDP yükleri arasında görülen 6.816 ret bu adayda tekrarlanmadı. Gerçek ETW yükünde bu adayda FIFO kaybı görülmedi. Bu bulgu tarihsel 490 ve 17.767 fiziksel kaybın nedenini kanıtlamaz.
+
+**Kapanış.** Test'te `Restore` aşaması `RESTORE=VERIFIED`, 16 kalem ve kurulum öncesiyle aynı envanter özetini verdi. Hizmet ve program dizini kaldı, konuk medyası özet doğrulamasıyla silindi. Peer-02 geçici kuralları ve betikleri kaldırıldı. Fiziksel 900 sn, 24 saat soak, uyku/devam, GPO/VPN, DPI/erişilebilirlik, Runtime'sız temiz Windows ve Authenticode bu adayda NOT RUN veya BLOCKED. Üretim BLOCKED.
+
 ## Kurulum ve kaldırma
 
 Kişisel kullanım için masaüstündeki aynı mühürlü Burn EXE çevrimdışı WebView2 zincirini içerir. Bağımsız MSI önceden mevcut WebView2 Runtime gerektirir. Kurulumdan önce paket SHA-256 değerini manifestle karşılaştır. Windows güvenlik uyarısında paketin gerçek imza ve köken durumunu kontrol et. Normal kaldırmada Windows'un Yüklü Uygulamalar sayfasından WireVanta'yı kaldır. Varsayılan işlem veriyi korur. Testte açık veri silme senaryosu yalnız yedek ve sahiplik doğrulamasıyla çalıştırılır.

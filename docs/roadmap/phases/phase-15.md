@@ -18,6 +18,17 @@ Yerel kapanışta TrafficWorker yaşam döngüsü ve eşzamanlılığı ölçül
 
 ## Güncel üretim kabul matrisi
 
+18 Aralık 2026. Mühürlü `9123c31` adayı Test konuğunda kurulu LocalService ve Peer-02 ile 300 saniyelik yön başına koşuldu. Son karar 7 PASS, 7 FAIL ve 10 BLOCKED. Tamamlanan 23 kayıtta ETW, FIFO, yaşam döngüsü ve kalıcılık kaybı 0. UDP FAIL'leri iç ağda kaybolan datagramlardır, ürün sayaçları ve atıf eşleşti. BLOCKED'lar TCP yeniden iletimi, heartbeat boşluğu ve Test konuğu duraklamalarıdır. Önceki FAIL ve BLOCKED denemeleri korunur. [Profil kanıtı ve nedenler](../reports/phase-19-report.md#18-aralık-2026--9123c31-kurulu-hizmet-ve-24-hücre)
+
+| Protokol (`9123c31`) | Test → Peer 1 / 10 / 25 MiB/s | Peer → Test 1 / 10 / 25 MiB/s |
+|---|---|---|
+| TCP IPv4 | BLOCKED (soğuk FAIL korunur) / PASS / BLOCKED | PASS / BLOCKED / FAIL |
+| TCP IPv6 | PASS / BLOCKED / BLOCKED | PASS / BLOCKED / BLOCKED |
+| UDP IPv4 | BLOCKED / PASS / FAIL | PASS / BLOCKED / FAIL |
+| UDP IPv6 | FAIL / FAIL / FAIL | FAIL / BLOCKED / PASS |
+
+Aşağıdaki tablo önceki `27309db` adayının tarihsel sonucudur ve yeni adaya taşınmaz.
+
 Mühürlü `27309db` için bu bölüm 300 saniyelik yön başına süreyi izler. Konuk matrisi bağımsız Test ve Peer ağına aittir. Kısa işlevsel kanıt ve fiziksel 1.800 sn normal yük ayrı kabullerdir. [Phase 19 ölçüm raporu](../reports/phase-19-report.md)
 
 | Protokol | Test → Peer 1 / 10 / 25 MiB/s | Peer → Test 1 / 10 / 25 MiB/s |
