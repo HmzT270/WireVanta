@@ -822,6 +822,37 @@ Gerçek zamanlı ETW tamponları tüketici sürecin belleğine teslim edilir. Ü
 
 **Etki.** Düzeltme yeni mühürlü aday gerektirir. Host yeni adaya yükseltilir. Yüksek yük ve ağ olay hacmine bağlı hücreler yeni adayla yeniden koşulur. `hl3ce24b5` FAIL kayıtları korunur.
 
+### 18–19 Aralık 2026 — `484e23f` adayı ve yüksek yük yeniden kabulü
+
+**Aday.** Süzgeç düzeltmesi `484e23f29b3ba02c6ce95fdacdd8a81b5c161a62` olarak mühürlendi. Mühür SHA-256 `9C5941BE5EAB8D2D7611DD85944F93F891206F2B383EEE21D352FEC6F3A6630F`, MSI `0EEEAE6A7662720B4ED16123C323C738738976BAED8C25C1C0B5657A9ECE5634`, Burn `96EBF582C97FA90CA251FDC4E1B0C2C24F769B96409DCEC61C23D6A67960401E`. Desktop EXE `C4FE71C7D69AC1B737540180EF9E261758F0DE9E49A215989CE376C5ACBFB0C4`, Service EXE `448A1D5BFD9E13EAE91FD5FE20476DBD04C052BD000114B1D5C30A072604E344`. İkililer `NotSigned`. CI başarılı. CodeQL C# işi ilk denemede GitHub runner'ının github.com'a bağlanamaması nedeniyle checkout adımında düştü. Yalnız başarısız iş yeniden çalıştırıldı ve başarılı oldu. Kurulu dosya manifesti 928 dosya. Yöntem `3ce24b5` manifestiyle 0 farkla doğrulandı. `3ce24b5`'e göre yalnız 19 kendi derlememiz değişti.
+
+**PASS · Veri koruma ve yükseltme.** Tek UAC onayıyla iki iş yapıldı. Önce `3ce24b5` yükseltmesinden bekleyen salt okunur veri karşılaştırması koşuldu. Yükseltme öncesi çevrimiçi yedekle canlı veritabanı, yedekten 10 dk önceki kesimde aynı çıktı: 216.003 kullanım kovası, ayar, kota ve güvenlik duvarı tabloları birebir eşleşti, iki tarafta bütünlük `ok`. Ardından `3ce24b5 → 484e23f` aynı sürüm yükseltmesi yapıldı. Eski paket envanteri, çevrimiçi SQLite yedeği ve bağımsız geri yükleme bütünlüğü, Burn ve MSI çıkış kodu 0. Yeni pakette 928 dosya, yeni PackageCode ve Burn kaydı, Başlat simgesi, SQLite verisi, tercihler, Readers, güvenlik duvarı, LocalService ve IPC 1.12 PASS. Önceki koşudaki profil sırası hatası bu betikte görülmedi.
+
+**PASS · Üretimde süzgeç.** Yeni hizmet `networkEventFilter=kernel-event-id` bildirdi. `unsupportedId` 0 kaldı, önceki adayda saniyede yüz binlerce artıyordu. Rundown 354 kayıt, istek hatası yok, Unknown alım/gönderim ve kimliksiz bayt 0.
+
+**Yüksek yük (`hl484e23f`).** Aynı topoloji ve hızlarla altı koşu. Her koşuda soket baytı iki uçta eşit, atıf farkı 0, adaptör farkı ≤%0,0000030, kuyruk p95 1 ms, ürün kaybı 0, Unknown 0. Bellek aşımı giderildi.
+
+| Yön ve hız | Süre | Karar | Hizmet CPU | Hizmet tepe özel WS | `3ce24b5` tepe |
+|---|---|---|---|---|---|
+| Peer → Test 468 MiB/s | 300 sn | BLOCKED · TCP yeniden iletimi | %0,30 | 93.868.032 B | 188.928.000 B |
+| Peer → Test 330 MiB/s | 300 sn | BLOCKED · TCP yeniden iletimi | %0,30 | 98.549.760 B | 148.144.128 B |
+| Test → Peer 842 MiB/s | 300 sn | BLOCKED · TCP yeniden iletimi | %0,32 | 86.753.280 B | ~81 MB |
+| Test → Peer 1.193 MiB/s | 300 sn | BLOCKED · TCP yeniden iletimi | %0,31 | 87.285.760 B | ~81 MB |
+| Peer → Test 468 MiB/s | 900 sn | BLOCKED · TCP yeniden iletimi | %0,31 | 90.079.232 B | 186.994.688 B |
+| Test → Peer 1.193 MiB/s | 900 sn | BLOCKED · TCP yeniden iletimi | %0,34 | 83.922.944 B | 82.022.400 B |
+
+Alım yönünde hizmet CPU'su da %0,64'ten %0,30'a indi. Okunmayan olaylar artık tüketiciye ulaşmıyor. TCP kararları, host genelindeki yeniden iletim sayacı nedeniyle ortam BLOCKED'ıdır. Bu hızlarda eş NIC yakalaması saniyede yüz binlerce paket üretir ve ölçümü bozar. Bu yüzden yüksek yükte yakalama kullanılmadı, BLOCKED kararı korunur.
+
+**Dashboard ölçüm ön koşulu.** İlk iki 900 sn koşusunda Dashboard p95 BLOCKED kaldı. Nedenleri ürün kusuru değil, ölçümün iki ön koşuluydu. `3ce24b5` koşularında pencere simge durumundaydı, grafik ekranda olmadığı için ölçüm başlamadı. `484e23f` koşularında Genel bakış grafik yerine `Birden fazla bağdaştırıcıda varsayılan rota kaydı var` uyarısını gösterdi. Host'ta fiziksel Ethernet'in yanında LogMeIn Hamachi bağdaştırıcısında da IPv4 ve IPv6 varsayılan rota var. Ürün bu durumda bağdaştırıcıyı tahmin etmez, kullanıcıdan açık seçim ister. Bu davranış `telemetry.test.ts` içinde test edilir. Genel bakıştaki bağdaştırıcı listesinden UI otomasyonuyla Ethernet seçildi ve grafik göründü.
+
+**PASS · Dashboard p95.** Ölçüm, kurulu WPF/WebView2 penceresinde Genel bakış bağlantısının çağrılmasından grafiğin görünmesine, hizmetin `Bağlı` olmasına ve DWM karesine kadar geçen süredir. 22 geçiş yapılır, ilk 2'si ısınma sayılır. Sınır 1.500 ms.
+
+- Yüksüz: p95 72,1 ms, en kötü 213,2 ms.
+- Peer → Test 468 MiB/s, 900 sn koşunun ortasında: p95 156,4 ms, en kötü 244,3 ms. Desktop + WebView2 tepe 263.360.512 B, PASS.
+- Test → Peer 1.193 MiB/s, 900 sn koşunun ortasında: p95 222,2 ms, en kötü 222,9 ms. Desktop + WebView2 tepe 281.907.200 B, PASS.
+
+Grafik görünürken Desktop belleği, grafiksiz koşulara (≤208 MB) göre yükseldi, ama 350 MB sınırının altında kaldı. Hizmet tepe özel WS bu iki koşuda 88.825.856 ve 79.032.320 B.
+
 ## Kurulum ve kaldırma
 
 Kişisel kullanım için masaüstündeki aynı mühürlü Burn EXE çevrimdışı WebView2 zincirini içerir. Bağımsız MSI önceden mevcut WebView2 Runtime gerektirir. Kurulumdan önce paket SHA-256 değerini manifestle karşılaştır. Windows güvenlik uyarısında paketin gerçek imza ve köken durumunu kontrol et. Normal kaldırmada Windows'un Yüklü Uygulamalar sayfasından WireVanta'yı kaldır. Varsayılan işlem veriyi korur. Testte açık veri silme senaryosu yalnız yedek ve sahiplik doğrulamasıyla çalıştırılır.
