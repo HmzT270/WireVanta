@@ -34,6 +34,8 @@ public sealed class ApplicationMeter : IDisposable
     private readonly NetworkEventDiagnostics networkDetails = new();
     private long processRaw, processParsed, processRejected, processStarts, processStops, processRundowns;
     private long startSkewTicks, stopSkewTicks, missingExit, stopNames;
+    private long rundownRequests, observedResets;
+    private volatile string? rundownFailure;
     private ITraceSession? session;
     private Task? worker;
     private Task? processor;
@@ -58,7 +60,7 @@ public sealed class ApplicationMeter : IDisposable
     public IReadOnlyList<string> NetworkSchema => networkDetails.Snapshot();
 
     public string Diagnostics => FormattableString.Invariant(
-        $"subscribed={subscribed}; networkProvider={NetworkProvider}; networkKeywords=0x{NetworkKeywords:X}; processProvider={ProcessProvider}; processKeywords=0x{ProcessKeywords:X}; level=4; networkRaw={Interlocked.Read(ref networkRaw)}; {EventTotals()}; unsupportedId={Interlocked.Read(ref unsupportedId)}; unsupportedSchema={Interlocked.Read(ref unsupportedSchema)}; invalidMeasurement={Interlocked.Read(ref invalidMeasurement)}; sentBytes={Interlocked.Read(ref uploadBytes)}; receivedBytes={Interlocked.Read(ref downloadBytes)}; tcpOpens={Interlocked.Read(ref tcpOpens)}; tcpCloses={Interlocked.Read(ref tcpCloses)}; tcpSendsWithConnection={Interlocked.Read(ref tcpSendsWithConnection)}; tcpSendsWithEndpoints={Interlocked.Read(ref tcpSendsWithEndpoints)}; processRaw={Interlocked.Read(ref processRaw)}; processParsed={Interlocked.Read(ref processParsed)}; processRejected={Interlocked.Read(ref processRejected)}; processStarts={Interlocked.Read(ref processStarts)}; processStops={Interlocked.Read(ref processStops)}; processRundowns={Interlocked.Read(ref processRundowns)}; startSkewTicks={Interlocked.Read(ref startSkewTicks)}; stopSkewTicks={Interlocked.Read(ref stopSkewTicks)}; missingExit={Interlocked.Read(ref missingExit)}; stopNames={Interlocked.Read(ref stopNames)}; frameIdentityOverflow={Interlocked.Read(ref frameIdentityOverflow)}; {attribution.Diagnostics}");
+        $"subscribed={subscribed}; networkProvider={NetworkProvider}; networkKeywords=0x{NetworkKeywords:X}; processProvider={ProcessProvider}; processKeywords=0x{ProcessKeywords:X}; level=4; networkRaw={Interlocked.Read(ref networkRaw)}; {EventTotals()}; unsupportedId={Interlocked.Read(ref unsupportedId)}; unsupportedSchema={Interlocked.Read(ref unsupportedSchema)}; invalidMeasurement={Interlocked.Read(ref invalidMeasurement)}; sentBytes={Interlocked.Read(ref uploadBytes)}; receivedBytes={Interlocked.Read(ref downloadBytes)}; tcpOpens={Interlocked.Read(ref tcpOpens)}; tcpCloses={Interlocked.Read(ref tcpCloses)}; tcpSendsWithConnection={Interlocked.Read(ref tcpSendsWithConnection)}; tcpSendsWithEndpoints={Interlocked.Read(ref tcpSendsWithEndpoints)}; processRaw={Interlocked.Read(ref processRaw)}; processParsed={Interlocked.Read(ref processParsed)}; processRejected={Interlocked.Read(ref processRejected)}; processStarts={Interlocked.Read(ref processStarts)}; processStops={Interlocked.Read(ref processStops)}; processRundowns={Interlocked.Read(ref processRundowns)}; processRundownRequests={Interlocked.Read(ref rundownRequests)}; processRundownFailure={rundownFailure ?? "none"}; startSkewTicks={Interlocked.Read(ref startSkewTicks)}; stopSkewTicks={Interlocked.Read(ref stopSkewTicks)}; missingExit={Interlocked.Read(ref missingExit)}; stopNames={Interlocked.Read(ref stopNames)}; frameIdentityOverflow={Interlocked.Read(ref frameIdentityOverflow)}; {attribution.Diagnostics}");
 
     private string EventTotals()
     {
@@ -96,6 +98,10 @@ public sealed class ApplicationMeter : IDisposable
                     CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
             }
             worker = Task.Factory.StartNew(() => Consume(trace), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+            // Processes that started before this session never raise a start event, and LocalService
+            // usually cannot open another user's process to read its creation time. A rundown supplies
+            // their PID, creation FILETIME and image name, so their traffic is not left Unknown.
+            RequestRundown(trace);
         }
         catch (Exception ex) when (IsTraceFailure(ex))
         {
@@ -104,6 +110,22 @@ public sealed class ApplicationMeter : IDisposable
             session?.Dispose();
             session = null;
             subscribed = false;
+        }
+    }
+
+    private void RequestRundown(ITraceSession trace)
+    {
+        if (stopping) return;
+        try
+        {
+            trace.CaptureState(ProcessProvider, ProcessKeywords);
+            Interlocked.Increment(ref rundownRequests);
+            rundownFailure = null;
+        }
+        catch (Exception ex) when (IsTraceFailure(ex))
+        {
+            // Without a rundown, earlier processes stay Unknown. Report it, but keep measuring.
+            rundownFailure = Describe("process-rundown", ex);
         }
     }
 
@@ -366,6 +388,13 @@ public sealed class ApplicationMeter : IDisposable
                     rejections.AddRange(attribution.Rejections.Take(32 - rejections.Count));
                     recoveries.AddRange(attribution.Recoveries.Take(32 - recoveries.Count));
                 }
+                // A loss discards the known generations, including those learned from the rundown.
+                var resets = attribution.IdentityResets;
+                if (resets != observedResets)
+                {
+                    observedResets = resets;
+                    RequestRundown(trace);
+                }
             }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { }
@@ -423,6 +452,8 @@ public sealed class ApplicationMeter : IDisposable
     {
         int EventsLost { get; }
         void Enable(Guid provider, ulong keywords);
+        /// <summary>Asks an enabled provider to log its current state, such as one record per live process.</summary>
+        void CaptureState(Guid provider, ulong keywords);
         void Subscribe(TraceObservation handler);
         void Process();
         void Stop();
@@ -447,6 +478,7 @@ public sealed class ApplicationMeter : IDisposable
         public int EventsLost => source?.EventsLost ?? 0;
 
         public void Enable(Guid provider, ulong keywords) => native.EnableProvider(provider, TraceEventLevel.Informational, keywords);
+        public void CaptureState(Guid provider, ulong keywords) => native.CaptureState(provider, keywords, 0, null!);
         public void Subscribe(TraceObservation handler)
         {
             source = native.Source;

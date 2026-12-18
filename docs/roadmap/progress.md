@@ -32,6 +32,7 @@ Güncel ürün tamamlama kapsamı, açık kabul kapıları ve yerel teslimat do�
 - Görsel ve teknik revizyon onayı, önceki geçici Phase 17 bekleme kararını kaldırdı. Phase 15–16 yerel kapanışından sonra Phase 17–19 sırasıyla ilerler. Yalnız açıkça tanımlanan sistem ve performans kabulleri Phase 19'a ertelendi.
 - 5 Aralık 2026. Kullanıcı, 16 GiB ayarıyla yalnız WireVanta-Test'te mühürlü Phase 19 adayının kısa kabulüne izin verdi. Fiziksel referans kabulleri ve uzun testler ayrı kaldı.
 - Phase 19 nihai planı görsel/işlevsel düzeltmeleri, bağlayıcı Phase 15 ölçüm ayrıntılarını, Readers güvenlik kabulünü ve CI doğrulanmış ayrı aday zincirini içerir. [Nihai kabul ayrıntıları](phases/phase-19.md)
+- 18 Aralık 2026. Kullanıcı ikinci fiziksel bilgisayar kullanılmamasına karar verdi. İkinci bilgisayar gerektirmeyen bütün kabuller fiziksel host ve VirtualBox yerine izole Hyper-V eşiyle yapılır. Sanal eşle alınan sonuçlar fiziksel eş kanıtı olarak gösterilmez, eşikler değişmez. Bağımsız fiziksel eş gerektiren maddeler ayrı listelenir. Önceki host yükseltme, 900 sn, 24 saat soak, uyku/devam ve imzasız dağıtım yetkileri geçerli.
 - 6 Aralık 2026. WireVanta-Test için geçici 8 GiB ve kritik VM kabulüyle doğrulanmış yedekten sonra ana Windows'ta mühürlü Burn yükseltmesi açıkça yetkilendirildi. Resmî referans performansı ve fiziksel uyku ayrı zamanlanır.
 
 - Proje kişisel ve ticari değil. Kullanıcı WiX 7.0.1 OSMF EULA v1.1'i kabul etti ve proje kapsamlı restore, MSI ve Burn build onayı verdi.

@@ -49,6 +49,7 @@ internal sealed class ApplicationAttribution(Func<int, ProcessLifetime?> readPro
     private long previousEtwLost;
     private long retiredMatches, lateMatches, noPidBytes, noIdentityBytes, outsideLifetimeBytes, lossBytes;
     private long tcpLifetimeMatches, rejectionOmissions;
+    private long identityResets;
     private readonly object space = new();
     private volatile bool backpressure;
     private int producerWaiting;
@@ -56,6 +57,9 @@ internal sealed class ApplicationAttribution(Func<int, ProcessLifetime?> readPro
     private long backpressureWaits, backpressureTimeouts, backpressureWaitUs, backpressureMaxWaitUs;
 
     public string Diagnostics => QueueDiagnostics + BackpressureDiagnostics + Volatile.Read(ref firstOverflow);
+
+    /// <summary>Number of times a loss discarded every known process generation.</summary>
+    internal long IdentityResets => Interlocked.Read(ref identityResets);
 
     private string BackpressureDiagnostics => FormattableString.Invariant(
         $"; backpressureWaits={Interlocked.Read(ref backpressureWaits)}; backpressureTimeouts={Interlocked.Read(ref backpressureTimeouts)}; backpressureWaitUs={Interlocked.Read(ref backpressureWaitUs)}; backpressureMaxWaitUs={Interlocked.Read(ref backpressureMaxWaitUs)}");
@@ -323,6 +327,9 @@ internal sealed class ApplicationAttribution(Func<int, ProcessLifetime?> readPro
         lost = Interlocked.Read(ref queueLost);
         if (lost != previousQueueLost || etwLost != previousEtwLost)
         {
+            // Lifecycle records may be among the lost events, so every known generation is
+            // discarded. The meter requests a new process rundown after observing this reset.
+            Interlocked.Increment(ref identityResets);
             processes.Clear();
             tcp.Clear();
             rejections.Clear();

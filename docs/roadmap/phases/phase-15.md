@@ -29,6 +29,8 @@ Yerel kapanışta TrafficWorker yaşam döngüsü ve eşzamanlılığı ölçül
 
 Kök neden analizi: UDP kayıpları iki sanal NIC arasında, soket tamponunda değil. TCP4 Peer → Test 25 FAIL'i değerlendiricinin konuk saatindeki 331 sn geri adımda örnekleri duvar saatine göre sıralamasından doğdu. Monoton sırayla aynı kanıtta adaptör farkı %0, karar BLOCKED. Tablodaki özgün karar korunur. Kalan hücreler bağımsız fiziksel eşle yeniden koşulur. [Analiz](../reports/phase-19-report.md#18-aralık-2026--9123c31-kurulu-hizmet-ve-24-hücre)
 
+18 Aralık 2026. İkinci fiziksel bilgisayar kullanılmayacağı için matris fiziksel host ve izole Hyper-V eşiyle (`physical-host+hyperv-peer`) yeniden başlatıldı. İlk hücre TCP4 Test → Peer 1 MiB/s `Unexplained Unknown bytes` ile **FAIL**. Fixture atfı tamdı, ancak hizmetten önce başlamış kullanıcı süreçlerinin trafiği Unknown kaldı. Neden, hizmetin süreç rundown istememesiydi. Kaynakta düzeltildi. Matris yeni mühürlü adayla baştan koşulur. Hyper-V eşi bağımsız fiziksel eş sayılmaz. [Bulgu ve düzeltme](../reports/phase-19-report.md#18-aralık-2026--fiziksel-host-hyper-v-eşi-ve-süreç-rundown-kusuru)
+
 Aşağıdaki tablo önceki `27309db` adayının tarihsel sonucudur ve yeni adaya taşınmaz.
 
 Mühürlü `27309db` için bu bölüm 300 saniyelik yön başına süreyi izler. Konuk matrisi bağımsız Test ve Peer ağına aittir. Kısa işlevsel kanıt ve fiziksel 1.800 sn normal yük ayrı kabullerdir. [Phase 19 ölçüm raporu](../reports/phase-19-report.md)

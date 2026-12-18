@@ -678,6 +678,76 @@ public sealed class ApplicationMeterTests
     }
 
     [Fact]
+    public void SessionRequestsProcessRundownSoEarlierProcessesAreAttributed()
+    {
+        using var trace = new TraceSession();
+        using var meter = new ApplicationMeter(_ => trace);
+        meter.Start();
+        Assert.Equal(new[] { (ApplicationMeter.ProcessProvider, 0x10UL) }, trace.Captured);
+        Assert.Contains("processRundownRequests=1; processRundownFailure=none", meter.Diagnostics);
+
+        // A process created before the session cannot be opened by LocalService. Only its
+        // rundown record (event 15, version 1) names the generation.
+        const int pid = int.MaxValue - 3;
+        var created = DateTime.UtcNow.AddHours(-2);
+        var traceUtc = DateTime.UtcNow;
+        trace.Handler!(ApplicationMeter.ProcessProvider, 15, 0, 1, traceUtc, Rundown(0, created, "Idle"));
+        trace.Handler!(ApplicationMeter.ProcessProvider, 15, 0, 1, traceUtc, Rundown(pid, created, "browser.exe"));
+        var network = new byte[8];
+        BinaryPrimitives.WriteInt32LittleEndian(network, pid);
+        BinaryPrimitives.WriteUInt32LittleEndian(network.AsSpan(4), 1200);
+        trace.Handler!(ApplicationMeter.NetworkProvider, 43, 43, 0, traceUtc.AddMilliseconds(5), network);
+
+        var sample = meter.Drain();
+        Assert.Equal(new AppTraffic(pid, "browser", 1200, 0), Assert.Single(sample.Applications));
+        Assert.Equal(created.ToFileTimeUtc(), Assert.Single(meter.ObservedProcesses).CreatedFileTime);
+        Assert.Contains("processRundowns=1", meter.Diagnostics);
+        Assert.Contains("noIdentityBytes=0", meter.Diagnostics);
+        // The Idle process rundown (PID 0) has no identity to record.
+        Assert.Contains("processRejected=1", meter.Diagnostics);
+
+        static byte[] Rundown(int processId, DateTime createdUtc, string image)
+        {
+            var name = System.Text.Encoding.Unicode.GetBytes(image + "\0");
+            var payload = new byte[60 + name.Length];
+            BinaryPrimitives.WriteInt32LittleEndian(payload, processId);
+            BinaryPrimitives.WriteInt64LittleEndian(payload.AsSpan(12), createdUtc.ToFileTimeUtc());
+            payload[48] = 1; // SID revision
+            payload[49] = 1; // one sub-authority: the image name starts at 48 + 8 + 4
+            name.CopyTo(payload, 60);
+            return payload;
+        }
+    }
+
+    [Fact]
+    public void FailedRundownRequestIsReportedWithoutStoppingMeasurement()
+    {
+        using var trace = new TraceSession { FailCapture = true };
+        using var meter = new ApplicationMeter(_ => trace);
+        meter.Start();
+        Assert.True(meter.IsSubscribed);
+        Assert.Null(meter.Failure);
+        Assert.Contains("processRundownRequests=0; processRundownFailure=process-rundown:Win32Exception:0x000006F8", meter.Diagnostics);
+        Assert.False(trace.Disposed);
+    }
+
+    [Fact]
+    public void LossThatDiscardsKnownGenerationsRequestsAnotherRundown()
+    {
+        using var trace = new TraceSession();
+        using var meter = new ApplicationMeter(_ => trace, continuous: true);
+        meter.Start();
+        Assert.Single(trace.Captured);
+        var network = new byte[8];
+        BinaryPrimitives.WriteInt32LittleEndian(network, int.MaxValue - 4);
+        BinaryPrimitives.WriteUInt32LittleEndian(network.AsSpan(4), 64);
+        trace.EventsLost = 1;
+        trace.Handler!(ApplicationMeter.NetworkProvider, 11, 11, 0, DateTime.UtcNow, network);
+        Assert.True(SpinWait.SpinUntil(() => { lock (trace.Captured) return trace.Captured.Count == 2; }, TimeSpan.FromSeconds(5)));
+        Assert.Contains("processRundownRequests=2", meter.Diagnostics);
+    }
+
+    [Fact]
     public void UnobservableProcessIsRetriedOnceAndCountedAsUnknown()
     {
         using var meter = new ApplicationMeter();
@@ -745,6 +815,15 @@ public sealed class ApplicationMeterTests
         {
             if (Enabled.Count == FailAt) throw new Win32Exception(5);
             Enabled.Add((provider, keywords));
+        }
+
+        public readonly List<(Guid Provider, ulong Keywords)> Captured = [];
+        public bool FailCapture { get; init; }
+
+        public void CaptureState(Guid provider, ulong keywords)
+        {
+            if (FailCapture) throw new Win32Exception(1784);
+            lock (Captured) Captured.Add((provider, keywords));
         }
 
         public void Subscribe(ApplicationMeter.TraceObservation handler)

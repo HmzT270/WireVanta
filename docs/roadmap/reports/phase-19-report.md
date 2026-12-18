@@ -743,6 +743,34 @@ Kaynak `9123c31988d4204db3217e10454101d76441d16c` GitHub CI ve CodeQL'den geçti
 
 **Kapanış.** Test'te `Restore` aşaması `RESTORE=VERIFIED`, 16 kalem ve kurulum öncesiyle aynı envanter özetini verdi. Hizmet ve program dizini kaldı, konuk medyası özet doğrulamasıyla silindi. Peer-02 geçici kuralları ve betikleri kaldırıldı. Fiziksel 900 sn, 24 saat soak, uyku/devam, GPO/VPN, DPI/erişilebilirlik, Runtime'sız temiz Windows ve Authenticode bu adayda NOT RUN veya BLOCKED. Üretim BLOCKED.
 
+### 18 Aralık 2026 — Fiziksel host, Hyper-V eşi ve süreç rundown kusuru
+
+**Topoloji kararı.** Kullanıcı ikinci fiziksel bilgisayar kullanılmamasına karar verdi. Kabul, fiziksel masaüstü host (Ryzen 7 9800X3D, 16 mantıksal çekirdek, 31 GB RAM, SSD, Windows 11 Pro 26300) ve aynı host üzerinde çalışan izole Hyper-V eşiyle yapılır. Bu topoloji kayıtlarda `physical-host+hyperv-peer` olarak geçer. Hyper-V eşiyle alınan sonuçlar bağımsız fiziksel eş kanıtı sayılmaz.
+
+**Ortam.** Yalnız `WireVanta-Lab` adlı Internal Hyper-V anahtarı kullanıldı. Ev ağına köprü, NAT veya varsayılan rota yok. Host vNIC `10.77.0.1/24` ve `fd77:77::1/64`. Eş `WireVanta-HV-Peer01`: Gen2, Secure Boot, 4 vCPU, 4 GB statik bellek. Konuk sistemi Windows Server 2022 Standard Evaluation 20348. Etkinleştirilmedi, değerlendirme süresi içinde ve internetsiz. Eşte varsayılan rota 0. Erişim yalnız anahtarlı SSH ile yapıldı. Sunucu anahtarı sabitlendi, parola kullanılmadı. Güvenlik duvarı kuralları yalnız ölçüm betiği, gerekli portlar ve karşı uç adresleriyle sınırlı. VirtualBox makineleri, diskleri ve Saved oturumları değiştirilmedi.
+
+**PASS · Ortam yeterliliği (üründen bağımsız).** ICMP IPv4 739/739, IPv6 738/738 yanıt, p50/p99/en büyük gecikme 1 ms altında. TCP ve UDP, IPv4 ve IPv6, iki yönde 25 MiB/s ve 60 sn sekiz koşuda TCP alındı baytları iki uçta eşit (~1,57 GB), UDP eksik datagram 0. Host gönderiminde host genelindeki TCP yeniden iletim sayacı 9, eş gönderiminde 0. Sınırsız TCP4 kapasitesi 3 × 60 sn: Test → Peer 1.494,1 / 1.403,3 / 1.450,5 MiB/s, Peer → Test 550,9 / 565,0 / 612,9 MiB/s. Her koşuda iki uçta bayt eşit. En düşük kararlı kapasiteye göre yüksek yük hedefleri: Test → Peer %60 842, %85 1.193 MiB/s. Peer → Test %60 330, %85 468 MiB/s. Host gönderiminde yüksek hızda yeniden iletim gerçek ve sıfırdan büyük (1.458–4.194). Bu sayaç host geneli olduğundan değerlendirici bunu ortam bulgusu olarak işaretler. Kural gevşetilmedi.
+
+**PASS · Host yükseltmesi.** Host'taki WireVanta aynı sürüm yeniden kurulumla `9123c31` adayına yükseltildi, veri korundu. Kurulu Desktop ve Service ikililerinin SHA-256 değerleri mühürlü aday manifestiyle eşleşti. UAC normal onay akışıyla verildi.
+
+**FAIL · TCP4 Test → Peer 1 MiB/s (`hv9123b`).** İlk hücrede ürün ve ETW kayıpları 0, atıf farkı %0, adaptör farkı %0,0014, kuyruk p95 1 ms, hizmet CPU %0,39. Fixture'ın 314.572.800 baytı doğru süreçe atfedildi. Değerlendirici yine de `Unexplained Unknown bytes` kararı verdi. Aynı pencerede host genelindeki Unknown indirme 290,6 MB, laboratuvar adaptörünün toplam alımı 0,69 MB. Unknown baytlar laboratuvar trafiğinden değil, host'ta önceden açık olan kullanıcı uygulamalarından geldi. Tanılama sayaçlarında `noIdentityBytes` yaklaşık 291 MB arttı, `processRundowns` 0 kaldı. Matris durduruldu. İlk denemede (`hv9123`) korelasyonlu gözlemci eski laboratuvar adresini sabit kullandığı için başlamadı. Bu araç hatası adres ortam değişkenine taşınarak düzeltildi, ürün kararı yok.
+
+**Kök neden.** Hizmet `Microsoft-Windows-Kernel-Process` sağlayıcısını açıyor ve ayrıştırıcı rundown (olay 15) kayıtlarını işliyordu. Ancak hizmet hiçbir zaman rundown istemiyordu. ETW oturumu açılmadan önce başlamış süreçler için başlangıç olayı gelmez. LocalService başka kullanıcının sürecini açıp oluşturulma zamanını okuyamaz. Bu yüzden hizmet yeniden başladığında zaten çalışan tarayıcı, mesajlaşma ve benzeri kullanıcı süreçlerinin bütün trafiği Unknown kalıyordu. Sanal konuk matrislerinde süreçlerin çoğu ölçümden sonra başlatıldığı için kusur görünmedi. Hizmetin her açılışta kullanıcı oturumundan önce başladığı gerçek kullanımda bu kusur, oturumda çalışan bütün süreçleri etkiler. Phase 15 geniş ölçümünde Unknown ≤%5 şartı bu durumda karşılanamaz. Bu bir ürün kusurudur.
+
+**Bağımsız fizibilite.** Hyper-V eşinde aynı sağlayıcıya `CaptureState` ile süreç anahtar kelimesi (0x10) gönderen ayrı bir araç 75 canlı süreç için 75 rundown kaydı aldı. Kayıtlar sürüm 1, opcode 0 ve ürün ayrıştırıcısının beklediği yerleşimdeydi. Eşteki yamasız Server 2022, .NET 10'un CET uyumlu ikililerini çalıştırmadığı için araç yalnız bu deneyde `CETCompat=false` ile derlendi. Ürün ikilileri değişmedi.
+
+**Düzeltme.** `ApplicationMeter`, oturumu başlattıktan hemen sonra süreç sağlayıcısından rundown ister. Rundown kayıtları mevcut yaşam döngüsü FIFO'su, oluşturulma FILETIME alt sınırı ve PID nesli kurallarıyla işlenir. Atıf kuralları değişmedi. ETW veya kuyruk kaybı bilinen bütün süreç nesillerini sildiğinde atıf bileşeni bir sıfırlama sayacı artırır. İşlemci bu sayacı gördüğünde yeni bir rundown ister. Böylece kayıptan önce açık olan süreçler de yeniden tanınır. Kayıp penceresindeki baytlar eskisi gibi Unknown kalır. Rundown isteği başarısız olursa ölçüm durmaz. Hata `processRundownFailure` alanında aşama ve Windows koduyla görünür. İstek sayısı `processRundownRequests` alanında tutulur. IPC sözleşmesi, şema ve eşikler değişmedi.
+
+**PASS · Kaynak doğrulama.** Üç yeni test eklendi: oturum açılışında rundown isteğinin önceki süreci atfetmesi ve PID 0 kaydının reddi, başarısız isteğin ölçümü durdurmadan raporlanması, kayıp sonrası yeni rundown istenmesi. Backend derlemesi 0 uyarı, 0 hata. Backend testleri 219 + 4 PASS.
+
+**Etki.** `9123c31` kurulu hizmet kabulü ve Hyper-V matrisinin tek hücre sonucu yeni adaya taşınmaz. Düzeltme yeni mühürlü aday gerektirir. 24 hücre, yüksek yük, Idle/Normal/Soak ve uyku/devam bu yeni adayla koşulur. `hv9123b` FAIL kaydı korunur.
+
+**Bağımsız fiziksel eş gerektiren maddeler.** Aşağıdakiler Hyper-V eşiyle kapatılamaz ve ayrıca izlenir:
+
+- Fiziksel NIC sürücüsü üzerinden adaptör doğruluğu. Hyper-V yolu sanal vEthernet adaptöründen geçer.
+- Eşin kaynak bağımsızlığı. Hyper-V eşi host ile CPU, bellek ve saati paylaşır.
+- Host uyurken çalışmaya devam eden dış eşle uyku/devam trafiği. Hyper-V eşi host ile birlikte askıya alınır.
+
 ## Kurulum ve kaldırma
 
 Kişisel kullanım için masaüstündeki aynı mühürlü Burn EXE çevrimdışı WebView2 zincirini içerir. Bağımsız MSI önceden mevcut WebView2 Runtime gerektirir. Kurulumdan önce paket SHA-256 değerini manifestle karşılaştır. Windows güvenlik uyarısında paketin gerçek imza ve köken durumunu kontrol et. Normal kaldırmada Windows'un Yüklü Uygulamalar sayfasından WireVanta'yı kaldır. Varsayılan işlem veriyi korur. Testte açık veri silme senaryosu yalnız yedek ve sahiplik doğrulamasıyla çalıştırılır.
