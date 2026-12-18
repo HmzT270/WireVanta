@@ -15,6 +15,10 @@ public sealed class ApplicationMeter : IDisposable
     private const ulong NetworkKeywords = 0x30;
     private const ulong ProcessKeywords = 0x10;
     private static readonly int[] TrafficEvents = [10, 11, 26, 27, 42, 43, 58, 59];
+    // Byte events plus the TCP Connect/Disconnect boundaries the attribution reads. Nothing else in
+    // the network keywords is consumed; on a busy receive path the rest (for example TCP copy
+    // records) outnumbers these by ~30x and only fills real-time buffers in this process.
+    internal static readonly int[] NetworkEvents = [10, 11, 12, 13, 26, 27, 28, 29, 42, 43, 58, 59];
     private readonly ApplicationAttribution attribution = new(ReadLifetime);
     private readonly long[] eventCounts = new long[TrafficEvents.Length];
     private readonly Func<string, ITraceSession> startSession;
@@ -36,6 +40,7 @@ public sealed class ApplicationMeter : IDisposable
     private long startSkewTicks, stopSkewTicks, missingExit, stopNames;
     private long rundownRequests, observedResets;
     private volatile string? rundownFailure;
+    private volatile string networkFilter = "none";
     private ITraceSession? session;
     private Task? worker;
     private Task? processor;
@@ -60,7 +65,7 @@ public sealed class ApplicationMeter : IDisposable
     public IReadOnlyList<string> NetworkSchema => networkDetails.Snapshot();
 
     public string Diagnostics => FormattableString.Invariant(
-        $"subscribed={subscribed}; networkProvider={NetworkProvider}; networkKeywords=0x{NetworkKeywords:X}; processProvider={ProcessProvider}; processKeywords=0x{ProcessKeywords:X}; level=4; networkRaw={Interlocked.Read(ref networkRaw)}; {EventTotals()}; unsupportedId={Interlocked.Read(ref unsupportedId)}; unsupportedSchema={Interlocked.Read(ref unsupportedSchema)}; invalidMeasurement={Interlocked.Read(ref invalidMeasurement)}; sentBytes={Interlocked.Read(ref uploadBytes)}; receivedBytes={Interlocked.Read(ref downloadBytes)}; tcpOpens={Interlocked.Read(ref tcpOpens)}; tcpCloses={Interlocked.Read(ref tcpCloses)}; tcpSendsWithConnection={Interlocked.Read(ref tcpSendsWithConnection)}; tcpSendsWithEndpoints={Interlocked.Read(ref tcpSendsWithEndpoints)}; processRaw={Interlocked.Read(ref processRaw)}; processParsed={Interlocked.Read(ref processParsed)}; processRejected={Interlocked.Read(ref processRejected)}; processStarts={Interlocked.Read(ref processStarts)}; processStops={Interlocked.Read(ref processStops)}; processRundowns={Interlocked.Read(ref processRundowns)}; processRundownRequests={Interlocked.Read(ref rundownRequests)}; processRundownFailure={rundownFailure ?? "none"}; startSkewTicks={Interlocked.Read(ref startSkewTicks)}; stopSkewTicks={Interlocked.Read(ref stopSkewTicks)}; missingExit={Interlocked.Read(ref missingExit)}; stopNames={Interlocked.Read(ref stopNames)}; frameIdentityOverflow={Interlocked.Read(ref frameIdentityOverflow)}; {attribution.Diagnostics}");
+        $"subscribed={subscribed}; networkProvider={NetworkProvider}; networkKeywords=0x{NetworkKeywords:X}; networkEventFilter={networkFilter}; processProvider={ProcessProvider}; processKeywords=0x{ProcessKeywords:X}; level=4; networkRaw={Interlocked.Read(ref networkRaw)}; {EventTotals()}; unsupportedId={Interlocked.Read(ref unsupportedId)}; unsupportedSchema={Interlocked.Read(ref unsupportedSchema)}; invalidMeasurement={Interlocked.Read(ref invalidMeasurement)}; sentBytes={Interlocked.Read(ref uploadBytes)}; receivedBytes={Interlocked.Read(ref downloadBytes)}; tcpOpens={Interlocked.Read(ref tcpOpens)}; tcpCloses={Interlocked.Read(ref tcpCloses)}; tcpSendsWithConnection={Interlocked.Read(ref tcpSendsWithConnection)}; tcpSendsWithEndpoints={Interlocked.Read(ref tcpSendsWithEndpoints)}; processRaw={Interlocked.Read(ref processRaw)}; processParsed={Interlocked.Read(ref processParsed)}; processRejected={Interlocked.Read(ref processRejected)}; processStarts={Interlocked.Read(ref processStarts)}; processStops={Interlocked.Read(ref processStops)}; processRundowns={Interlocked.Read(ref processRundowns)}; processRundownRequests={Interlocked.Read(ref rundownRequests)}; processRundownFailure={rundownFailure ?? "none"}; startSkewTicks={Interlocked.Read(ref startSkewTicks)}; stopSkewTicks={Interlocked.Read(ref stopSkewTicks)}; missingExit={Interlocked.Read(ref missingExit)}; stopNames={Interlocked.Read(ref stopNames)}; frameIdentityOverflow={Interlocked.Read(ref frameIdentityOverflow)}; {attribution.Diagnostics}");
 
     private string EventTotals()
     {
@@ -81,11 +86,9 @@ public sealed class ApplicationMeter : IDisposable
             // These are manifest providers in a regular real-time session, not a system logger.
             session = startSession("WireVanta.Traffic." + Guid.NewGuid().ToString("N"));
             stage = "network-provider";
-            // Keep provider-level keyword filtering. Validate event descriptors at the consumer,
-            // where an unexpected ID or schema is observable instead of being silently discarded.
-            session.Enable(NetworkProvider, NetworkKeywords);
+            EnableNetwork(session);
             stage = "process-provider";
-            session.Enable(ProcessProvider, ProcessKeywords);
+            session.Enable(ProcessProvider, ProcessKeywords, null);
             stage = "consumer-open";
             session.Subscribe(ReadEvent);
             subscribed = true;
@@ -110,6 +113,25 @@ public sealed class ApplicationMeter : IDisposable
             session?.Dispose();
             session = null;
             subscribed = false;
+        }
+    }
+
+    private void EnableNetwork(ITraceSession trace)
+    {
+        // The kernel drops unused network event IDs before they reach a buffer. Real-time buffers
+        // are delivered into this process, so every unused record would otherwise count against
+        // the service working set until the consumer reaches it. The consumer still checks ID,
+        // opcode, version and payload length of what arrives.
+        try
+        {
+            trace.Enable(NetworkProvider, NetworkKeywords, NetworkEvents);
+            networkFilter = "kernel-event-id";
+        }
+        catch (Exception ex) when (IsTraceFailure(ex))
+        {
+            // Without the filter the meter is still correct, only heavier. Measure, and report why.
+            networkFilter = "unfiltered:" + Describe("network-event-filter", ex);
+            trace.Enable(NetworkProvider, NetworkKeywords, null);
         }
     }
 
@@ -451,7 +473,8 @@ public sealed class ApplicationMeter : IDisposable
     internal interface ITraceSession : IDisposable
     {
         int EventsLost { get; }
-        void Enable(Guid provider, ulong keywords);
+        /// <summary>Enables a provider. A non-null <paramref name="eventIds"/> keeps only those IDs in the kernel.</summary>
+        void Enable(Guid provider, ulong keywords, IReadOnlyCollection<int>? eventIds);
         /// <summary>Asks an enabled provider to log its current state, such as one record per live process.</summary>
         void CaptureState(Guid provider, ulong keywords);
         void Subscribe(TraceObservation handler);
@@ -477,7 +500,12 @@ public sealed class ApplicationMeter : IDisposable
         private int processingThread;
         public int EventsLost => source?.EventsLost ?? 0;
 
-        public void Enable(Guid provider, ulong keywords) => native.EnableProvider(provider, TraceEventLevel.Informational, keywords);
+        public void Enable(Guid provider, ulong keywords, IReadOnlyCollection<int>? eventIds)
+        {
+            if (eventIds is null) native.EnableProvider(provider, TraceEventLevel.Informational, keywords);
+            else native.EnableProvider(provider, TraceEventLevel.Informational, keywords,
+                new TraceEventProviderOptions { EventIDsToEnable = [.. eventIds] });
+        }
         public void CaptureState(Guid provider, ulong keywords) => native.CaptureState(provider, keywords, 0, null!);
         public void Subscribe(TraceObservation handler)
         {

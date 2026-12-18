@@ -771,6 +771,57 @@ Kaynak `9123c31988d4204db3217e10454101d76441d16c` GitHub CI ve CodeQL'den geçti
 - Eşin kaynak bağımsızlığı. Hyper-V eşi host ile CPU, bellek ve saati paylaşır.
 - Host uyurken çalışmaya devam eden dış eşle uyku/devam trafiği. Hyper-V eşi host ile birlikte askıya alınır.
 
+### 18 Aralık 2026 — `3ce24b5` Hyper-V matrisi, yüksek yük ve ETW tampon kusuru
+
+**Aday.** Rundown düzeltmesi `3ce24b51a84f193f1b97acc14cc0b497126fc455` olarak mühürlendi. Mühür SHA-256 `142D3A287088E5A43D30297B462B927D2690E5297E7BB720424A15150061426F`, MSI `FC698B050F961CFBEF55863D5D5EE6D759EA5F0D71715D2FD18F0E1FA93D2CEE`, Burn `19FBD550BA9239D5B7F9389983E32B740B3CA0BDB870E0280471EEB766B2CB7F`. İkililer `NotSigned`. CI ve CodeQL başarılı. Kurulu dosya manifesti MSI yönetici açılımından 928 dosya olarak üretildi. Yöntem `9123c31` manifestiyle 0 farkla doğrulandı.
+
+**Host yükseltmesi.** Host aynı sürüm yeniden kurulumla `3ce24b5` adayına yükseltildi. UAC normal onay akışıyla verildi. Desktop ve Service ikilileri aday manifestiyle eşleşti. Readers üyeliği, güvenlik duvarı, simge ve hizmet sağlığı değişmedi. Yükseltme betiği yine de `Physical state changed: profile` ile **FAIL** verdi. Desktop'un normal kapanışı `Desktop.json` dosyasını yedekten 23 ms sonra ve Burn başlamadan önce yazdı. Bu, Desktop'u ilk envanterden önce kapatmayan betiğin sıra hatası. Betik düzeltildi, ürün kararı yok. Veritabanı içerik karşılaştırması yönetici yetkisi ister. İlk UAC isteği iptal edildi, bu karşılaştırma **NOT RUN** ve sonraki yönetici adımıyla birlikte koşulur.
+
+**PASS · Rundown üretimde.** Yeni hizmet açılışında 1 rundown isteği ve 369 rundown kaydı. İstek hatası yok. Hizmetten önce açık olan kullanıcı uygulamaları kendi adlarıyla atfedildi. İlk 689,9 MB trafikte Unknown alım, Unknown gönderim ve kimliksiz bayt 0.
+
+**24 hücre (`hv3ce24b5`).** İlk geçiş 8 PASS, 4 FAIL, 12 BLOCKED. Bütün hücrelerde ETW, FIFO, yaşam döngüsü ve kalıcılık kaybı 0. Hizmet CPU %0,26–0,31. Tepe özel çalışma kümesi 80,9–96,0 MB. Kuyruk p95 1 ms. IPC p95 0,78–0,90 ms. Atıf farkı en çok %0,00002, adaptör farkı en çok %0,0014. `results-hv3ce24b5.ndjson` SHA-256 `71CA2045D20D1E725A7BFB8D7A7D4053105FF599C189837E032E98151AC787A3`.
+
+- **TCP, 12 hücre BLOCKED.** Host genelindeki TCP yeniden iletim sayacı her koşuda sıfırdan büyüktü. Bu sayaç host'taki bütün bağlantıları kapsar ve fixture bağlantısını ayırmaz.
+- **UDP, 8 hücre PASS.** Test → Peer altı hücre ve Peer → Test 1 MiB/s iki aile. 38.400–960.000 datagram eksiksiz, yinelenmesiz ve sırasında.
+- **UDP, 4 hücre FAIL.** UDP4 Peer → Test 10 ve 25: 220 ve 554 sıra dışı. UDP6 Peer → Test 10 ve 25: 55 ve 656 sıra dışı. Dördünde de eksik ve yinelenen 0.
+
+**Kök neden: UDP sırası.** Eşin NIC çıkışında `pktmon` ile 76.800 datagram sırası alındı, sıra dışı 0. Aynı koşuda host soketi 20 sıra dışı aldı. Sıra, eşin vNIC'inden sonra, Hyper-V sanal anahtarı ve host alım yolunda bozuluyor. WireVanta pasif ETW gözlemcisidir ve soket teslim sırasını değiştiremez. 25 MiB/s yakalamalı tanı koşusu yakalamanın kendisi nedeniyle bozuldu (110.576 eksik), bu yüzden karar 10 MiB/s temiz koşuya dayanır. FAIL kayıtları korunur. Teslim sırası kabul şartıdır ve bağımsız fiziksel eşle yeniden koşulur.
+
+**TCP bağlantı yakalaması.** Değerlendirici değiştirilmedi. Ek kanıt olarak eşin NIC'inde yalnız laboratuvar adresleri ve 47170 portuyla sınırlı, 128 bayt kesik `pktmon` yakalaması eklendi. Ayrıştırıcı akış başına yeniden iletilen ve sıra dışı segmentleri, kapsanan baytı ve SYN/FIN/RST sayar. Host genelindeki sayaç sıfırdan büyükse uç nokta yalnız iki koşulla kabul edilir. Yakalama eksiksiz olmalı: kesilme 0, iki akışta SYN var ve kapsanan bayt soket baytını içeriyor. Host'tan çıkan akışta yeniden iletim 0 olmalı. Aksi halde BLOCKED kalır. Eşten çıkan akıştaki yeniden iletim host uç noktasına yazılmaz. Önceki değerlendirici `Evaluate-Profile.v1-connection-total.ps1` olarak saklandı.
+
+- **Yakalamalı geçiş (`hv3ce24b5-cap`).** Bağlantı toplamıyla 8 PASS, 3 BLOCKED, 1 FAIL. Uç nokta kuralıyla 10 PASS, 1 BLOCKED, 1 FAIL. TCP6 Test → Peer 25'te host'tan çıkan akışta 46 gerçek yeniden iletim görüldü, BLOCKED.
+- **FAIL · TCP4 Peer → Test 25.** 42 bayt Unknown. Tanılamada `outsideLifetimeBytes` fixture bittikten yaklaşık 20 sn sonra 42 arttı. Pencerede tarayıcı ve mesajlaşma uygulamaları açıktı. Ürün süreç ömrü dışındaki baytı tasarım gereği zaman toleransı uygulamadan Unknown sayar.
+- **Tekrar (`hv3ce24b5-cap2`).** TCP6 Test → Peer 25 ve TCP4 Peer → Test 25 PASS.
+- **Son karar.** 24 hücrede 20 PASS ve 4 UDP FAIL. Bütün özgün kararlar ham sonuç dosyalarında korunur.
+
+**Yüksek yük (`hl3ce24b5`).** TCP4, kapasitenin %60 ve %85'i. Her koşuda iki uçta soket baytı eşit, atıf farkı 0, adaptör farkı ≤%0,0000030, kuyruk p95 1 ms, IPC p95 <0,9 ms, ürün kaybı 0. Desktop + WebView2 tepe özel çalışma kümesi 178,5–185,4 MB ile 350 MB sınırının altında.
+
+| Yön ve hız | Süre | Karar | Ölçülen | Hizmet CPU | Hizmet tepe özel WS |
+|---|---|---|---|---|---|
+| Test → Peer 842 MiB/s | 300 sn | BLOCKED · TCP yeniden iletimi | 841,968 MiB/s | %0,32 | ~81 MB |
+| Test → Peer 1.193 MiB/s | 300 sn | BLOCKED · TCP yeniden iletimi | 1.192,962 MiB/s | %0,34 | ~81 MB |
+| Peer → Test 330 MiB/s | 300 sn | BLOCKED · TCP yeniden iletimi | 329,991 MiB/s | %0,52 | 148.144.128 B |
+| Peer → Test 468 MiB/s | 300 sn | **FAIL** · özel WS sınır üstü | 467,989 MiB/s | %0,64 | 188.928.000 B |
+| Test → Peer 1.193 MiB/s | 900 sn | BLOCKED · TCP yeniden iletimi | 1.192,99 MiB/s | %0,33 | 82.022.400 B |
+| Peer → Test 468 MiB/s | 900 sn | **FAIL** · özel WS sınır üstü, 42 B Unknown | 468 MiB/s | %0,67 | 186.994.688 B |
+
+900 sn koşularındaki Dashboard p95 ölçümü `Expected real chart and connected service state did not converge within 5 seconds` ile BLOCKED. Ölçüm aracı ayrıca incelenir. 900 sn alımdaki 42 bayt Unknown, yine tek bir `outsideLifetimeBytes` artışıdır (19:48:10 UTC).
+
+**Kök neden: ETW gerçek zamanlı tamponları.** Hizmet belleği yük bitince 77 MB'a döndü, sızıntı yok. Alım yönünde ham ağ olayı saniyede yaklaşık 321 bin, bunların yaklaşık 311 bini ürünün okumadığı olay kimlikleri. Gönderim yönünde ham olay saniyede yaklaşık 18 bin. Dört deney şunları gösterdi:
+
+1. Ürün kodu okunmayan kimliklerde olay başına 0 bayt, TCP alım olayında 22 bayt ayırıyor.
+2. Eşte kaydedilen gerçek 1,9 milyon olaylık Kernel-Network ETL'i TraceEvent 4.0.2 ile oynatıldı. Kararlı durumda olay başına ayırma 0,0 bayt.
+3. Eşte ürünün oturum ayarlarıyla çalışan gerçek zamanlı tüketicide GC yığını sabit kaldı (gen0 toplaması 0). Özel bellek ise yük altında 20 MB'tan 90–190 MB'a çıktı ve yük bitince geri döndü. Artış, tüketicinin geride kaldığı saniyelerle aynı anda oluştu.
+4. Aynı tüketicide `EventIDsToEnable` filtresiyle okunmayan kimlikler (TCP copy ve accept) çekirdekte düştü. Gelen olaylar yalnız istenen kimliklerdi.
+
+Gerçek zamanlı ETW tamponları tüketici sürecin belleğine teslim edilir. Ürün `0x30` anahtar kelimesiyle bütün TCP/IP olaylarını istiyor, okumadıklarını ancak tüketicide atıyordu. Yüksek hızlı alımda bu olayların tamponu hizmetin özel çalışma kümesini 150 MB sınırının üstüne taşıdı. Bu bir ürün kusurudur.
+
+**Düzeltme.** Ağ sağlayıcısı aynı anahtar kelime ve seviyeyle, ek olarak yalnız ürünün okuduğu 12 olay kimliğiyle açılır: 10, 11, 12, 13, 26, 27, 28, 29, 42, 43, 58, 59. Okunmayan kayıtlar artık tampona girmez. Tüketicideki kimlik, opcode, sürüm ve yük uzunluğu doğrulaması aynen kalır. Windows filtreyi reddederse hizmet ölçümü durdurmaz. Filtresiz anahtar kelimeyle devam eder ve nedeni `networkEventFilter=unfiltered:<aşama:tür:kod>` olarak raporlar. Başarılı durumda alan `kernel-event-id` değerini alır. Process sağlayıcısı değişmedi. Atıf kuralları, IPC sözleşmesi, şema ve eşikler değişmedi.
+
+**PASS · Kaynak doğrulama.** Başlatma testi ağ sağlayıcısının tam kimlik listesiyle ve süreç sağlayıcısının filtresiz açıldığını doğrular. Yeni test, reddedilen filtrede filtresiz devam edildiğini, aboneliğin sürdüğünü ve tüketicinin okunmayan kimliği yine reddettiğini doğrular. Backend derlemesi 0 uyarı, 0 hata. Backend testleri 220 + 4 PASS.
+
+**Etki.** Düzeltme yeni mühürlü aday gerektirir. Host yeni adaya yükseltilir. Yüksek yük ve ağ olay hacmine bağlı hücreler yeni adayla yeniden koşulur. `hl3ce24b5` FAIL kayıtları korunur.
+
 ## Kurulum ve kaldırma
 
 Kişisel kullanım için masaüstündeki aynı mühürlü Burn EXE çevrimdışı WebView2 zincirini içerir. Bağımsız MSI önceden mevcut WebView2 Runtime gerektirir. Kurulumdan önce paket SHA-256 değerini manifestle karşılaştır. Windows güvenlik uyarısında paketin gerçek imza ve köken durumunu kontrol et. Normal kaldırmada Windows'un Yüklü Uygulamalar sayfasından WireVanta'yı kaldır. Varsayılan işlem veriyi korur. Testte açık veri silme senaryosu yalnız yedek ve sahiplik doğrulamasıyla çalıştırılır.

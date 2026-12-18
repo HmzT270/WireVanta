@@ -568,6 +568,9 @@ public sealed class ApplicationMeterTests
         meter.Start();
         Assert.StartsWith("WireVanta.Traffic.", name);
         Assert.Equal(new[] { (ApplicationMeter.NetworkProvider, 0x30UL), (ApplicationMeter.ProcessProvider, 0x10UL) }, trace.Enabled);
+        Assert.Equal(new[] { 10, 11, 12, 13, 26, 27, 28, 29, 42, 43, 58, 59 }, trace.EventIds[0]);
+        Assert.Null(trace.EventIds[1]);
+        Assert.Contains("networkEventFilter=kernel-event-id;", meter.Diagnostics);
         Assert.Equal("starting", meter.Drain().Status);
         Assert.Throws<InvalidOperationException>(meter.Start);
 
@@ -790,10 +793,29 @@ public sealed class ApplicationMeterTests
         Assert.Contains("missingExit=3", meter.Diagnostics);
     }
 
+    [Fact]
+    public void RejectedKernelEventFilterFallsBackToKeywordsAndKeepsMeasuring()
+    {
+        using var trace = new TraceSession { RejectEventFilter = true };
+        using var meter = new ApplicationMeter(_ => trace);
+        meter.Start();
+        Assert.True(meter.IsSubscribed);
+        Assert.Null(meter.Failure);
+        Assert.Equal(new[] { (ApplicationMeter.NetworkProvider, 0x30UL), (ApplicationMeter.ProcessProvider, 0x10UL) }, trace.Enabled);
+        Assert.All(trace.EventIds, Assert.Null);
+        Assert.Contains("networkEventFilter=unfiltered:network-event-filter:Win32Exception:0x00000032;", meter.Diagnostics);
+
+        // The consumer still rejects IDs it does not read when the kernel delivers them.
+        trace.Handler!(ApplicationMeter.NetworkProvider, 18, 18, 0, DateTime.UtcNow, new byte[8]);
+        Assert.Contains("unsupportedId=1;", meter.Diagnostics);
+    }
+
     internal sealed class TraceSession : ApplicationMeter.ITraceSession
     {
         private readonly ManualResetEventSlim stop = new();
         public readonly List<(Guid Provider, ulong Keywords)> Enabled = [];
+        public readonly List<int[]?> EventIds = [];
+        public bool RejectEventFilter { get; init; }
         public Action? OnLossRead { get; init; }
         public int EventsLost
         {
@@ -811,10 +833,12 @@ public sealed class ApplicationMeterTests
         public bool Stopped { get; private set; }
         public ApplicationMeter.TraceObservation? Handler { get; private set; }
 
-        public void Enable(Guid provider, ulong keywords)
+        public void Enable(Guid provider, ulong keywords, IReadOnlyCollection<int>? eventIds)
         {
             if (Enabled.Count == FailAt) throw new Win32Exception(5);
+            if (eventIds is not null && RejectEventFilter) throw new Win32Exception(50);
             Enabled.Add((provider, keywords));
+            EventIds.Add(eventIds?.ToArray());
         }
 
         public readonly List<(Guid Provider, ulong Keywords)> Captured = [];
