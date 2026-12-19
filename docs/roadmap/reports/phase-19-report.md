@@ -895,6 +895,40 @@ Değerler 20. dakikadandır. Sayfada sızıntı yok. DOM düğümü ve dinleyici
 
 **Aday `163b53c`.** İki düzeltme `163b53ce3769b19b5197e0a245c32144256f03c4` olarak mühürlendi. Mühür SHA-256 `6A7EB8388ED5ADA6E43E35A31E7D79D0175C9AE97356CF6A81CA0F4D61DDCF73`, MSI `CBF9410BE6C2D8BE4624B9830A4DCF1C3663BE8829387C07E40E34D2F9648A70`, Burn `8B36F7E243370F032079E269FFC94C5C9D8E57A3582C9B278AFD60A4ADFF659B`, Desktop EXE `D493C19C6A6D83CDA2AFBD4ED5105FF2310A3F277E2BAEF2849FF0595F557B7D`, Service EXE `9F91835AA361D043468F2A15873FFC5BFB5682CE26513452CE904B48E937BEF1`. Paket ve EXE'ler imzasız (onaylı kapsam istisnası). CI ve CodeQL başarılı. Yönetici kurulum görüntüsüyle çıkarılan 928 dosyalık envanterde 484e23f'e göre yalnız 19 WireVanta derlemesi değişti, arayüz dosyaları aynı. Envanter yöntemi 484e23f'te mevcut manifestle 0 farkla doğrulandı. Host yükseltmesi UAC onayı bekliyor. İlk onay penceresi yanıtsız kapandı, host'ta değişiklik olmadı.
 
+### 19 Aralık 2026 — `163b53c` yükseltmesi, Idle, Normal, matris ve yüksek yük
+
+**PASS · Veri koruma ve yükseltme.** İkinci UAC onayıyla tek yönetici oturumunda iki iş yapıldı. Önce `484e23f` yükseltmesinden bekleyen salt okunur veri karşılaştırması koşuldu. Canlı veritabanı ile yükseltme öncesi çevrimiçi yedek aynı kesimde birebir eşleşti: 220.469 kullanım kovası, ayar, kota ve güvenlik duvarı tabloları, iki tarafta bütünlük `ok`. Ardından `484e23f → 163b53c` aynı sürüm yükseltmesi yapıldı. Eski paket envanteri, çevrimiçi SQLite yedeği ve bağımsız geri yükleme bütünlüğü, Burn ve MSI çıkış kodu 0. Kurulu 928 dosya mühürlü envanterle eşleşti. Yeni PackageCode ve Burn kaydı, Başlat simgesi, SQLite verisi, tercihler, Readers, güvenlik duvarı, LocalService ve IPC 1.12 PASS. Kurulu Desktop WebView2'yi `--js-flags=--optimize-for-size` ile başlattı.
+
+**BLOCKED · İlk Idle 600 sn (`2131cffc`).** 60 örnek, hizmet CPU %0,2953, hizmet tepe özel WS 95.739.904 B, Desktop + WebView2 tepe 232.783.872 B, telemetri kesintisiz, uyku olayı 0. İlk örnekte host WMI sorgusu soğuk başlangıçta 5 sn zaman aşımına uğradı ve bir örnekleme hatası kaydedildi. Ölçüm düzeneği hatalı örnekli koşuyu kabul etmez. Ürün kusuru değil. Düzenek pencere açılmadan önce iki WMI sınıfını bir kez sorgulayarak ısınacak şekilde düzeltildi. Eşik ve örnek aralığı değişmedi. Kayıt korunur.
+
+**PASS · Resmî Idle 600 sn (`c0f95c3d`).** 60 örnek, örnekleme boşluğu ve hatası 0, hizmet CPU %0,2921 (sınır %1), hizmet tepe özel WS 84.148.224 B, Desktop + WebView2 tepe 237.002.752 B, telemetri 61 çerçeve kesintisiz, uyku olayı 0. `484e23f`'te 365.948.928 B olan Desktop tepesi sınırın altına indi.
+
+**PASS · Normal yük 1.800 sn (`bd39d241`).** 180 örnek, örnekleme hatası 0, hizmet CPU %0,3116 (sınır %3), hizmet tepe özel WS 84.443.136 B, Desktop + WebView2 tepe 239.722.496 B, 60/60 yük döngüsü ve 60/60 eş makbuzu, telemetri kesintisiz, uyku olayı 0.
+
+**`163b53c` Hyper-V eşli 24 hücre: 20 PASS, 4 FAIL.** Bu sonuç bağımsız fiziksel eş kanıtı sayılmaz. TCP hücreleri eş NIC yakalamasıyla koşuldu. Bütün hücrelerde ETW, FIFO, yaşam döngüsü ve kalıcılık kaybı 0, Unknown 0. Hizmet CPU ortalaması %0,28–0,38, hizmet tepe özel WS 72,3–83,0 MB, kuyruk p95 1 ms, IPC p95 0,71–0,88 ms. Atıf farkı en çok %0,000023, adaptör farkı en çok %0,0014.
+
+| Grup | Sonuç |
+|---|---|
+| TCP IPv4 ve IPv6, iki yön, 1/10/25 MiB/s | 12/12 PASS, Unknown 0 |
+| UDP Test → Peer, iki aile | 6/6 PASS, sıra kusuru 0 |
+| UDP Peer → Test 1 MiB/s, iki aile | 2/2 PASS |
+| UDP Peer → Test 10/25 MiB/s, iki aile | 4 FAIL · Missing ve Duplicate 0, Reordered IPv4 142 ve 337, IPv6 51 ve 792 |
+
+`484e23f`'te Unknown veren `TCP-IPv6-Peer-10` ve `UDP-IPv4-Peer-10` hücreleri ilk koşuda Unknown 0 verdi. Salt okunur ret kaydedicisi `163b53c` kurulumundan sonra hiç ret kaydetmedi. Aynı sürede kapanış sonrası iki 42 B TCP alımı (olay 11), stop başlığından 40–45 ms sonra, `endpoint-tuple` tanığıyla eski sürece bağlandı. Bu, `484e23f` matrisinde Unknown kalan olay tipiyle aynı. Yükseltmeden önceki yedi ret (olay 11/27, 24–42 B, tanık `not-tcp-send`) eski adaya aittir. Dört UDP FAIL'i önceki iki adaydaki hücrelerle aynı: yalnız Hyper-V eşinden host'a teslim yönünde sıra bozulması. Bu kabul bağımsız fiziksel eş gerektirir; sanal ortamda PASS sayılmadı ve FAIL kayıtları korunur.
+
+**Yüksek yük (`hl163b53c`).** TCP4, kapasitenin %60 ve %85'i, `484e23f` ile aynı topoloji ve hızlarda altı koşu. Yüksek yükte eş NIC yakalaması kullanılmadı. Her koşuda ETW, FIFO, yaşam döngüsü ve kalıcılık kaybı 0, Unknown 0, atıf farkı 0, adaptör farkı ≤%0,0000030, kuyruk p95 1 ms, IPC p95 ≤0,99 ms. Desktop + WebView2 tepe özel WS her koşuda 350 MB sınırının altında.
+
+| Yön ve hız | Süre | Karar | Hizmet CPU | Hizmet tepe özel WS | Desktop + WebView2 tepe | Dashboard p95 / en kötü |
+|---|---|---|---|---|---|---|
+| Peer → Test 468 MiB/s | 300 sn | BLOCKED · TCP yeniden iletimi | %0,39 | 79.187.968 B | 227.250.176 B | — |
+| Peer → Test 330 MiB/s | 300 sn | BLOCKED · TCP yeniden iletimi | %0,35 | 78.589.952 B | 226.684.928 B | — |
+| Test → Peer 842 MiB/s | 300 sn | BLOCKED · TCP yeniden iletimi | %0,39 | 79.257.600 B | 230.260.736 B | — |
+| Test → Peer 1.193 MiB/s | 300 sn | BLOCKED · TCP yeniden iletimi | %0,43 | 84.549.632 B | 231.006.208 B | — |
+| Peer → Test 468 MiB/s | 900 sn | BLOCKED · TCP yeniden iletimi | %0,31 | 84.766.720 B | 256.942.080 B | **PASS** · 223,1 / 243,5 ms |
+| Test → Peer 1.193 MiB/s | 900 sn | BLOCKED · TCP yeniden iletimi | %0,36 | 84.844.544 B | 242.331.648 B | **PASS** · 196,8 / 200,9 ms |
+
+Yük kararları `484e23f`'teki gibi host genelindeki TCP yeniden iletim sayacı nedeniyle ortam BLOCKED'ıdır. Değerlendirici bu sayacı kural gereği ortam bulgusu olarak işaretler, kural gevşetilmedi. Dashboard ölçümü yükün ortasında, pencere açık ve Genel bakışta Ethernet seçiliyken yapıldı. 900 sn koşularda grafik görünürken Desktop tepesi `484e23f`'teki 263,4 ve 281,9 MB'tan 256,9 ve 242,3 MB'a indi. Koşu satırlarının toplu günlük dosyasına yazımı, aynı dosyayı izleyen bir okuyucunun kilidi nedeniyle başarısız oldu. Kararlar her koşunun hash'li `summary.json` kanıtından okundu.
+
 ## Kurulum ve kaldırma
 
 Kişisel kullanım için masaüstündeki aynı mühürlü Burn EXE çevrimdışı WebView2 zincirini içerir. Bağımsız MSI önceden mevcut WebView2 Runtime gerektirir. Kurulumdan önce paket SHA-256 değerini manifestle karşılaştır. Windows güvenlik uyarısında paketin gerçek imza ve köken durumunu kontrol et. Normal kaldırmada Windows'un Yüklü Uygulamalar sayfasından WireVanta'yı kaldır. Varsayılan işlem veriyi korur. Testte açık veri silme senaryosu yalnız yedek ve sahiplik doğrulamasıyla çalıştırılır.
