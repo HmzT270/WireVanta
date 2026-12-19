@@ -7,6 +7,7 @@
 - Hizmet açılışında ve kimlik kaybettiren ETW veya kuyruk kaybından sonra Windows'tan çalışan süreçlerin listesini (rundown) ister. Hizmetten önce başlamış kullanıcı uygulamalarının trafiği artık Unknown yerine kendi uygulamasına atfedilir.
 - Kapanan bir sürecin TCP soketine kapanıştan hemen sonra gelen veri, aynı bağlantının o süreç ömründe açıldığı ve henüz kopmadığı kanıtlanırsa o sürece yazılır. Kanıt yoksa veri Unknown kalır.
 - Desktop, WebView2 JavaScript motorunu bellek boyutunu öne alan ayarla çalıştırır. Uzun süre açık kalan pencere büyük bellekli bilgisayarlarda da Desktop bellek bütçesinde kalır.
+- Canlı hız grafiğinin zaman ekseni en yeni örneğe göre göreli etiketler gösterir ("şimdi", "15 sn. önce", "1 dk. önce"). İpucu mutlak saati göstermeye devam eder. Her saniye yeni saat etiketi üretmek Desktop belleğini saatler içinde büyütüyordu. Grafik açık kaldığında bellek artık sabit kalır.
 - Ağ olaylarını Windows'tan yalnız kullandığı olay kimlikleriyle ister. Yüksek hızlı indirmede kullanılmayan kayıtlar artık hizmet belleğinde ETW tamponu biriktirmez.
 - Birden fazla IPv4/IPv6 varsayılan rota kaydı gösterilir. Kaynak seçimi gerektiğinde kullanıcı adaptörü belirler, seçimi geçici kesintide korunur. Windows'un belirli bir hedef için seçtiği rota ayrı bilgidir.
 

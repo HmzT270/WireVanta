@@ -929,6 +929,33 @@ Değerler 20. dakikadandır. Sayfada sızıntı yok. DOM düğümü ve dinleyici
 
 Yük kararları `484e23f`'teki gibi host genelindeki TCP yeniden iletim sayacı nedeniyle ortam BLOCKED'ıdır. Değerlendirici bu sayacı kural gereği ortam bulgusu olarak işaretler, kural gevşetilmedi. Dashboard ölçümü yükün ortasında, pencere açık ve Genel bakışta Ethernet seçiliyken yapıldı. 900 sn koşularda grafik görünürken Desktop tepesi `484e23f`'teki 263,4 ve 281,9 MB'tan 256,9 ve 242,3 MB'a indi. Koşu satırlarının toplu günlük dosyasına yazımı, aynı dosyayı izleyen bir okuyucunun kilidi nedeniyle başarısız oldu. Kararlar her koşunun hash'li `summary.json` kanıtından okundu.
 
+### 19 Aralık 2026 — `163b53c` soak BLOCKED ve canlı grafik bellek kusuru
+
+**BLOCKED · 86.400 sn soak (`5ecd00c7`).** Koşu 10.19.25Z'de başladı, 13.910 sn sonra 14.11.15Z'de yük döngüsü kayıt dosyasına yazamayınca durdu. `Add-Content` dosyanın başka bir süreç tarafından kullanıldığını bildirdi. Dosyayı 30 sn'de bir okuyan izleme aracımın (Git Bash `wc`/`sed`) okuma tanıtıcısı, PowerShell `Add-Content`'in paylaşım kipiyle çakışıyor. Bu çakışma ayrı bir denemede doğrulandı: Git Bash okuyucusu açıkken `Add-Content` IOException verdi, paylaşımlı açılışla ekleme başarılı oldu. Yüksek yük toplu günlüğünün yazılamaması da aynı nedendendi. Durana kadar 1.392 örnek, örnekleme boşluğu 0, hizmet CPU %0,3104, hizmet tepe özel WS 83.181.568 B, Desktop + WebView2 tepe 294.756.352 B, yük döngüsü 463 PASS ve 0 FAIL, eş 464 PASS, uyku olayı 0. Ürün kusuru değil, ölçüm aracı hatası. BLOCKED kaydı korunur. Düzenek artık satırları paylaşımlı açılış ve kısa yeniden denemeyle ekler, kayıt içeriği ve eşikler aynıdır. İzleme araçları düzeneğin yazdığı dosyaları kilitleyecek biçimde okumaz.
+
+**Kusur · Desktop renderer belleği canlı grafikle sürekli büyüyor.** Soak sırasında Desktop + WebView2 toplamı 232 MB'tan 294,8 MB'a saatte yaklaşık 12 MB arttı. Süreç bazında Desktop .NET süreci 75,5 MB, WebView2 ana süreci 18,7 MB ve GPU süreci 20–23 MB sabit kaldı, büyüyen tek süreç renderer'dı (143,5 → 162,5 MB, 90 dk). Bu hızla 350 MB sınırı soak'ın yaklaşık 9. saatinde aşılacaktı. Kurulu arayüz dosyalarıyla Chromium'da dakikada bir zorlanmış GC'li koşuda da renderer saatte yaklaşık 13 MB büyüdü. Aynı sürede GC sonrası canlı JS heap 9,5 → 10,2 MB ve DOM düğüm sayısı sabit kaldı. Büyüme JS heap dışındaydı.
+
+**Kök neden.** Etken, canlı hız grafiğinin her saniye ürettiği benzersiz zaman ekseni etiketleri. ECharts her eksen etiketi metnini canvas `measureText` ile ölçer, renderer her farklı metin için yerel önbellek tutar. Saat etiketleri (`ss:dd:sn`) ve zaman ekseninin uç değerleri her saniye yeni metin üretir. Hızlandırılmış sondalarda (aynı seçenek yapısı, aksi yazılmadıkça saniyede 100 güncelleme, 30 sn'de bir zorlanmış GC) renderer belleği şöyle davrandı:
+
+| Varyant | Renderer, 7–9 dk |
+|---|---|
+| Uygulamadaki seçenekler, SVG | 38 → 157 MB, tabanı yükselen testere dişi |
+| Uygulamadaki seçenekler, SVG ve canvas, saniyede 20 | 37 → 87 ve 36 → 73 MB, büyüyor |
+| Yalnız veri güncellemesi | uygulamadakiyle aynı |
+| Uç etiketleri gizli | uygulamadakiyle aynı |
+| 10 sn'ye hizalı pencere | yarı hızda büyüyor |
+| y ekseni sabit metin | uygulamadakiyle aynı |
+| x ekseni sabit metin | ~50 MB, düz |
+| x ekseni Intl ile ama 60 farklı metin | ~52 MB, düz |
+| x ekseni Intl olmadan benzersiz metin | büyüyor |
+| x ekseni göreli etiket | ~50 MB, düz |
+
+Intl biçimlendiricilerinin her saniye yeniden oluşturulması etken değil (saniyede 200 oluşturmada 7 dk'da +1,1 MB). Her saniye değişen DOM metni de büyümüyor. 484e23f raporundaki "büyüme grafikten gelmiyor" yargısı, V8 heap ertelemesinin baskın olduğu kısa sondaya dayanıyordu. Bayraklı uzun ölçümde geriye kalan büyüme grafiğin etiketlerinden geliyor.
+
+**Düzeltme.** Canlı hız grafiğinin x ekseni artık en yeni örneğe göre göreli bir değer eksenidir. Tikler sabit adımlarla (5, 10, 15, 30, 60, 120, 180 veya 300 sn) sıfıra hizalanır. Etiketler kullanıcı dilinde `Intl.RelativeTimeFormat` ile yazılır, örneğin "şimdi", "15 sn. önce", "1 dk. önce". Gün boyu güncellemede üç dilde üretilen farklı etiket sayısı 400'ün altında kalır. İpucu, üzerine gelinen örneğin mutlak saatini göstermeye devam eder. Geçmiş, Raporlar ve gecikme grafikleri değişmedi. Hizmet, IPC, güvenlik ve WebView2 ayarı değişmedi.
+
+**Yerel doğrulama.** Kurulu `163b53c` arayüzü ile düzeltilmiş build, Chromium'da sahte saatle hızlandırılmış 1 Hz telemetriyle karşılaştırıldı (`--optimize-for-size`, 10 simüle dakikada bir zorlanmış GC). Eski arayüzde renderer 340 simüle dakikada 85,6 → 172,0 MB doğrusal büyüdü, düzeltilmiş arayüzde 67–78 MB'ta kaldı. DOM düğüm sayısı ikisinde de sabit. Frontend tip denetimi, lint, biçim ve 18 birim testi PASS. Etiket kümesinin sınırlı kaldığını yeni birim testi doğrular. Düzeltme yeni mühürlü aday gerektirir. Yükseltme, Idle, Normal, matris, yüksek yük ve 24 saat soak yeni adayla yeniden koşulur.
+
 ## Kurulum ve kaldırma
 
 Kişisel kullanım için masaüstündeki aynı mühürlü Burn EXE çevrimdışı WebView2 zincirini içerir. Bağımsız MSI önceden mevcut WebView2 Runtime gerektirir. Kurulumdan önce paket SHA-256 değerini manifestle karşılaştır. Windows güvenlik uyarısında paketin gerçek imza ve köken durumunu kontrol et. Normal kaldırmada Windows'un Yüklü Uygulamalar sayfasından WireVanta'yı kaldır. Varsayılan işlem veriyi korur. Testte açık veri silme senaryosu yalnız yedek ve sahiplik doğrulamasıyla çalıştırılır.
