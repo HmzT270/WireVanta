@@ -538,14 +538,16 @@ internal sealed class ApplicationAttribution(Func<int, ProcessLifetime?> readPro
 
     private static string TcpWitness(Observation measurement, TcpLifetime? connection, Lifetime owner, DateTime exited, List<Lifetime> history)
     {
-        if (measurement.EventId is not (10 or 26)) return "not-tcp-send";
-        if (!measurement.Connection.IsKnown) return "send-identity-missing";
+        // Data delivered to or sent from a socket after its process stopped belongs to that generation only when
+        // the same connection opened inside the generation and the data precedes the disconnect.
+        if (measurement.EventId is not (10 or 11 or 26 or 27)) return "not-tcp-data";
+        if (!measurement.Connection.IsKnown) return "data-identity-missing";
         if (connection?.Ambiguous == true) return "connection-key-reused-or-ambiguous";
         if (connection?.Open is not { } open) return "connection-open-missing";
         if (connection.Close is not { } close) return "connection-close-missing";
         if (owner.TraceStartUtc is not { } start || owner.Name is null) return "process-generation-unverified";
         if (open.Utc < start || open.Utc > exited) return "open-outside-process-lifetime";
-        if (measurement.Utc >= close.Utc) return "send-at-or-after-disconnect";
+        if (measurement.Utc >= close.Utc) return "data-at-or-after-disconnect";
         if (IdConflict(open.Id, measurement.Connection.Id) || connection.Closes.Any(end =>
             IdConflict(open.Id, end.Id) || IdConflict(close.Id, end.Id) || IdConflict(measurement.Connection.Id, end.Id)))
             return "conflicting-connection-id";

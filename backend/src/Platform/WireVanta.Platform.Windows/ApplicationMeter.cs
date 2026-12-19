@@ -34,7 +34,7 @@ public sealed class ApplicationMeter : IDisposable
     private long frameIdentityOverflow;
     private long etwLost, queueLost;
     private long networkRaw, unsupportedId, unsupportedSchema, invalidMeasurement, uploadBytes, downloadBytes;
-    private long tcpOpens, tcpCloses, tcpSendsWithConnection, tcpSendsWithEndpoints;
+    private long tcpOpens, tcpCloses, tcpSendsWithConnection, tcpSendsWithEndpoints, tcpReceivesWithIdentity;
     private readonly NetworkEventDiagnostics networkDetails = new();
     private long processRaw, processParsed, processRejected, processStarts, processStops, processRundowns;
     private long startSkewTicks, stopSkewTicks, missingExit, stopNames;
@@ -65,7 +65,7 @@ public sealed class ApplicationMeter : IDisposable
     public IReadOnlyList<string> NetworkSchema => networkDetails.Snapshot();
 
     public string Diagnostics => FormattableString.Invariant(
-        $"subscribed={subscribed}; networkProvider={NetworkProvider}; networkKeywords=0x{NetworkKeywords:X}; networkEventFilter={networkFilter}; processProvider={ProcessProvider}; processKeywords=0x{ProcessKeywords:X}; level=4; networkRaw={Interlocked.Read(ref networkRaw)}; {EventTotals()}; unsupportedId={Interlocked.Read(ref unsupportedId)}; unsupportedSchema={Interlocked.Read(ref unsupportedSchema)}; invalidMeasurement={Interlocked.Read(ref invalidMeasurement)}; sentBytes={Interlocked.Read(ref uploadBytes)}; receivedBytes={Interlocked.Read(ref downloadBytes)}; tcpOpens={Interlocked.Read(ref tcpOpens)}; tcpCloses={Interlocked.Read(ref tcpCloses)}; tcpSendsWithConnection={Interlocked.Read(ref tcpSendsWithConnection)}; tcpSendsWithEndpoints={Interlocked.Read(ref tcpSendsWithEndpoints)}; processRaw={Interlocked.Read(ref processRaw)}; processParsed={Interlocked.Read(ref processParsed)}; processRejected={Interlocked.Read(ref processRejected)}; processStarts={Interlocked.Read(ref processStarts)}; processStops={Interlocked.Read(ref processStops)}; processRundowns={Interlocked.Read(ref processRundowns)}; processRundownRequests={Interlocked.Read(ref rundownRequests)}; processRundownFailure={rundownFailure ?? "none"}; startSkewTicks={Interlocked.Read(ref startSkewTicks)}; stopSkewTicks={Interlocked.Read(ref stopSkewTicks)}; missingExit={Interlocked.Read(ref missingExit)}; stopNames={Interlocked.Read(ref stopNames)}; frameIdentityOverflow={Interlocked.Read(ref frameIdentityOverflow)}; {attribution.Diagnostics}");
+        $"subscribed={subscribed}; networkProvider={NetworkProvider}; networkKeywords=0x{NetworkKeywords:X}; networkEventFilter={networkFilter}; processProvider={ProcessProvider}; processKeywords=0x{ProcessKeywords:X}; level=4; networkRaw={Interlocked.Read(ref networkRaw)}; {EventTotals()}; unsupportedId={Interlocked.Read(ref unsupportedId)}; unsupportedSchema={Interlocked.Read(ref unsupportedSchema)}; invalidMeasurement={Interlocked.Read(ref invalidMeasurement)}; sentBytes={Interlocked.Read(ref uploadBytes)}; receivedBytes={Interlocked.Read(ref downloadBytes)}; tcpOpens={Interlocked.Read(ref tcpOpens)}; tcpCloses={Interlocked.Read(ref tcpCloses)}; tcpSendsWithConnection={Interlocked.Read(ref tcpSendsWithConnection)}; tcpSendsWithEndpoints={Interlocked.Read(ref tcpSendsWithEndpoints)}; tcpReceivesWithIdentity={Interlocked.Read(ref tcpReceivesWithIdentity)}; processRaw={Interlocked.Read(ref processRaw)}; processParsed={Interlocked.Read(ref processParsed)}; processRejected={Interlocked.Read(ref processRejected)}; processStarts={Interlocked.Read(ref processStarts)}; processStops={Interlocked.Read(ref processStops)}; processRundowns={Interlocked.Read(ref processRundowns)}; processRundownRequests={Interlocked.Read(ref rundownRequests)}; processRundownFailure={rundownFailure ?? "none"}; startSkewTicks={Interlocked.Read(ref startSkewTicks)}; stopSkewTicks={Interlocked.Read(ref stopSkewTicks)}; missingExit={Interlocked.Read(ref missingExit)}; stopNames={Interlocked.Read(ref stopNames)}; frameIdentityOverflow={Interlocked.Read(ref frameIdentityOverflow)}; {attribution.Diagnostics}");
 
     private string EventTotals()
     {
@@ -208,6 +208,7 @@ public sealed class ApplicationMeter : IDisposable
             if (pid > 0 && identity.Endpoints.IsComplete) Interlocked.Increment(ref tcpSendsWithEndpoints);
             networkDetails.Add(id, version, opcode, header, identity.IsKnown ? "send-with-identity" : "send-bytes-only", identity);
         }
+        else if (id is 11 or 27 && pid > 0 && identity.IsKnown) Interlocked.Increment(ref tcpReceivesWithIdentity);
         attribution.Measure(pid, utc, bytes, upload, id, identity);
     }
 

@@ -14,12 +14,16 @@ internal readonly record struct TcpEventIdentity(uint Id, TcpEndpoints Endpoints
     public bool IsKnown => Id != 0 || Endpoints.IsComplete;
 
     // The IPv6 manifest uses two length-16 Binary fields instead of the IPv4 UInt32s.
+    // Receive (11/27) and disconnect (13/29) share the template: PID, size, daddr, saddr, dport, sport, seqnum, connid.
+    // Every event of one socket carries the same local/remote orientation, so a receive matches its connect key.
     private static int IdOffset(int eventId) => eventId switch
     {
         10 => 32,
+        11 => 24,
         12 => 40,
         13 => 24,
         26 => 56,
+        27 => 48,
         28 => 64,
         29 => 48,
         _ => 0

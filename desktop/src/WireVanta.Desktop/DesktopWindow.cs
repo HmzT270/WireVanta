@@ -16,6 +16,12 @@ namespace WireVanta.Desktop;
 internal sealed class DesktopWindow : Window
 {
     internal const string LocalHost = "app.wirevanta.local";
+
+    // The page polls telemetry every second and keeps about 10 MB live after collection. Without this flag V8 sizes
+    // its heap from physical memory and postpones major collection: on a 31 GB host the renderer grew to 275 MB
+    // before collecting, so Desktop + WebView2 crossed the 350,000,000 byte budget. Size-oriented V8 heuristics keep
+    // the same page near its live set; no web feature or security setting changes.
+    internal const string RendererArguments = "--js-flags=--optimize-for-size";
     private readonly LocalHealthClient client;
 #if WIREVANTA_ACCEPTANCE
     private readonly string? smokeReport;
@@ -67,7 +73,8 @@ internal sealed class DesktopWindow : Window
         {
             UserDataFolder = dataRoot is null
                 ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WireVanta", "WebView2")
-                : Path.Combine(dataRoot, "WebView2")
+                : Path.Combine(dataRoot, "WebView2"),
+            AdditionalBrowserArguments = RendererArguments
         };
         Content = browser;
         Loaded += (_, _) =>

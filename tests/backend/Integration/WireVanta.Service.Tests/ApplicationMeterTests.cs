@@ -133,6 +133,78 @@ public sealed class ApplicationMeterTests
     }
 
     [Theory]
+    [InlineData(11, 0u)]
+    [InlineData(11, 70u)]
+    [InlineData(27, 0u)]
+    [InlineData(27, 70u)]
+    public void ReceiveDeliveredToAStoppedProcessSocketKeepsItsConnectionOwner(int receiveId, uint connection)
+    {
+        // Physical Phase 19 evidence: a 3.4 s process received 42 bytes 41 ms after its ETW stop, before disconnect.
+        using var meter = new ApplicationMeter();
+        var utc = DateTime.UnixEpoch.AddMinutes(1);
+        const int pid = int.MaxValue;
+        WriteProcess(meter, pid, utc, utc.AddMilliseconds(5), "client");
+        WriteTcp(meter, receiveId + 1, pid, connection, 0, utc.AddMilliseconds(20), sourcePort: 50001);
+        WriteTcp(meter, receiveId + 2, pid, connection, 0, utc.AddMilliseconds(90), sourcePort: 50001);
+        WriteProcess(meter, pid, utc, utc.AddMilliseconds(30), "client", stop: true);
+        WriteTcp(meter, receiveId, pid, connection, 42, utc.AddMilliseconds(71), sourcePort: 50001);
+
+        Assert.Equal(new AppTraffic(pid, "client", 42, 0), Assert.Single(meter.Drain().Applications));
+        var proof = Assert.Single(meter.Recoveries);
+        Assert.Equal("recovered-after-stop", proof.Reason);
+        Assert.Equal("endpoint-tuple", proof.Witness);
+        Assert.Equal(receiveId, proof.EventId);
+        Assert.False(proof.Upload);
+        Assert.Equal(utc.AddMilliseconds(20), proof.TcpOpenedUtc);
+        Assert.Equal(utc.AddMilliseconds(90), proof.TcpClosedUtc);
+        Assert.Contains("tcpReceivesWithIdentity=1;", meter.Diagnostics, StringComparison.Ordinal);
+        Assert.Contains("tcpLifetimeMatches=1;", meter.Diagnostics, StringComparison.Ordinal);
+        Assert.Empty(meter.Rejections);
+    }
+
+    [Theory]
+    [InlineData(11, 20, 60, 50001, "data-at-or-after-disconnect")]
+    [InlineData(27, 20, 60, 50001, "data-at-or-after-disconnect")]
+    [InlineData(11, null, 90, 50001, "connection-open-missing")]
+    [InlineData(27, 20, 90, 50003, "connection-open-missing")]
+    [InlineData(11, 2, 90, 50001, "open-outside-process-lifetime")]
+    public void ReceiveAfterStopNeedsTheSameConnectionWindowAsASend(int receiveId, int? open, int close, ushort port, string witness)
+    {
+        using var meter = new ApplicationMeter();
+        var utc = DateTime.UnixEpoch.AddMinutes(1);
+        const int pid = int.MaxValue;
+        WriteProcess(meter, pid, utc, utc.AddMilliseconds(5), "client");
+        if (open is { } opened) WriteTcp(meter, receiveId + 1, pid, 0, 0, utc.AddMilliseconds(opened), sourcePort: 50001);
+        WriteTcp(meter, receiveId + 2, pid, 0, 0, utc.AddMilliseconds(close), sourcePort: 50001);
+        WriteProcess(meter, pid, utc, utc.AddMilliseconds(30), "client", stop: true);
+        WriteTcp(meter, receiveId, pid, 0, 42, utc.AddMilliseconds(71), sourcePort: port);
+
+        Assert.Empty(meter.Drain().Applications);
+        Assert.Equal(new AppTraffic(0, "Unknown", 42, 0), Assert.Single(meter.Drain().Applications));
+        var rejected = Assert.Single(meter.Rejections);
+        Assert.Equal("after-stop", rejected.Reason);
+        Assert.Equal(witness, rejected.Witness);
+        Assert.Empty(meter.Recoveries);
+    }
+
+    [Theory]
+    [InlineData(43)]
+    [InlineData(59)]
+    public void UdpAfterStopHasNoConnectionWitness(int receiveId)
+    {
+        using var meter = new ApplicationMeter();
+        var utc = DateTime.UnixEpoch.AddMinutes(1);
+        const int pid = int.MaxValue;
+        WriteProcess(meter, pid, utc, utc.AddMilliseconds(5), "client");
+        WriteProcess(meter, pid, utc, utc.AddMilliseconds(30), "client", stop: true);
+        WriteTcp(meter, receiveId, pid, 0, 42, utc.AddMilliseconds(71));
+
+        Assert.Empty(meter.Drain().Applications);
+        Assert.Equal(new AppTraffic(0, "Unknown", 42, 0), Assert.Single(meter.Drain().Applications));
+        Assert.Equal("not-tcp-data", Assert.Single(meter.Rejections).Witness);
+    }
+
+    [Theory]
     [InlineData(10)]
     [InlineData(26)]
     public void TcpBurstRetainsProvenConnectionOwnerAfterProcessStop(int delayedProtocol)
@@ -380,6 +452,8 @@ public sealed class ApplicationMeterTests
 
     [Theory]
     [InlineData(10, 100, 36)]
+    [InlineData(11, 100, 28)]
+    [InlineData(27, 100, 52)]
     [InlineData(12, 100, 44)]
     [InlineData(13, 100, 28)]
     [InlineData(26, 59, 59)]
@@ -481,8 +555,8 @@ public sealed class ApplicationMeterTests
     private static void WriteTcp(ApplicationMeter meter, int id, int pid, uint connection, uint size, DateTime utc,
         int? length = null, ushort sourcePort = 0)
     {
-        var opcode = id is >= 26 and <= 29 or 58 ? id - 16 : id;
-        var offset = opcode switch { 10 => 32, 12 => 40, 13 => 24, _ => 4 };
+        var opcode = id is >= 26 and <= 29 or 58 or 59 ? id - 16 : id;
+        var offset = opcode switch { 10 => 32, 11 => 24, 12 => 40, 13 => 24, _ => 4 };
         if (id is >= 26 and <= 29) offset += 24;
         var bytes = new byte[offset + 4];
         BinaryPrimitives.WriteInt32LittleEndian(bytes, pid);

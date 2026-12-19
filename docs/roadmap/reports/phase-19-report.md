@@ -853,6 +853,46 @@ Alım yönünde hizmet CPU'su da %0,64'ten %0,30'a indi. Okunmayan olaylar artı
 
 Grafik görünürken Desktop belleği, grafiksiz koşulara (≤208 MB) göre yükseldi, ama 350 MB sınırının altında kaldı. Hizmet tepe özel WS bu iki koşuda 88.825.856 ve 79.032.320 B.
 
+### 19 Aralık 2026 — `484e23f` matrisi, Idle FAIL ve iki kök neden
+
+**`484e23f` Hyper-V eşli 24 hücre: 18 PASS, 6 FAIL.** Topoloji fiziksel host ve aynı host üzerindeki Hyper-V eşi. Bu sonuç bağımsız fiziksel eş kanıtı sayılmaz. Bütün hücrelerde ETW, FIFO, yaşam döngüsü ve kalıcılık kaybı 0. Hizmet CPU ortalaması %0,27–0,46, hizmet tepe özel WS yaklaşık 72 MB, kuyruk p95 1 ms, IPC p95 ≤1,04 ms. TCP hücreleri eş NIC yakalamasıyla koşuldu.
+
+| Grup | Sonuç |
+|---|---|
+| TCP IPv4, iki yön, 1/10/25 MiB/s | 6/6 PASS |
+| TCP IPv6, iki yön, 1/10/25 MiB/s | 5 PASS, 1 FAIL · `TCP-IPv6-Peer-10` 26 B Unknown |
+| UDP Test → Peer, iki aile | 6/6 PASS, sıra kusuru 0 |
+| UDP Peer → Test 1 MiB/s, iki aile | 2/2 PASS |
+| UDP Peer → Test 10/25 MiB/s, iki aile | 4 FAIL · Missing ve Duplicate 0, Reordered 114, 1.242, 12 ve 106. `UDP-IPv4-Peer-10` ayrıca 42 B Unknown |
+
+Dört UDP sıra FAIL'i `3ce24b5` matrisindeki hücrelerle aynı. Kusur yalnız Hyper-V eşinden host'a teslim yönünde ortaya çıkıyor, eş NIC gönderim sırası temiz. Bu kabul bağımsız fiziksel eş gerektirir; sanal ortamda PASS sayılmadı. İki Unknown hücresi aynı aday ve aynı ayarlarla yeniden koşuldu. `TCP-IPv6-Peer-10` PASS, Unknown 0. `UDP-IPv4-Peer-10` Unknown 0, yalnız 114 sırasız datagram nedeniyle FAIL. İlk koşuların FAIL kayıtları korunur.
+
+**Unknown kök nedeni: alım olayında bağlantı kimliği okunmuyordu.** Ürünün her çerçevede yayınladığı ret kayıtları için matrisle birlikte salt okunur bir tanılama kaydedicisi çalıştı. Kaydedici şu olayı yakaladı: 3,4 sn yaşayan bir süreç, ETW stop başlığından 41 ms sonra 42 B TCP alımı (olay 11) aldı. Neden `after-stop`, tanık `not-tcp-send`. Kapanış sonrası atıf yalnız TCP gönderiminde (10/26) bağlantı kanıtı arıyordu. Alım olayları için yalnız PID ve boyut kopyalanıyordu, bağlantı kimliği hiç okunmuyordu. Aynı soketin uç nokta sırası Hyper-V eşinde gerçek ETW ile doğrulandı. IPv4 ve IPv6 bağlantı (12/28), gönderim (10/26), alım (11/27) ve kopma (13/29) olayları aynı daddr, saddr, dport, sport dörtlüsünü taşıdı. Windows manifestine göre alım ve kopma olayları aynı şablonu kullanır; connid IPv4'te 24, IPv6'da 48. bayttadır.
+
+**Düzeltme.** Alım olaylarında da bağlantı kimliği okunur. Kapanış sonrası alım, gönderimle aynı kurallarla eski sürece bağlanır:
+
+- aynı bağlantı süreç neslinin içinde açılmış olmalı,
+- alım kopmadan önce gelmiş olmalı,
+- bağlantı kimliği ve süreç nesli çakışmamalı.
+
+Kanıt yoksa bayt Unknown kalır. Zaman toleransı eklenmedi. UDP için bağlantı tanığı yoktur, ret nedeni `not-tcp-data` olarak raporlanır. Tanılamaya `tcpReceivesWithIdentity` sayacı eklendi.
+
+**FAIL · Resmî Idle 600 sn (`484e23f`).** 60 örnek, örnekleme boşluğu 0, hizmet CPU %0,2678, hizmet tepe özel WS 76.845.056 B, telemetri kesintisiz, uyku olayı 0. Desktop + WebView2 tepe özel WS 365.948.928 B, sınır 350.000.000 B. Pencere açıktı ve Genel bakış grafiği görünüyordu.
+
+**Desktop bellek kök nedeni: V8 heap politikası.** Salt okunur 2 dakikalık izde Desktop özel WS 72 MB ve GPU süreci 130–145 MB sabit kaldı. Renderer dakikada yaklaşık 1,5 MB büyüdü, 275 MB'ta 216 MB'a düştü, sonra yeniden büyüdü. Toplam 304–363 MiB arasında salındı. Kurulu arayüz dosyaları sentetik telemetriyle Chromium'da 20–30 dk koşuldu:
+
+| Koşu | GC sonrası canlı JS | V8 heap toplamı | Renderer özel bellek |
+|---|---|---|---|
+| Genel bakış, zorlanmış GC | 8,2 → 9,9 MB, sabit | 11 MB | — |
+| Genel bakış, doğal GC | — | 70 MB | 137 MB, artıyor |
+| Grafiksiz Raporlar, doğal GC | — | 71 MB | 143 MB, artıyor |
+| Genel bakış, boş uygulama ve bağlantı listesi | — | 61 MB | 124 MB, artıyor |
+| Genel bakış, `--js-flags=--optimize-for-size` | — | 17 MB | 68 MB, sabit |
+
+Sayfada sızıntı yok. DOM düğümü ve dinleyici sayısı sabit. Büyüme grafikten veya veri miktarından da gelmiyor. Etken, saniyelik sorguların ürettiği kısa ömürlü nesneler ve V8'in heap'i fiziksel belleğe göre büyütüp büyük toplamayı ertelemesi. Bu yüzden 16 GiB VM'de 168–198 MB olan değer, 31 GB fiziksel host'ta saatler içinde sınırı aştı. Desktop artık WebView2'ye yalnız `--js-flags=--optimize-for-size` bayrağını verir. Web özelliği, köken, izin veya güvenlik ayarı değişmedi.
+
+**Yerel doğrulama.** ApplicationMeter testleri 77/77 PASS. Alım kurtarması IPv4/IPv6, connid'li ve connid'siz olarak test edildi. Kopma sonrası, açılışsız, farklı soket ve süreç ömrü dışında açılış durumları Unknown kalır. Ölçüm kanıtı ve tanılama araçları Git dışında. Yeni aday mühürlenip kurulunca matris, yüksek yük, Dashboard, Idle, Normal ve 24 saat soak bu adayla yeniden koşulur. `484e23f` Idle FAIL kaydı korunur.
+
 ## Kurulum ve kaldırma
 
 Kişisel kullanım için masaüstündeki aynı mühürlü Burn EXE çevrimdışı WebView2 zincirini içerir. Bağımsız MSI önceden mevcut WebView2 Runtime gerektirir. Kurulumdan önce paket SHA-256 değerini manifestle karşılaştır. Windows güvenlik uyarısında paketin gerçek imza ve köken durumunu kontrol et. Normal kaldırmada Windows'un Yüklü Uygulamalar sayfasından WireVanta'yı kaldır. Varsayılan işlem veriyi korur. Testte açık veri silme senaryosu yalnız yedek ve sahiplik doğrulamasıyla çalıştırılır.
