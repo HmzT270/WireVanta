@@ -886,12 +886,14 @@ Kanıt yoksa bayt Unknown kalır. Zaman toleransı eklenmedi. UDP için bağlant
 | Genel bakış, zorlanmış GC | 8,2 → 9,9 MB, sabit | 11 MB | — |
 | Genel bakış, doğal GC | — | 70 MB | 137 MB, artıyor |
 | Grafiksiz Raporlar, doğal GC | — | 71 MB | 143 MB, artıyor |
-| Genel bakış, boş uygulama ve bağlantı listesi | — | 61 MB | 124 MB, artıyor |
-| Genel bakış, `--js-flags=--optimize-for-size` | — | 17 MB | 68 MB, sabit |
+| Genel bakış, boş uygulama ve bağlantı listesi | — | 70 MB | 138,5 MB, artıyor |
+| Genel bakış, `--js-flags=--optimize-for-size` | — | 20 MB | 74 MB, yavaş artış (10. dk 68 MB) |
 
-Sayfada sızıntı yok. DOM düğümü ve dinleyici sayısı sabit. Büyüme grafikten veya veri miktarından da gelmiyor. Etken, saniyelik sorguların ürettiği kısa ömürlü nesneler ve V8'in heap'i fiziksel belleğe göre büyütüp büyük toplamayı ertelemesi. Bu yüzden 16 GiB VM'de 168–198 MB olan değer, 31 GB fiziksel host'ta saatler içinde sınırı aştı. Desktop artık WebView2'ye yalnız `--js-flags=--optimize-for-size` bayrağını verir. Web özelliği, köken, izin veya güvenlik ayarı değişmedi.
+Değerler 20. dakikadandır. Sayfada sızıntı yok. DOM düğümü ve dinleyici sayısı sabit. Büyüme grafikten veya veri miktarından da gelmiyor. Etken, saniyelik sorguların ürettiği kısa ömürlü nesneler ve V8'in heap'i fiziksel belleğe göre büyütüp büyük toplamayı ertelemesi. Bu yüzden 16 GiB VM'de 168–198 MB olan değer, 31 GB fiziksel host'ta saatler içinde sınırı aştı. Desktop artık WebView2'ye yalnız `--js-flags=--optimize-for-size` bayrağını verir. Web özelliği, köken, izin veya güvenlik ayarı değişmedi.
 
 **Yerel doğrulama.** ApplicationMeter testleri 77/77 PASS. Alım kurtarması IPv4/IPv6, connid'li ve connid'siz olarak test edildi. Kopma sonrası, açılışsız, farklı soket ve süreç ömrü dışında açılış durumları Unknown kalır. Ölçüm kanıtı ve tanılama araçları Git dışında. Yeni aday mühürlenip kurulunca matris, yüksek yük, Dashboard, Idle, Normal ve 24 saat soak bu adayla yeniden koşulur. `484e23f` Idle FAIL kaydı korunur.
+
+**Aday `163b53c`.** İki düzeltme `163b53ce3769b19b5197e0a245c32144256f03c4` olarak mühürlendi. Mühür SHA-256 `6A7EB8388ED5ADA6E43E35A31E7D79D0175C9AE97356CF6A81CA0F4D61DDCF73`, MSI `CBF9410BE6C2D8BE4624B9830A4DCF1C3663BE8829387C07E40E34D2F9648A70`, Burn `8B36F7E243370F032079E269FFC94C5C9D8E57A3582C9B278AFD60A4ADFF659B`, Desktop EXE `D493C19C6A6D83CDA2AFBD4ED5105FF2310A3F277E2BAEF2849FF0595F557B7D`, Service EXE `9F91835AA361D043468F2A15873FFC5BFB5682CE26513452CE904B48E937BEF1`. Paket ve EXE'ler imzasız (onaylı kapsam istisnası). CI ve CodeQL başarılı. Yönetici kurulum görüntüsüyle çıkarılan 928 dosyalık envanterde 484e23f'e göre yalnız 19 WireVanta derlemesi değişti, arayüz dosyaları aynı. Envanter yöntemi 484e23f'te mevcut manifestle 0 farkla doğrulandı. Host yükseltmesi UAC onayı bekliyor. İlk onay penceresi yanıtsız kapandı, host'ta değişiklik olmadı.
 
 ## Kurulum ve kaldırma
 
