@@ -956,6 +956,117 @@ Intl biçimlendiricilerinin her saniye yeniden oluşturulması etken değil (san
 
 **Yerel doğrulama.** Kurulu `163b53c` arayüzü ile düzeltilmiş build, Chromium'da sahte saatle hızlandırılmış 1 Hz telemetriyle karşılaştırıldı (`--optimize-for-size`, 10 simüle dakikada bir zorlanmış GC). Eski arayüzde renderer 340 simüle dakikada 85,6 → 172,0 MB doğrusal büyüdü, düzeltilmiş arayüzde 67–78 MB'ta kaldı. DOM düğüm sayısı ikisinde de sabit. Frontend tip denetimi, lint, biçim ve 18 birim testi PASS. Etiket kümesinin sınırlı kaldığını yeni birim testi doğrular. Düzeltme yeni mühürlü aday gerektirir. Yükseltme, Idle, Normal, matris, yüksek yük ve 24 saat soak yeni adayla yeniden koşulur.
 
+### 19 Aralık 2026 — `1cc46b4` adayı, kurulum ve soak durumu
+
+**Aday.** `1cc46b42ffa859a077b2543f3691353ec9faf163` temiz ağaçtan mühürlendi. Mühür manifesti `B56A0614…EB9BA`, MSI `C0FBDE7D…E0219` (PackageCode `{2BCD11F6-60D7-4C9A-8FA0-5C809F40CEF3}`), Burn `A8BB4716…C736E`. Metadata PASS, 7 dosya, 158 SBOM bileşeni. Tüm ikili dosyalar imzasız (NotSigned), onaylı kapsam istisnası. `msiexec /a` ile çıkarılan 928 dosyanın 34'ü `163b53c`'ten farklı: sürüm damgalı 19 derleme ve hash'li adları değişen 15 arayüz dosyası. Hizmet kaynak kodu `163b53c` ile aynı.
+
+**FAIL · aynı sürümde yeniden kurulumla yükseltme (`9e7f1a36`).** `REINSTALL=ALL REINSTALLMODE=vemus` ile Burn ve MSI 0 çıkış kodu verdi, ancak özellik "Advertise" durumunda kaldı ve 34 dosya eski haliyle durdu. Aynı ProductCode ve sürümde yeniden kurulum bileşen ekleyip kaldıramaz. Vite dosya adları değişince yeni bileşenler kurulmadı. Düzenek kurulu dosyaları manifestle karşılaştırıp kusuru yakaladı ve `163b53c`'e geri döndü. Geri dönüş PASS, veri parmak izi değişmedi. FAIL kaydı korunur.
+
+**PASS · veri korumalı kaldırma ve temiz kurulum (`3fd00a07`).** Sıra: eski envanter, çevrimiçi SQLite yedeği ve geri yükleme denetimi, önbellekteki Burn ile `/uninstall /quiet` (veri korunur), ürün, kayıt, hizmet ve program dosyalarının gittiğinin ve veri parmak izinin değişmediğinin doğrulanması, yeni Burn ile temiz `/install`, önbellek MSI hash'i, Readers üyelerinin SID ile yeniden eklenmesi, yeni envanter ve karşılaştırma. Sonuç PASS: 928 dosya manifestle eşleşti, yeni PackageCode ve Burn kaydı, Başlat simgesi, SQLite verisi, tercihler, Readers üyeleri, güvenlik duvarı kuralları, LocalService ve IPC 1.12 korundu. Kaldırma, kurulumun sahip olduğu `WireVanta Readers` grubunu da kaldırır, temiz kurulum grubu yeni SID ile yeniden oluşturur. Üyelerin yeni grubu belirteçlerinde görmesi için Windows oturumunu yeniden açmaları gerekir. Bu davranış kurulum belgesine eklendi.
+
+**Soak kabul süresi.** Proje sahibi 19 Aralık 2026'da v1.1.0 soak kabul süresini 86.400 sn'den 3.600 sn'ye indirdi. Plan belgeleri aynı değişiklikte güncellendi. Kaynak, örnekleme, kesintisizlik, atıf ve kayıp eşikleri değişmedi. `1cc46b4` için 86.400 sn koşulmadı. `163b53c` soak kaydı 3,86. saatte BLOCKED olarak kalır. Bu adayda Desktop bellek düzeltmesinin kanıtı Idle ve Normal koşularındaki Desktop + WebView2 ölçümüdür. Uzun süreli kaynak kararlılığı doğrulanmamış açık kabul olarak kalır.
+
+### 19 Aralık 2026 — `1cc46b4` Idle, Normal, 2 saatlik süreli koşu ve matris
+
+Koşular host'ta kurulu `1cc46b4` ile, Readers üyeliği için Windows oturumu yenilendikten sonra, Desktop açık ve Genel bakışta Ethernet seçiliyken yapıldı. Eşikler ve düzenek önceki adaylarla aynı. Kullanıcı koşular sırasında Discord ve Steam indirmesi gibi kendi işlerini kullandı.
+
+| Koşu | Sonuç | Hizmet CPU | Hizmet tepe özel WS | Desktop + WebView2 tepe | Diğer |
+|---|---|---|---|---|---|
+| Idle 600 sn (`ab2ba0d2`) | PASS | %0,2569 | 89.313.280 B | 232.402.944 B | Örnekleme boşluğu 0 |
+| Normal 1.800 sn (`1dac851a`) | PASS | %0,2622 | 77.766.656 B | 230.719.488 B | Yük döngüsü 60 PASS / 0 FAIL, örnekleme boşluğu 0 |
+
+Desktop + WebView2 tepesi `163b53c`'teki 237,0 MB Idle değerinin altında kaldı.
+
+**FAIL · 7.200 sn süreli koşu (`28622de7`).** Düzenek kararı FAIL: 1 telemetri çerçevesi hazır değil veya bayat, 1 Named Pipe hatası, 6 yük döngüsü atıf veya bayt hatası. Ortam bulguları örnekleme ve telemetri sürekliliği, 2 örnekleme hatası, 240 döngünün 215'i. Koşu 6.500,9 sn'de gözlemci ve yük süreçlerinin hata çıkışıyla durdu. Kayıt FAIL olarak korunur, eşik veya karar değiştirilmedi.
+
+Kanıtın zaman çizelgesi: ilk 93 dakikada (16.48–18.21Z) 186 yük döngüsü ve tüm örnekler hatasız, host'ta kullanılabilir bellek 10,3–14,0 GB. 18.15Z'den itibaren kullanıcının açtığı geliştirme araçları (VS Code, NetBeans, Java, 3 GB'lık bir Node süreci ve tarayıcı) ile kullanılabilir bellek 18.18Z'de 6,7 GB'a, 18.22Z'de 4,0 GB'a, 18.35Z'de 42 MiB'a düştü. Altı başarısız döngünün tamamı 18.22–18.36Z arasında ve hepsinde soket baytı 0, yani yük istemcisi trafik üretemeden süre doldu. İki örnekleme hatası aynı aralıkta okuma zaman aşımı. Named Pipe hatası 18.37.12Z'de gözlemci istemcisinin gRPC çağrısının "The request was aborted" ile kesilmesi. Bu süre boyunca Windows çalışma kümelerini kırptı: hizmet 69 → 45 MB, Desktop 141 → 112 MB. Hizmet süreci yeniden başlamadı (aynı PID), uyku olayı yok, eş döngüleri 212 PASS ve 0 FAIL. Tüm koşu boyunca hizmet CPU ortalaması %0,2863, hizmet tepe özel WS 76.845.056 B, Desktop + WebView2 tepe 166.092.800 B, örnekleme boşluğu 0.
+
+Yorum: Başarısızlıklar yalnız host belleğinin tükendiği 15 dakikalık pencerede oluştu. Ürün süreçleri bu sırada çökmedi ve bellek bütçelerini aşmadı. Yine de 7.200 sn koşu tamamlanmadığı için bu koşu PASS sayılmaz.
+
+**Hyper-V eşli 24 hücre (`hv1cc46b4`, her hücre 300 sn, eş yakalamalı).** İlk turda 16 PASS, 4 UDP sıra FAIL, 3 BLOCKED, 1 FAIL. Tekrar edilen dört hücre aynı ayarlarla PASS verdi. Son karar 20 PASS ve 4 UDP sıra FAIL. 24 hücrenin hepsinde ETW, kuyruk, yaşam döngüsü ve kalıcılık kaybı 0. Hizmet CPU ortalaması %0,27–0,33 arası. Atıf ve adaptör farkı tüm hücrelerde sınırların çok altında.
+
+| Hücre | İlk tur | Neden | Tekrar |
+|---|---|---|---|
+| TCP-IPv4-Test-1 | BLOCKED | Hücre çalışırken operatör (Claude) zamanı yanlış okuyup ölçüm süreçlerini durdurdu. Ürünle ilgisi yok | PASS |
+| TCP-IPv4-Peer-1 | FAIL | 18.56.06Z'de host genelinde 24 B alım ve 24 B gönderim Unknown kaldı. Test akışının atıf farkı 0. Aynı anda git, başka Claude oturumları, Steam ve Discord çalışıyordu. Kimliği kanıtlanamayan kısa ömürlü bir süreç trafiği tasarım gereği Unknown kalır | PASS, Unknown 0 |
+| TCP-IPv4-Test-25 | BLOCKED | Host kaynaklı yakalamada 1 TCP yeniden iletimi, ortam kuralı | PASS |
+| TCP-IPv6-Test-25 | BLOCKED | Host kaynaklı yakalamada 46 TCP yeniden iletimi, ortam kuralı | PASS |
+| UDP-IPv4-Peer-10 | FAIL | 384.000 datagram, Missing 0, Duplicate 0, Reordered 221 | Tekrar edilmedi |
+| UDP-IPv4-Peer-25 | FAIL | 960.000 datagram, Missing 0, Duplicate 0, Reordered 487 | Tekrar edilmedi |
+| UDP-IPv6-Peer-10 | FAIL | 384.000 datagram, Missing 0, Duplicate 0, Reordered 50 | Tekrar edilmedi |
+| UDP-IPv6-Peer-25 | FAIL | 960.000 datagram, Missing 0, Duplicate 0, Reordered 435 | Tekrar edilmedi |
+
+Geri kalan 16 hücre ilk turda PASS. UDP sıra FAIL'leri `163b53c` ve `484e23f` matrisleriyle aynı yerde: eşten host'a UDP alımında Hyper-V sanal anahtarının alım yolu. Datagramların hepsi bir kez ulaştı, yalnız sıra değişti. Gerçek ağ kartında doğrulama bağımsız fiziksel eş gerektirir, aynı Hyper-V yolunda tekrar sonucu değiştirmez. Kural gevşetilmedi, dört hücre FAIL olarak kalır.
+
+### 19 Aralık 2026 — `1cc46b4` 3.600 sn soak
+
+**PASS · Soak 3.600 sn (`cf3cc76c`).** Proje sahibinin 19 Aralık 2026 kararıyla v1.1.0 soak kabul süresi 3.600 sn. Eşikler değişmedi. Koşu matris tekrarlarından hemen sonra, kurulu `1cc46b4` hizmetinde ve aynı hizmet neslinde (PID 46132, nesil 15.46.30Z) 21.20.28Z ile 22.20.43Z arasında yapıldı. Hyper-V eşi yankı döngülerini bağımsız soket makbuzuyla doğruladı. Desktop açıktı, Genel bakışta Ethernet seçiliydi.
+
+| Ölçüm | Sonuç | Sınır |
+|---|---|---|
+| Süre | 3.600,010 sn, 360 örnek, 361 telemetri çerçevesi | 3.600 sn |
+| Örnekleme | Boşluk 0, kaçan yuva 0, örnek hatası 0, son aralık 9.485 ms | 10 sn hedef, 15 sn kesintisizlik |
+| Hizmet CPU ortalaması | %0,2805 | ≤%3 |
+| Hizmet tepe özel WS | 75.489.280 B | <150 MB |
+| Desktop + WebView2 tepe özel WS | 156.172.288 B | <350 MB |
+| Yük döngüsü | 120/120, eş makbuzu 120/120, hata 0 | 120 |
+| Telemetri | Kesintisiz, bozuk çerçeve 0, pipe hatası 0, uyku olayı 0 | — |
+
+Bu koşu v1.1.0 soak kapısını `1cc46b4` için kapatır. Aynı adayın 7.200 sn FAIL kaydı ve `163b53c` 86.400 sn BLOCKED kaydı tarihsel olarak korunur. 86.400 sn soak bu aday için koşulmadı.
+
+### 19 Aralık 2026 — `1cc46b4` yüksek yük ve Runtime bulunmayan çevrimdışı kurulum
+
+**Yüksek yük (`hl1cc46b4`).** TCP4, 900 sn, Dashboard ölçümlü iki koşu. `163b53c` ile aynı topoloji ve hızlar. Eş NIC yakalaması kullanılmadı.
+
+| Koşu | Ölçülen MiB/s | Kayıp ETW/FIFO/yaşam döngüsü/kalıcılık | Atıf farkı | Adaptör farkı | Kuyruk p95 | Hizmet CPU | Desktop + WebView2 tepe | Dashboard p95 | Karar |
+|---|---:|---|---:|---:|---:|---:|---:|---:|---|
+| Eş → host 468 MiB/s | 467,997 | 0/0/0/0 | 0 | %0,000069 | 1 ms | %0,324 | 171.888.640 B PASS | 127,254 ms PASS | BLOCKED · alıcıda TCP yeniden iletimi |
+| Host → eş 1.193 MiB/s | 1.192,984 | 0/0/0/0 | 0 | %0,000039 | 1 ms | %0,359 | 184.295.424 B PASS | 194,375 ms PASS | BLOCKED · göndericide TCP yeniden iletimi |
+
+Ürün ölçütlerinin hepsi sınırlar içinde. Karar, `484e23f` ve `163b53c`'deki gibi host genelindeki TCP yeniden iletim sayacı nedeniyle ortam BLOCKED'ıdır. Kural gevşetilmedi. Desktop tepesi canlı grafik düzeltmesinden sonra `163b53c`'deki 256,9 ve 242,3 MB'tan 171,9 ve 184,3 MB'a indi.
+
+**BLOCKED · Runtime bulunmayan çevrimdışı kurulum (Hyper-V eşi).** WebView2 Runtime bulunmayan ve internet erişimi olmayan eşte (Windows Server 2022 Standard Evaluation, build 20348.587, 3 güncelleme) mühürlü Burn `/quiet` ile kuruldu. Ön kontrol: Burn SHA-256 eşleşti, WebView2 yok, 443 erişimi yok, DNS yanıtı yok.
+
+- PASS · Burn gömülü çevrimdışı WebView2 Runtime'ı ağsız kurdu, çıkış 0, sürüm 158.0.4370.45.
+- FAIL (ortam) · WireVanta MSI `CheckServiceStorage` özel eyleminde 1722/1603 ile durdu. Hizmet ikilisi .NET 10 çalışma zamanının iç hatasıyla (0x80131506, .NET Runtime olayı 1023) kapandı. Aynı eşte ürünle ilgisiz .NET 10 kabul aracı da aynı kodla kapandı. Yamasız Server 2022 .NET 10 ikililerini çalıştırmıyor, bu eşte yankı aracı da bu yüzden .NET Framework ile yazılmıştı.
+- PASS · Geri alma temiz: hizmet, program dizini, veri dizini, Readers grubu ve ürün kaydı yok. Kalıcı WebView2 Runtime yerinde kaldı.
+
+Ürün hedefi Windows 11 x64. Windows 11 WebView2 Runtime'ı işletim sistemiyle getirir ve desteklenen bir kaldırma yolu yoktur. Runtime bulunmayan, güncel ve hedef sürümde bir Windows imajı ayrı izin gerektirir. Uçtan uca Runtime yok senaryosu bu nedenle BLOCKED kalır. Burn'ün çevrimdışı Runtime zinciri ve başarısız kurulumda temiz geri alma kanıtlandı.
+
+### 19 Aralık 2026 — `1cc46b4` fiziksel uyku/devam
+
+**PASS · Gerçek S3 uyku/devam (`82a62e03`).** Kullanıcı önceden bilgilendirildi. Ana Windows'ta kurulu `1cc46b4` hizmeti açıkken `SetSuspendState` ile gerçek S3 uykusu istendi. Uyandırma `WakeToRun` zamanlanmış göreviyle yapıldı. Güç ayarı değiştirilmedi.
+
+| Kontrol | Sonuç |
+|---|---|
+| Uykudan önce eş trafiği (TCP/UDP × IPv4/IPv6, 589.824 B) | 4/4 PASS, socket ile ETW eşleşti, kayıp 0 |
+| Windows güç geçişi | Kernel-Power 42 (uyku, Application API) → 107 (sürdürme). Power-Troubleshooter 1: uyku 23.06.56,51Z, uyanma 23.08.11,51Z, gerçek süre 75,0 sn, kaynak WireVanta uyandırma zamanlayıcısı |
+| Oran tabanı | Uykudan önce Ready > 0 çerçeve, devamdan sonraki ilk çerçevede Ready = 0 ve Total > 0, ardından 214 hazır çerçeve (adaptör `ready`). Toplam 379 çerçeve |
+| Kayıp sayaçları | ETW ve kuyruk kaybı uyku boyunca değişmedi |
+| Devamdan sonra eş trafiği | 4/4 PASS |
+| Bağımsız eş makbuzu | 2/2 döngü, 589.824 B gönderildi ve alındı |
+
+Kernel-Power 107 olayının zaman damgası sistem saati eşitlenmeden önce yazıldı. Windows 23.08.08Z'de saati 59,4 sn ileri aldı (Kernel-General 1). Değerlendiricinin olay damgalarından hesapladığı 5.047 ms bu nedenle kısa görünür. Gerçek uyku süresi Power-Troubleshooter kaydındaki 75,0 sn'dir.
+
+Ölçüm aracı düzeltmeleri, ürün değil: `Test-Sleep.ps1` eşteki eski .NET 10 kabul aracını arıyordu ve yankı betiğine artık bulunmayan bir parametre veriyordu. Bu nedenle 23.05.10Z denemesi uykudan önce BLOCKED oldu. İkinci deneme 23.05.55Z'de, sonuç dosyası oluşmadan yapılan okumada eş komutu hata kodu döndürdüğü için BLOCKED oldu. Yankı başlatma ve hazır olma denetimi soak aracındaki yöntemle aynı yapıldı. Ölçütler ve eşikler değişmedi. İki BLOCKED deneme kanıt dizinlerinde korunur.
+
+### 19 Aralık 2026 — `1cc46b4` temiz Windows 11 konuğunda kurulum, GPO ve kullanıcı yalıtımı
+
+Kayıtlı oturumdaki WireVanta-Test (Windows 11 Pro 26300, VirtualBox) önce anlık görüntüyle korundu, test bitince aynı kayıtlı oturuma geri döndürüldü ve anlık görüntü silindi. Konuğun NAT bağlantısı kapalıydı, yalnız izole iç ağ bağdaştırıcısı açıktı; 1.1.1.1:443 erişimi yoktu. Paylaşılan WebView2 Runtime 159.0.4402.55 konukta kuruluydu, bu yüzden bu koşu "Runtime yokken çevrimdışı kurulum" kabulünü karşılamaz. Yönetici adımları konuktaki Windows UAC penceresinin konsoldan onaylanmasıyla yükseltilmiş bir süreçte çalıştı. Ham kanıt Git dışında `artifacts/phase19-physical/guest-1cc46b4`.
+
+| Kontrol | Sonuç |
+|---|---|
+| Aynı adlı yabancı `WireVanta Readers` grubu varken kurulum | PASS (negatif). Konukta önceki testlerden kalan, kurulumla ilişkilendirilemeyen grup vardı. `readers-new` grubu sahiplenmedi, MSI 1603 ile durdu ve geri aldı. Geri dönüş sonrası hizmet, ürün kaydı ve program klasörü yoktu, yabancı grup aynı SID ile korundu |
+| Ağsız Burn kurulumu | PASS. Yabancı grup kaldırıldıktan sonra Burn `/quiet` 64 sn'de 0 ile bitti. Burn hash'i mühürle aynı. Kurulu `WireVanta.Service.exe` ve `WireVanta.Desktop.exe` hash'leri mühürle aynı |
+| Hizmet kimliği ve dinleyici | PASS. `NT AUTHORITY\LocalService`, otomatik başlangıç, çalışıyor. Hizmet sürecinin TCP dinleyicisi 0. Readers grubu kurulumca oluşturuldu |
+| Üretim pipe sağlığı | PASS. Yükseltilmiş yönetici `ready`, IPC 1.12 |
+| Güvenlik duvarı GPO kısıtlaması | PASS. Yerel GPO ile üç profilde `AllowLocalPolicyMerge=0`, `gpupdate` sonrası etkin durum kısıtlı. Hizmet `policy-restricted`, `canModify=False` bildirdi ve kural hazırlığını reddetti, bilet üretilmedi. Politika eski değerlerine (`-1,-1,-1`) döndü, kalıcı kural farkı 0, hizmet yeniden `ready` ve `canModify=True` |
+| Readers dışındaki standart kullanıcı | PASS. `WireVantaUser` üretim pipe'ına bağlanamadı, Windows ACL reddetti |
+| Readers üyesi standart kullanıcı | PASS. Üyelikten sonraki yeni oturumda grup belirteçte, sağlık `ready`, IPC 1.12 |
+| Desktop açılışı | PASS. Kurulu Desktop konukta WebView2 ile açıldı ve 17 rotalı gezinmeyi gösterdi. Readers üyesi olmayan, yükseltilmemiş yönetici oturumunda "Bağlantı yok" görünür, bu beklenen erişim durumudur |
+
+VPN regresyonu bu adayla koşulmadı (NOT RUN). Eski WireVanta-Peer kayıtlı oturumu korunmak için açılmadı. Runtime bulunmayan Windows'ta çevrimdışı kurulum NOT RUN: Windows Server Lab konuğunda oturum açılamadı, parola kabul edilmedi. Bu konuk da anlık görüntüden aynı durumuna geri döndürüldü.
+
 ## Kurulum ve kaldırma
 
 Kişisel kullanım için masaüstündeki aynı mühürlü Burn EXE çevrimdışı WebView2 zincirini içerir. Bağımsız MSI önceden mevcut WebView2 Runtime gerektirir. Kurulumdan önce paket SHA-256 değerini manifestle karşılaştır. Windows güvenlik uyarısında paketin gerçek imza ve köken durumunu kontrol et. Normal kaldırmada Windows'un Yüklü Uygulamalar sayfasından WireVanta'yı kaldır. Varsayılan işlem veriyi korur. Testte açık veri silme senaryosu yalnız yedek ve sahiplik doğrulamasıyla çalıştırılır.
