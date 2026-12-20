@@ -1,6 +1,8 @@
 # Phase 19 aday ve kabul raporu
 
-6 Aralık 2026. **Hibrit kabul adayı `e64ae70` mühürlü. Kişisel kullanım READY, üretim kabulü BLOCKED.** Ana Windows'ta veri korumalı v1.1.0 yükseltmesi ve yeni hizmet neslinde fiziksel kısa doğrulama tamamlandı. Eski hizmet neslinin 2.293 kuyruk kaybı kanıtı korunur. [Yeni hizmet nesli ve kişisel kabul](#yeni-fiziksel-hizmet-nesli-ve-kişisel-kabul)
+20 Aralık 2026. **Güncel aday `ac03bec`. 1.1.0 zorunlu kabulleri tamamlandı.** İmzasız dağıtım ve native 4K monitör onaylı kapsam istisnasıdır, PASS sayılmaz. [Son kabul sonuçları](#20-aralık-2026--ac03bec-ana-windows-kabulleri-udp-sırası-ve-native-4k-kararı)
+
+Aşağıdaki özet 6 Aralık 2026 tarihlidir ve tarihsel kayıt olarak korunur. **Hibrit kabul adayı `e64ae70` mühürlü. Kişisel kullanım READY, üretim kabulü BLOCKED.** Ana Windows'ta veri korumalı v1.1.0 yükseltmesi ve yeni hizmet neslinde fiziksel kısa doğrulama tamamlandı. Eski hizmet neslinin 2.293 kuyruk kaybı kanıtı korunur. [Yeni hizmet nesli ve kişisel kabul](#yeni-fiziksel-hizmet-nesli-ve-kişisel-kabul)
 
 ## Faz sonuçları
 
@@ -1235,6 +1237,88 @@ Edge'de "Yine de sakla" seçilen dosya Edge'in `SmartScreen` işaretini taşır 
 | Son durum | IPC `ready` 1.12, TCP dinleyici 0 |
 
 **Ön deneme · 1.000 satır ve 1 Hz.** `6e4f60e` paketinden çıkarılan Desktop, kurulu `1cc46b4` hizmetine bağlanarak ölçüldü. 1.409 bağlantı arasında eşleşmeden görüntüye p95 31,1 ms (sınır 200), tuştan görüntüye p95 158,1 ms, 1 Hz güncelleme p95 32,5 ms (sınır 100). Ölçüm aracının denemesidir, kurulu adayın kabulü yerine geçmez.
+
+### 20 Aralık 2026 — `ac03bec` ana Windows kabulleri, UDP sırası ve native 4K kararı
+
+**Sonuç.** Güncel aday ana Windows'ta kuruldu ve kalan zorunlu ölçümler tamamlandı. Native 4K, proje sahibinin kararıyla kabul dışı bırakıldı ve PASS sayılmadı. Ham kanıt Git dışında `artifacts/phase19-physical` altında.
+
+**PASS · Ana Windows'ta `1cc46b4` → `ac03bec` geçişi.** 45 sn. Önce yedek alındı ve geri okunarak doğrulandı. Kurulu 928 dosya mühürlü paketle aynı. Ölçüm verisi, tercihler, güvenlik duvarı kuralları ve Readers üyeleri değişmedi. Hizmet LocalService ile çalışıyor, IPC `ready` 1.12, kurtarma ayarı 5/30/60 sn.
+
+| Ölçüm | Sonuç | Sınır | Durum |
+|---|---|---|---|
+| Idle 600 sn, hizmet CPU | %0,198 | ≤%1 | PASS |
+| Idle, hizmet özel bellek tepesi | 87.498.752 B | <150.000.000 B | PASS |
+| Idle, Desktop + WebView2 özel bellek tepesi | 201.101.312 B | <350.000.000 B | PASS |
+| Idle, örnekleme | 60 örnek, boşluk 0, hata 0 | 10 sn aralık, ≤15 sn boşluk | PASS |
+| Dashboard yanıtı p95 | 48,8 ms | ≤1.500 ms | PASS |
+| 2.243 bağlantıda eşleşme → görüntü p95 | 7,7 ms | ≤200 ms | PASS |
+| 1 Hz güncelleme p95 | 7,5 ms | ≤100 ms | PASS |
+
+Tuştan görüntüye p95 137,5 ms. Bu süre arama kutusunun bekleme aralığını içerir ve ayrı bir eşiği yoktur. İlk iki arayüz denemesi BLOCKED oldu: ölçüm aracı, açık kalan ipucu penceresini ana pencere sandı ve grafiğin çizilmesi için gereken bağdaştırıcı seçimini yapmadı. Araç düzeltildi, eşikler değişmedi.
+
+**UDP sırası: kök neden.** Aynı UDP fixture'ı, 25 MiB/s ve 60 sn ile eşten ana Windows'a gönderildi. Tablo sıra dışı gelen datagram sayısını gösterir.
+
+| Yol ve ayar | Sıra dışı datagram |
+|---|---:|
+| Hyper-V, ana bilgisayarda RSS kapalı | 16 |
+| Hyper-V, iki uçta RSS kapalı | 152 |
+| Hyper-V, gönderici tek çekirdeğe bağlı | 372 |
+| Hyper-V, jumbo çerçeve, IPv4 / IPv6 | 6 / 17 |
+| Hyper-V, jumbo çerçeve ve tek kanal, üç koşu | 36 / 4 / 5 |
+| VirtualBox host-only, aynı fixture, bütün koşular | 0 |
+
+Eşin ağ kartından çıkan akış her koşuda sıralıydı. Sırayı Hyper-V alım yolu bozuyor, WireVanta veya fixture değil. Hyper-V jumbo IPv6 koşusunda eksik 15 datagram, akışın komşu çözümlemesinden önce gönderilen ilk 15 datagramıydı. Geçici RSS, jumbo ve güvenlik duvarı ayarlarının tümü geri alındı.
+
+**PASS · Dört UDP sıra hücresi, 300 sn, fiziksel ana Windows ve VirtualBox host-only eşi.** Değerlendirici ve eşikler bayt düzeyinde değişmedi.
+
+| Hücre | Hız | Datagram | Eksik / yinelenen / sıra dışı | Önceki denemeler |
+|---|---:|---:|---|---|
+| UDP IPv4, eş → ana bilgisayar 10 | 10 MiB/s | 383.997 | 0 / 0 / 0 | FAIL · Unknown 48 B |
+| UDP IPv6, eş → ana bilgisayar 10 | 10 MiB/s | 384.000 | 0 / 0 / 0 | yok |
+| UDP IPv4, eş → ana bilgisayar 25 | 25 MiB/s | 959.996 | 0 / 0 / 0 | FAIL · Unknown 90 B, hız 22,05 MiB/s |
+| UDP IPv6, eş → ana bilgisayar 25 | 25 MiB/s | 959.987 | 0 / 0 / 0 | FAIL · Unknown 24 B |
+
+Dört koşuda ETW, kuyruk, yaşam döngüsü ve kalıcılık kaybı 0, adaptör farkı en çok %0,00002, kuyruk p95 1 ms, hizmet CPU %0,26–0,30, hizmet belleği en çok 84 MB. 25 MiB/s hücrelerinde eşte jumbo çerçeve kullanıldı. Standart çerçeveyle bu sanal yol 10,3 MiB/s'de doyuyordu. İlk turdaki üç FAIL'de de teslim ve sıra kusursuzdu. Unknown baytları, ana bilgisayarda kapanan başka uygulamaların son paketleriydi. O uygulamalar kapatılınca tekrarlar geçti. Hyper-V'deki eski sıra FAIL'leri ve bu üç FAIL kayıtta kalır.
+
+24 hücrenin 20'si `1cc46b4` ile Hyper-V eşinde, 4'ü `ac03bec` ile VirtualBox eşinde geçti. Hizmet ikilileri iki adayda yalnız derleme kimliğinde farklıdır.
+
+**PASS · Trafik çeşitleri, 300 sn.** Phase 15'te istenen küçük paket, çift yön, bağlantı aç/kapa, kısa ömür ve çok uygulama koşulları kurulu `ac03bec` hizmetiyle ölçüldü. Her süreç kendi soket baytını yazdı. Ürünün aynı süreç kimliği, program adı ve ömür için bildirdiği bayt bununla karşılaştırıldı.
+
+| Çeşit | Süreç | Soket gönderim / alım (bayt) | Farklı çıkan süreç | Unknown (bayt) | Kayıp ETW/kuyruk/yaşam döngüsü/kalıcılık | Kuyruk p95 | ETW olayı | Adaptör farkı | Hizmet CPU | Hizmet belleği | Durum |
+|---|---:|---|---:|---:|---|---|---:|---:|---:|---:|---|
+| Küçük paket, yoğun olay | 4 | 268.800.160 / 268.800.128 | 0 | 0 | 0/0/0/0 | 1 ms | 8.434.808 | %0 | %0,344 | 87,9 MB | PASS |
+| Çift yön, büyük yazma | 4 | 15.728.640.064 / 15.728.640.016 | 0 | 0 | 0/0/0/0 | 1 ms | 355.553 | %0,000037 | %0,32 | 81,8 MB | PASS |
+| Bağlantı aç/kapa | 2 | 37.156.128 / 36.868.096 | 0 | 0 | 0/0/0/0 | 1 ms | 105.579 | %0,002419 | %0,341 | 84,4 MB | PASS |
+| Çok uygulama, kısa ömür | 928 | 364.963.840 / 364.904.448 | 0 | 0 | 0/0/0/0 | 1 ms | 541.588 | %0,000035 | %0,289 | 83,2 MB | PASS |
+
+- Küçük paket, yoğun olay: 64 bayt. UDP IPv4 ve IPv6 5.000 datagram/sn, TCP IPv4 ve IPv6 2.000 mesaj/sn, hepsi yankılı.
+- Çift yön, büyük yazma: TCP IPv4 ve IPv6, her yönde 2 × 25 MiB/s aynı anda.
+- Bağlantı aç/kapa: Ailede saniyede 30 bağlantı: aç, 2 KiB gönder, 2 KiB al, kapat.
+- Çok uygulama, kısa ömür: 16 ayrı uygulama adı, sürekli yeniden başlayan süreçler, TCP ve UDP, iki aile.
+
+Çok uygulama koşusunun ilk kararı **FAIL** idi: bir süreç kimliğinde fazladan 300 bayt göründü. Windows bu kimliği koşu içinde yeniden kullanmıştı. Baytlar, test süreci başlamadan 79 sn önce aynı kimliği taşıyan başka bir programa aitti ve ürün onları doğru adla ayrı bildirmişti. Değerlendirici yalnız süreç kimliğine bakıyordu. Kimlik, program adı ve ömrü, kare sınırı için birkaç saniyelik payla birlikte karşılaştıracak biçimde düzeltildi ve dört koşunun aynı ham kanıtı yeniden değerlendirildi. Yanlış sürece yazılan bayt 0. Eşikler değişmedi, özgün FAIL kaydı saklanır.
+
+**900 sn yüksek yük kararının incelemesi.** `1cc46b4` koşularında bütün ürün ölçütleri sınırlar içindeydi, değerlendirici ise TCP yeniden iletim sayacı nedeniyle "incele" notuyla BLOCKED verdi. Ham makbuzlar incelendi.
+
+- **PASS · Eş → ana bilgisayar, 468 MiB/s.** 441.657.589.760 baytı gönderen izole eşin sistem genelindeki sayacı 0. Test akışında yeniden iletim yok. Ana bilgisayardaki 77, veri göndermeyen alıcı uçtaki başka bağlantılara ait.
+- **BLOCKED kalır · Ana bilgisayar → eş, 1.193 MiB/s.** Gönderen ana bilgisayarda sayaç 36.156. Bir bölümü test akışına ait olabilir, ayrıştırılamadı. 1.125.843.271.680 bayt iki uçta eşit, ürün kaybı 0 ve atıf farkı 0.
+
+Phase 15 TCP yeniden iletimini ürün kabulünden bağımsız ölçü sayar. Zorunlu 900 sn kabulü ilk koşuyla kapanır. Değerlendirici değiştirilmedi.
+
+**PASS · Native 2560×1440 (Philips, %100 ölçek).** Kurulu Desktop'ta 17 sayfa, açık ve koyu tema: taşma 0, kesik metin 0, adsız denetim 0, odak halkası eksik denetim 0, ekran dışında kalan odak 0, klavye sırası kapanıyor. Analiz sayfasının ters sekme sırası son turda koşulmadı, ilk turda 115 durak doğruydu. Sekme tuşu WebView2 hata ayıklama arayüzünden gönderildi. Gerçek tuşlarla gezinme kanıtı `6e4f60e` kaydıdır (18/18) ve arayüz dosyaları aynıdır.
+
+**Onaylı kapsam istisnası · Native 4K monitör.** Proje sahibinin 4K monitörü yok. 20 Aralık 2026'da gerçek native 4K testini 1.1.0'ın zorunlu kabullerinden çıkardı. Test koşulmadı, PASS sayılmaz. Destekleyici kanıt:
+
+- `1cc46b4` sanal 3840×2160 ve %200 DPI sonucu geçerliliğini korur.
+- `ac03bec` kurulu Desktop'ı 2560×1440 monitörde, WebView2 ölçü öykünmesiyle 3840×2160 ve %200 ölçekte çizdi. 17 sayfada aynı denetimler temiz. Bu gerçek 4K ekran değildir.
+- Sanal makinedeki `ac03bec` 4K tekrarı tamamlanmadı. İlk turda 17 sayfanın 7'si taranınca konuk dondu. İkinci turda görüntü 1024×768'e düştü ve 9 sayfa tarandı. İki tur da PASS sayılmadı.
+
+**Bilinen küçük görsel kusurlar.** İşlevi etkilemez, 1.1.0'da düzeltilmedi.
+
+- Genel bakış ve Raporlar sayfalarında bağdaştırıcı seçim kutusu "Ağ bağdaştırıcısı seç" yazısının sonunu kesiyor.
+- Analiz tablosunda çok büyük sapma puanları (örneğin 35.891,8) iki satıra bölünüyor.
+
+**Sanal makineler.** WireVanta-Test kapalı, WireVanta-Peer ve Peer-02 kayıtlı oturumları yerinde, yapılandırmaları koşudan önceki kopyalarla karşılaştırıldı. Tek fark, WireVanta-Test disk kaydında klona ait bağlı disklerin görünmesi. 14 Aralık tarihli WireVanta-Test oturumunun 20 Aralık'ta kaybedildiği kayıt geçerliliğini korur. Bu koşularda yalnız tek kullanımlık klon ve anlık görüntüsü alınmış Hyper-V eşi çalıştırıldı.
 
 ## Kurulum ve kaldırma
 

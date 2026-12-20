@@ -31,7 +31,7 @@ Geçmiş FAIL, NOT RUN ve BLOCKED sonuçları ile PASS ölçümleri [Phase 13 ra
 
 ## WireVanta 1.1.0 aday kabulü
 
-Üretim durumu **BLOCKED · zorunlu host kabulleri açık**. Güncel aday `ac03bec` aşağıdaki ilk alt bölümdedir. `6e4f60e` ve `1cc46b4` önceki adaylardır. İlk tablo `b6f933b4b15fd5db0c5ae9ef479c72a9e6b76c77` adayının tarihsel sonuçlarını korur. `9e73a01` ve `e64ae70` ayrı tarihsel mühür kayıtlarıdır. v1.0.0 tarihsel kayıtları yukarıdadır.
+Üretim durumu **READY · zorunlu kabuller tamam**. Onaylı istisnalar imzasız dağıtım ve native 4K monitördür. Güncel aday `ac03bec` aşağıdaki ilk alt bölümdedir. `6e4f60e` ve `1cc46b4` önceki adaylardır. İlk tablo `b6f933b4b15fd5db0c5ae9ef479c72a9e6b76c77` adayının tarihsel sonuçlarını korur. `9e73a01` ve `e64ae70` ayrı tarihsel mühür kayıtlarıdır. v1.0.0 tarihsel kayıtları yukarıdadır.
 
 | Kontrol | v1.1.0 durumu | Gereken kanıt |
 |---|---|---|
@@ -65,11 +65,13 @@ Kaynak `ac03becdd0074cd0a06b4dedc658d7ee090ed57b`, mühür SHA-256 `6F572B73A74C
 | Gerçek indirme, Mark of the Web, SmartScreen | PASS · gözlem, `6e4f60e` | Edge ve Windows uyarıları çıktı, yayımcı bilinmiyor. [Ayrıntı](../roadmap/reports/phase-19-report.md#20-aralık-2026--6e4f60e-gerçek-indirme-mark-of-the-web-ve-smartscreen) |
 | Kurulum yaşam döngüsü | PASS | [Ayrıntı](../roadmap/reports/phase-19-report.md#20-aralık-2026--ac03bec-güncel-aday-hizmet-kurtarma-ve-kurulum-yaşam-döngüsü) |
 | Authenticode | Onaylı kapsam istisnası | İmzasız dağıtım, 18 Aralık 2026 kullanıcı kararı. PASS sayılmaz |
-| Ana Windows kurulumu, Desktop kaynak ve süre ölçümleri | NOT RUN | Yönetici onayı ve yeni Windows oturumu gerekir |
-| 1.000 satır p95 ≤200 ms, 1 Hz güncelleme p95 ≤100 ms | NOT RUN | Ana Windows kurulumundan sonra |
-| Native 4K ve 2560×1440 monitör | NOT RUN | 4K monitör bağlı değil |
-| 4 UDP sıra hücresi | FAIL · `1cc46b4`, Hyper-V alım yolu | Neden doğrulaması ve yeniden koşu ana Windows kurulumundan sonra |
-| `artifacts/releases/1.1.0` aktarımı, tag ve GitHub Release | BLOCKED | Yukarıdaki açık maddeler |
+| Ana Windows kurulumu, Desktop kaynak ve süre ölçümleri | PASS | Idle hizmet CPU %0,198, Desktop tepe 201 MB, Dashboard p95 48,8 ms. [Ayrıntı](../roadmap/reports/phase-19-report.md#20-aralık-2026--ac03bec-ana-windows-kabulleri-udp-sırası-ve-native-4k-kararı) |
+| 1.000 satır p95 ≤200 ms, 1 Hz güncelleme p95 ≤100 ms | PASS | 2.243 satırda 7,7 ms ve 7,5 ms. [Ayrıntı](../roadmap/reports/phase-19-report.md#20-aralık-2026--ac03bec-ana-windows-kabulleri-udp-sırası-ve-native-4k-kararı) |
+| Native 2560×1440 monitör | PASS | 17/17 sayfa, iki tema. [Ayrıntı](../roadmap/reports/phase-19-report.md#20-aralık-2026--ac03bec-ana-windows-kabulleri-udp-sırası-ve-native-4k-kararı) |
+| Native 4K monitör | Onaylı kapsam istisnası · NOT RUN | 20 Aralık 2026 kullanıcı kararı. PASS sayılmaz. Sanal 4K ve %200 DPI kanıtı korunur |
+| 4 UDP sıra hücresi | PASS · VirtualBox host-only eşi / FAIL (tarihsel) · Hyper-V alım yolu | Eksik, yinelenen ve sıra dışı datagram 0. [Ayrıntı](../roadmap/reports/phase-19-report.md#20-aralık-2026--ac03bec-ana-windows-kabulleri-udp-sırası-ve-native-4k-kararı) |
+| Küçük paket, çift yön, bağlantı aç/kapa, çok uygulama | PASS | 300 sn, kayıp 0. [Ayrıntı](../roadmap/reports/phase-19-report.md#20-aralık-2026--ac03bec-ana-windows-kabulleri-udp-sırası-ve-native-4k-kararı) |
+| `artifacts/releases/1.1.0` aktarımı, tag ve GitHub Release | READY | Mühürlü baytlar değişmeden yayımlanır |
 
 ### Önceki mühürlü aday (`1cc46b4`)
 

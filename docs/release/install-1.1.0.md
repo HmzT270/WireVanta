@@ -49,15 +49,26 @@ MSI ile sessiz kurulum: `msiexec /i WireVanta-1.1.0-win-x64.msi /qn`
 - **Veri korunur (varsayılan):** Ayarlar > Uygulamalar > Yüklü uygulamalar > WireVanta > Kaldır. Komut satırından: `WireVanta-Setup-1.1.0-win-x64.exe /uninstall`
 - **Veri de silinir:** `WireVanta-Setup-1.1.0-win-x64.exe /uninstall WVPURGE=1` veya `msiexec /x WireVanta-1.1.0-win-x64.msi WVPURGE=1`. Bu yalnız sahipliği doğrulanan WireVanta verilerini, kurallarını ve grubunu kaldırır. Paylaşılan WebView2 Runtime kalır.
 
-## Doğrulanmamış maddeler
+## Doğrulanmamış maddeler ve bilinen kusurlar
 
-Aşağıdaki kabuller bu sürüm için tamamlanmadı. Bu maddeler test edilmiş sayılmaz:
+Bu maddeler test edilmiş sayılmaz:
 
-- Hyper-V sanal ağında UDP sıra sayaçları sapma gösterdi. Gerçek ağ kartında UDP sırası, fiziksel ağ kartı doğruluğu ve bağımsız eş bilgisayarla ölçüm yapılmadı.
-- Fiziksel 4K ve 2560×1440 monitör. %200 DPI sanal 3840×2160 görüntüde doğrulandı.
-- 1.000 bağlantılık tabloda ekran güncelleme süresi.
-- Paketler imzasızdır, SmartScreen uyarısı beklenir.
+- **Native 4K monitör.** Gerçek 4K ekranda denenmedi, proje sahibinin kararıyla 1.1.0 kabulünün dışında. Sanal 3840×2160 görüntü ve %200 ölçek denendi.
+- **İkinci fiziksel bilgisayar.** Ağ ölçümleri fiziksel Windows ile sanal eşler arasında yapıldı.
+- **VPN kapsamı.** WireGuard üzerinde IPv4 trafiği doğrulandı. Kurumsal VPN istemcileri denenmedi.
+- **Kod imzası.** Paketler imzasızdır, SmartScreen uyarısı beklenir.
 
-Doğrulananlar: WebView2 Runtime bulunmayan Windows 11'de ağsız kurulum, yalnız klavyeyle gezinme, Narrator ile gezinme, Windows temasının canlı takibi, GitHub'dan gerçek indirme ve SmartScreen uyarıları. Hizmet kodu değişmediği için önceki adayda ölçülen 3.600 sn soak, uyku/devam, WireGuard VPN, güvenlik duvarı GPO kısıtlaması, kullanıcı yalıtımı, Idle, Normal ve yüksek yük sonuçları geçerlidir.
+Bilinen görsel kusurlar, işlevi etkilemez:
+
+- Genel bakış ve Raporlar sayfalarında bağdaştırıcı seçim kutusu "Ağ bağdaştırıcısı seç" yazısının sonunu kesiyor.
+- Analiz tablosunda çok büyük sapma puanları iki satıra bölünüyor.
+
+## Doğrulananlar
+
+- WebView2 Runtime bulunmayan Windows 11'de ağsız kurulum, yükseltme, onarım ve kaldırma.
+- Yalnız klavyeyle ve Narrator ile gezinme, Windows temasının canlı takibi, 2560×1440 monitörde 17 sayfa.
+- 2.243 bağlantılık tabloda arama sonucu p95 7,7 ms'de, canlı güncelleme p95 7,5 ms'de görüntülendi.
+- TCP ve UDP, IPv4 ve IPv6 ölçüm doğruluğu. UDP sırası Hyper-V sanal ağında sapma gösterdi. Nedeni bu ağın alım yolu, aynı test VirtualBox ağında sapmasız geçti.
+- 3.600 sn kesintisiz koşu, 900 sn yüksek yük, uyku/devam, WireGuard VPN, güvenlik duvarı GPO kısıtlaması ve kullanıcı yalıtımı. Bu altı sonuç önceki adayda ölçüldü, hizmet kodu değişmediği için geçerlidir.
 
 Ayrıntılı ölçümler ve durumlar: [Phase 19 raporu](../roadmap/reports/phase-19-report.md), [Tamamlama matrisi](../roadmap/completion-matrix.md).
