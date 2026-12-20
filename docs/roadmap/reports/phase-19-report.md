@@ -1320,6 +1320,12 @@ Phase 15 TCP yeniden iletimini ürün kabulünden bağımsız ölçü sayar. Zor
 
 **Sanal makineler.** WireVanta-Test kapalı, WireVanta-Peer ve Peer-02 kayıtlı oturumları yerinde, yapılandırmaları koşudan önceki kopyalarla karşılaştırıldı. Tek fark, WireVanta-Test disk kaydında klona ait bağlı disklerin görünmesi. 14 Aralık tarihli WireVanta-Test oturumunun 20 Aralık'ta kaybedildiği kayıt geçerliliğini korur. Bu koşularda yalnız tek kullanımlık klon ve anlık görüntüsü alınmış Hyper-V eşi çalıştırıldı.
 
+### 20 Aralık 2026 — v1.1.0 yayını
+
+**PASS.** [WireVanta 1.1.0](https://github.com/HmzT270/WireVanta/releases/tag/v1.1.0) yayımlandı. `v1.1.0` etiketi mühürlü adayın kaynağı `ac03becdd0074cd0a06b4dedc658d7ee090ed57b` üzerindedir. Bu kaynakta ve kabul belgesi `030aeed` üzerinde CI ve CodeQL başarılı, açık kod tarama uyarısı 0.
+
+Paket yeniden derlenmeden `artifacts/releases/1.1.0` klasörüne kopyalandı ve paket denetimini geçti. Kurulum EXE, MSI, `SHA256SUMS.txt`, SBOM, sürüm notları ve üçüncü taraf bildirimleri yüklendi. Altı dosya GitHub'dan geri indirildi ve mühürlü paketle bayt düzeyinde aynı çıktı. `SHA256SUMS.txt` mühürlü paketin tamamını listeler. Tek başına çalışmayan `WireVanta.Desktop.exe` ve `WireVanta.Service.exe` ayrıca yüklenmedi. RC1, RC2 ve RC3 geçersiz olarak işaretlidir.
+
 ## Kurulum ve kaldırma
 
 Kişisel kullanım için masaüstündeki aynı mühürlü Burn EXE çevrimdışı WebView2 zincirini içerir. Bağımsız MSI önceden mevcut WebView2 Runtime gerektirir. Kurulumdan önce paket SHA-256 değerini manifestle karşılaştır. Windows güvenlik uyarısında paketin gerçek imza ve köken durumunu kontrol et. Normal kaldırmada Windows'un Yüklü Uygulamalar sayfasından WireVanta'yı kaldır. Varsayılan işlem veriyi korur. Testte açık veri silme senaryosu yalnız yedek ve sahiplik doğrulamasıyla çalıştırılır.

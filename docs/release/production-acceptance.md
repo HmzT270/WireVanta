@@ -31,7 +31,7 @@ Geçmiş FAIL, NOT RUN ve BLOCKED sonuçları ile PASS ölçümleri [Phase 13 ra
 
 ## WireVanta 1.1.0 aday kabulü
 
-Üretim durumu **READY · zorunlu kabuller tamam**. Onaylı istisnalar imzasız dağıtım ve native 4K monitördür. Güncel aday `ac03bec` aşağıdaki ilk alt bölümdedir. `6e4f60e` ve `1cc46b4` önceki adaylardır. İlk tablo `b6f933b4b15fd5db0c5ae9ef479c72a9e6b76c77` adayının tarihsel sonuçlarını korur. `9e73a01` ve `e64ae70` ayrı tarihsel mühür kayıtlarıdır. v1.0.0 tarihsel kayıtları yukarıdadır.
+Üretim durumu **ACCEPTED · [v1.1.0 yayımlandı](https://github.com/HmzT270/WireVanta/releases/tag/v1.1.0)**. Onaylı istisnalar imzasız dağıtım ve native 4K monitördür. Güncel aday `ac03bec` aşağıdaki ilk alt bölümdedir. `6e4f60e` ve `1cc46b4` önceki adaylardır. İlk tablo `b6f933b4b15fd5db0c5ae9ef479c72a9e6b76c77` adayının tarihsel sonuçlarını korur. `9e73a01` ve `e64ae70` ayrı tarihsel mühür kayıtlarıdır. v1.0.0 tarihsel kayıtları yukarıdadır.
 
 | Kontrol | v1.1.0 durumu | Gereken kanıt |
 |---|---|---|
@@ -71,7 +71,7 @@ Kaynak `ac03becdd0074cd0a06b4dedc658d7ee090ed57b`, mühür SHA-256 `6F572B73A74C
 | Native 4K monitör | Onaylı kapsam istisnası · NOT RUN | 20 Aralık 2026 kullanıcı kararı. PASS sayılmaz. Sanal 4K ve %200 DPI kanıtı korunur |
 | 4 UDP sıra hücresi | PASS · VirtualBox host-only eşi / FAIL (tarihsel) · Hyper-V alım yolu | Eksik, yinelenen ve sıra dışı datagram 0. [Ayrıntı](../roadmap/reports/phase-19-report.md#20-aralık-2026--ac03bec-ana-windows-kabulleri-udp-sırası-ve-native-4k-kararı) |
 | Küçük paket, çift yön, bağlantı aç/kapa, çok uygulama | PASS | 300 sn, kayıp 0. [Ayrıntı](../roadmap/reports/phase-19-report.md#20-aralık-2026--ac03bec-ana-windows-kabulleri-udp-sırası-ve-native-4k-kararı) |
-| `artifacts/releases/1.1.0` aktarımı, tag ve GitHub Release | READY | Mühürlü baytlar değişmeden yayımlanır |
+| `artifacts/releases/1.1.0` aktarımı, tag ve GitHub Release | PASS | [v1.1.0](https://github.com/HmzT270/WireVanta/releases/tag/v1.1.0), 20 Aralık 2026. Geri indirilen altı dosya mühürle aynı |
 
 ### Önceki mühürlü aday (`1cc46b4`)
 
