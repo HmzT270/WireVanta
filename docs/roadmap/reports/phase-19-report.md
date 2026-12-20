@@ -1112,6 +1112,130 @@ Bilinen görsel kusur: trafik sıfırken canlı hız grafiğinin dikey ekseni "1
 
 Doğrulanmayanlar: fiziksel 4K ve 2560×1440 monitör, Narrator'ın sesli okuması, yalnız klavyeyle tam gezinme ve Windows Sistem temasının canlı takibi.
 
+### 20 Aralık 2026 — `e164c85` ara adayı ve grafik ekseni düzeltmesi
+
+Ara aday. Kaynak `e164c85b2a3b86e3a13632ccf1965be227bc416b`, CI ve CodeQL başarılı, mühür SHA-256 `39F9D7E559D7AD00568E0D3ED3624283CACC8918A4F4842375690A2BAD9B55AF`. Yerini önce `c983ad3`, sonra `6e4f60e` aldı.
+
+**Düzeltilen kusur.** Trafik sıfırken veya saniyede birkaç baytken hız grafiğinin dikey ekseni "1 B/s" ve "0 B/s" etiketlerini tekrarlıyordu. Eksen artık 1 B/s'den küçük adım kullanmıyor (gecikme grafiğinde 0,1 ms). Testler etiketleri gerçek ECharts çiziminden okur: sıfır, 1–2 B/s, B'den TiB'a birim geçişleri, 120/260/900 piksel yükseklik, Türkçe/İngilizce/Almanca ve milisaniye altı gecikme. Düzeltme geri alındığında yeni dört testin dördü de başarısız olur. `c59d698` üzerindeki CI, eski bir günlük eksen testi 5 sn sınırını 5,35 sn ile aştığı için FAIL verdi. Test aynı 86.400 saniyeyi denetlemeyi sürdürerek hızlandırıldı, `e164c85` CI başarılı.
+
+### 20 Aralık 2026 — `c983ad3` ve `6e4f60e` adayları: klavye ve ekran okuyucu kusurları
+
+`e164c85` adayı Windows 11 konuğunda yalnız klavyeyle ve gerçek Narrator ile denetlendi. Bulunan kusurlar iki adımda düzeltildi. `c983ad3` ara adaydır, yerini `6e4f60e` aldı.
+
+| Kusur | Neden | Düzeltme |
+|---|---|---|
+| Bağlantılar sayfasında canlı yenileme odağı düşürüyordu | Tablo hücreleri her yenilemede yeni bileşen türü sayılıp yeniden kuruluyordu, satır kimliği sıra numarasıydı | `c983ad3`: hücre şablonu doğrudan çağrılır, satır kimliği bağlantıya bağlıdır |
+| Yenile ve kaydet düğmeleri meşgulken odağı bırakıyordu | Düğme `disabled` oluyordu | `c983ad3`: `aria-disabled` ve işleyicide koruma |
+| Sayfa açılınca Narrator sayfa adını söylemiyordu | Odaklanan ana bölge adsızdı | `c983ad3`: ana bölge sayfa adını taşır |
+| Narrator bir bağlantıyı etkinleştirince sonraki Sekme basışları yutuluyordu | Win32 klavye odağı `Chrome_WidgetWin_1` penceresinden tuş işlemeyen `Chrome_RenderWidgetHostHWND` penceresine kayıyordu. Aynı sayfa Edge'de sorunsuz, kusur WebView2 barındırmasında | `6e4f60e`: Desktop odağı tuşları işleyen üst pencereye geri verir. Kanca tuş vuruşu okumaz |
+| Gezinme adları iki kez okunuyordu | Bağlantının `title` özniteliği. `c983ad3`'teki `aria-hidden` denemesi kusuru gidermedi | `6e4f60e`: fare ipucu ekran okuyucudan gizli ayrı öğede |
+| İlk açılışta önce eski sayfanın adı okunuyor, sayfa içi bağlantılar odağı boşa düşürüyordu | Odak, sayfa değişmeden önce taşınıyordu | `6e4f60e`: odak yeni sayfa açıldıktan sonra taşınır |
+
+WebView2 odak kusuru için Microsoft'un yayımladığı bir kayıt bulunamadı. Neden, UI Automation odağı ile Win32 odağı birlikte kaydedilerek ölçüldü: eski derlemede izlenen Enter sonrası odak tuş almayan pencerede kaldı, düzeltmeden sonra geri geldi.
+
+**Aday `6e4f60e`.** Kaynak `6e4f60e238e7d98dafe3af3067c62c3d38095684`, CI ve CodeQL başarılı. Mühür SHA-256 `671DE7E06606F2AD7E6EFD64D0531407021599B6B0EC542151A93FFB72C4F7F9`.
+
+| Dosya | SHA-256 |
+|---|---|
+| `WireVanta-Setup-1.1.0-win-x64.exe` | `AEB52BEF3B16E1A1CE0750453C8E0A2E874F01C787AACCB04F420D05FB2FF8A5` |
+| `WireVanta-1.1.0-win-x64.msi` | `B0FF43552CEE6A8BC2A7AD1A46957631204EBEBA6B2DC326B72AF0287D6A40A9` |
+| `WireVanta.Desktop.exe` | `74B77AA3B6A49B62DF84FFACB4AB463848B622EEFAE289568F712E5995431D22` |
+| `WireVanta.Service.exe` | `E0D964E0680E7D0CA41231DB6F3DFEC410CAD0665D9050797049B14AA214E994` |
+
+**Etki analizi (`1cc46b4` → `6e4f60e`).** İki mühürlü MSI içeriğinin 506 dosyası karşılaştırıldı.
+
+| Bileşen | Fark | Sonuç |
+|---|---|---|
+| Hizmet, ETW, kalıcılık, IPC, platform (11 ikili) | Boyutlar aynı. Commit kimliği maskelendiğinde yalnız PE derleme damgası (4 bayt) ve modül kimliği (16 bayt) farklı. `WireVanta.Service.exe` içinde başka fark yok | Hizmet ölçümleri `1cc46b4` kimliğiyle geçerli kalır |
+| `WireVanta.Desktop.dll` | 117.760 → 119.808 bayt, odak kancası | Desktop yeniden doğrulanır |
+| Arayüz | Grafik ekseni, tablo, gezinme ve meşgul denetimler | Klavye, Narrator, grafik ve Desktop süreleri yeniden ölçülür |
+| Üçüncü taraf dosyalar, kurulum kaynağı, kilitler | Fark yok | Önceki kanıt geçerli |
+
+`1cc46b4` üzerindeki soak, uyku/devam, 24 hücreli matris, yüksek yük, VPN, GPO ve kullanıcı yalıtımı sonuçları `1cc46b4` kimliğiyle korunur ve etki analiziyle taşınır. Yeni adayda ölçülmüş gibi gösterilmez.
+
+### 20 Aralık 2026 — `6e4f60e` WebView2 Runtime bulunmayan Windows 11'de çevrimdışı kurulum
+
+**PASS.** Desteklenen Windows 11 Pro 26H2 (26300.9974) üzerinde, açık ağ bağdaştırıcısı ve WebView2 Evergreen Runtime yokken mühürlü Burn paketi kuruldu. Üç aday aynı başlangıç anlık görüntüsünden kuruldu ve üçü de geçti. Ham kanıt Git dışında `artifacts/phase19-physical/offline-6e4f60e`, `offline-c983ad3` ve `offline-e164c85`.
+
+Ortam, WireVanta-Test anlık görüntüsünden üretilen tek kullanımlık bağlı klondur. Özgün VM'ler açılmadı. Windows 11 Pro 26300.9457 kurulum imajı incelendi: temiz imaj da Runtime'ı kayıtlı (`152.0.4191.66`) ve kaldırılamaz işaretli (`NoRemove=1`) getirir. Microsoft'un kendi kaldırıcısı bu yüzden 93 koduyla reddetti ve kilit kurcalanmadı. Runtime, kapalı Windows imajından Windows'un kendi aracıyla çıkarıldı: `dism /Image:C:\ /Remove-EdgeWebView`. Komut aracın yerleşik yardımında yer alır, Microsoft Learn'de ayrı bir belge sayfası bulunamadı. Windows'un `System32\Microsoft-Edge-WebView` altındaki işletim sistemi bileşeni yerinde kaldı; bu kopya kurulumun aradığı Evergreen kaydı değildir.
+
+| Kontrol | `e164c85` | `c983ad3` | `6e4f60e` |
+|---|---|---|---|
+| Önce: Runtime kaydı, açık bağdaştırıcı, 1.1.1.1:443 | yok, 0, yok | yok, 0, yok | yok, 0, yok |
+| Burn `/quiet` | 118 sn, çıkış 0 | 217 sn, çıkış 0 | 136 sn, çıkış 0 |
+| Runtime 158.0.4370.45, Microsoft imzası | geçerli | geçerli | geçerli |
+| Kurulu iki EXE mühürle aynı | evet | evet | evet |
+| LocalService, TCP dinleyici | çalışıyor, 0 | çalışıyor, 0 | çalışıyor, 0 |
+| IPC | `ready`, 1.12 | `ready`, 1.12 | `ready`, 1.12 |
+| Desktop yeni Runtime ile "Bağlı" | evet | evet | evet |
+
+`6e4f60e` koşusunda kurulum sonrası denetim betiği ikinci dosya satırında durdu. Neden, kendi izleme komutumun sonuç dosyasını kilitlemesiydi. Kurulum yinelenmedi, kalan denetimler sonucu tek seferde yazan ayrı bir betikle tamamlandı.
+
+**Ortam kaydı.** Klon dört sanal işlemciyle iki kez, iki işlemciyle bir kez yanıt vermeyi bıraktı (Hyper-V üzerinden çalışan VirtualBox). Yalnız klonun süreçleri durduruldu. Üçüncü donmadan sonra VirtualBox hizmeti de, başka VM çalışmadığı doğrulanarak yeniden başlatıldı. Özgün üç VM'nin yapılandırması ve durumu değişmedi. 14 Aralık tarihli Test kayıtlı oturumunun kaybı önceki bölümde kayıtlıdır ve bu kayıt korunur.
+
+### 20 Aralık 2026 — `6e4f60e` klavye, Narrator ve Windows teması
+
+**PASS.** Mühürlü paketten kurulu Desktop, Windows 11 26300 konuğunda donanım tarama kodlarıyla denetlendi. Ham kanıt Git dışında `artifacts/phase19-physical/ui-6e4f60e`.
+
+| Kontrol | Sonuç |
+|---|---|
+| Yalnız klavye, 17 sayfa ve "İçeriğe geç" bağlantısı | 18/18. Sekme döngüsü başa döner, Shift+Sekme tam ters sıradadır. Ölçülen her durakta odak göstergesi görünür, adsız durak 0, ekran dışı durak 0 |
+| Narrator açıkken Enter ile sayfa açma | 17/17. Odak, sayfa adını taşıyan ana bölgeye geçer. Sonraki Sekme içerikteki denetimlere ilerler |
+| Okunan ad | Konuşma özetinde her gezinme öğesi bir kez okunur: "bağlantı, Genel bakış", ardından "Genel bakış, ana yer işareti" |
+| Windows teması canlı takibi | 4/4 açık/koyu geçişi Desktop yeniden başlatılmadan izlendi |
+
+Klavye denetimi, klonun donması nedeniyle iki koşuda tamamlandı: ilk koşu "İçeriğe geç" ve 15 sayfa, ikinci koşu Ayarlar ve Hakkında. Genel bakış sayfasının ilk Narrator kaydı, pencere yeni açılırken alındığı için sonuçsuzdu. Sayfa bir kez yinelendi ve geçti. Narrator sonuçları konuşma özeti metninden ve UI Automation odak kaydından okundu, ses kaydı alınmadı.
+
+### 20 Aralık 2026 — `6e4f60e` gerçek indirme, Mark of the Web ve SmartScreen
+
+**PASS · gözlem tamamlandı.** Paket, nihai olmayan `v1.1.0-rc.3` test ön sürümünden Edge ile indirildi. Hiçbir koruma kapatılmadı, politika tanımlı değildi ve Defender gerçek zamanlı koruması açıktı. Konuk yalnız bu test için NAT ağına bağlandı. Özel ağ aralıkları güvenlik duvarıyla kapalı tutuldu, test bitince bağlantı kesildi. Ham kanıt Git dışında `artifacts/phase19-physical/smartscreen-6e4f60e`.
+
+| Adım | Gözlem |
+|---|---|
+| İndirme | 452.551.997 bayt, SHA-256 mühürlü Burn ile aynı |
+| Mark of the Web | `ZoneId=3`, `HostUrl` GitHub sürüm deposu |
+| Edge | "yaygın olarak indirilen bir dosya değil" uyarısı. Dosya ancak "Sakla" ve "Yine de sakla" ile tutulur. Yayımcı "Bilinmiyor" |
+| Windows penceresi | "Windows kişisel bilgisayarınızı korudu". "Ek bilgi" altında yayımcı "Bilinmeyen yayıncı" ve "Yine de çalıştır" |
+| UAC | "Bilinmeyen bir yayıncıya ait bu uygulamanın…", yayıncı "Bilinmiyor" |
+| İndirilen dosyadan onarım | Arayüzden başlatıldı, sonuç 0x0, kurulu iki EXE mühürle aynı, hizmet çalışıyor |
+
+Edge'de "Yine de sakla" seçilen dosya Edge'in `SmartScreen` işaretini taşır ve Windows aynı uyarıyı ikinci kez göstermez. Windows penceresini görmek için ikinci bir gerçek indirmede yalnız bu işaret kaldırıldı, Mark of the Web yerinde bırakıldı. Bu adım denetimi azaltmaz, ek denetimi geri getirir. Paketler imzasızdır. Bu gözlem imza testinin geçtiği anlamına gelmez, imza onaylı kapsam istisnasıdır.
+
+### 20 Aralık 2026 — `ac03bec` güncel aday, hizmet kurtarma ve kurulum yaşam döngüsü
+
+**Bulunan kusur.** `6e4f60e` yaşam döngüsü koşusunda hizmet zorla sonlandırıldı ve 120 sn içinde geri gelmedi (**FAIL**). Windows hizmet kaydında kurtarma eylemi yoktu. Çöken hizmet, Windows yeniden başlatılana veya elle başlatılana kadar ölçüm yapmıyordu. Koşunun diğer denetimleri geçti.
+
+**Düzeltme.** MSI, hizmeti başlatmadan önce kurtarma eylemlerini yazar: 5, 30 ve 60 sn sonra yeniden başlatma, 86.400 sn'de sayaç sıfırlama. Paket denetimi bu eylemi zorunlu tutar ve düzeltmesiz `6e4f60e` paketinde başarısız olur.
+
+**Güncel aday.** Kaynak `ac03becdd0074cd0a06b4dedc658d7ee090ed57b`, CI ve CodeQL başarılı. Mühür SHA-256 `6F572B73A74C168E9C93A94492613535C645D62AE2C80A72B379761ACB0F36F6`.
+
+| Dosya | SHA-256 |
+|---|---|
+| `WireVanta-Setup-1.1.0-win-x64.exe` | `1A013355CE375AFE950B6B7C4493D0C2D4A41071D048C844CAA62B11E7C6E677` |
+| `WireVanta-1.1.0-win-x64.msi` | `17AE726542A3850EBAC86824A334D5E4147F26535A7E2B0520225A7F4FCEC259` |
+| `WireVanta.Desktop.exe` | `4A555A4F85A1929B8A4D15CA0C9834967CE94DBB74C6BE0945BCE7BAF20AFCA2` |
+| `WireVanta.Service.exe` | `87895C3E7D42341085AFF3567D303F13DDC27B772F3FF19C29C91850789D8989` |
+
+**Etki analizi (`6e4f60e` → `ac03bec`).** Ürün kaynağında yalnız `Package.wxs` değişti. Arayüz dosyalarının tümü bayt düzeyinde aynı. `WireVanta.Desktop.dll` aynı boyutta ve commit kimliği maskelendiğinde 20 bayt farklı (derleme damgası ve modül kimliği). `6e4f60e` klavye, Narrator, tema ve SmartScreen sonuçları bu nedenle geçerli kalır. Kurulum paketini ilgilendiren iki kabul yeniden koşuldu.
+
+**PASS · Runtime ve ağ olmadan kurulum.** Önce: Runtime kaydı yok, açık bağdaştırıcı 0, internet yok. Burn 196 sn, çıkış 0. Runtime 158.0.4370.45, Microsoft imzası geçerli. Kurulu iki EXE mühürle aynı, LocalService çalışıyor, TCP dinleyici 0, IPC `ready` 1.12.
+
+**PASS · Yaşam döngüsü, 20/20 denetim.** Ham kanıt Git dışında `artifacts/phase19-physical/lifecycle-ac03bec`, önceki FAIL `lifecycle-6e4f60e`, kurulum `offline-ac03bec`.
+
+| Adım | Sonuç |
+|---|---|
+| Windows yeniden başlatması | Hizmet LocalService ile kendiliğinden çalışıyor |
+| Çökme sonrası kurtarma | İlk çökmede 7 sn, ikincide 31 sn sonra çalışıyor. Olağan durdurmada 40 sn sonra hâlâ durmuş |
+| Onarım | Silinen `WireVanta.Desktop.dll` geri geldi, çıkış 0 |
+| Veri korumalı kaldırma | Veritabanı bayt düzeyinde aynı, hizmet ve grup kaldırıldı, ortak Runtime korundu |
+| Yeniden kurulum | 19 tabloda satır kaybı yok, `integrity_check` ok |
+| `WVPURGE=1` ile kaldırma | Veritabanı, hizmet ve grup silindi. `C:\ProgramData\WireVanta` kök klasörü duruyor, içinde başka dosya kalıp kalmadığı ayrıca listelenmedi |
+| 1.0.0 → 1.1.0 yükseltmesi | Satır ve tablo kaybı yok, Readers SID'si ve üyesi aynı, kurtarma ayarı yazıldı |
+| 1.0.0'a düşürme | 1603 ile engellendi, 1.1.0 çalışmayı sürdürdü |
+| Son durum | IPC `ready` 1.12, TCP dinleyici 0 |
+
+**Ön deneme · 1.000 satır ve 1 Hz.** `6e4f60e` paketinden çıkarılan Desktop, kurulu `1cc46b4` hizmetine bağlanarak ölçüldü. 1.409 bağlantı arasında eşleşmeden görüntüye p95 31,1 ms (sınır 200), tuştan görüntüye p95 158,1 ms, 1 Hz güncelleme p95 32,5 ms (sınır 100). Ölçüm aracının denemesidir, kurulu adayın kabulü yerine geçmez.
+
 ## Kurulum ve kaldırma
 
 Kişisel kullanım için masaüstündeki aynı mühürlü Burn EXE çevrimdışı WebView2 zincirini içerir. Bağımsız MSI önceden mevcut WebView2 Runtime gerektirir. Kurulumdan önce paket SHA-256 değerini manifestle karşılaştır. Windows güvenlik uyarısında paketin gerçek imza ve köken durumunu kontrol et. Normal kaldırmada Windows'un Yüklü Uygulamalar sayfasından WireVanta'yı kaldır. Varsayılan işlem veriyi korur. Testte açık veri silme senaryosu yalnız yedek ve sahiplik doğrulamasıyla çalıştırılır.

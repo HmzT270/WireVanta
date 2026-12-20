@@ -31,7 +31,7 @@ Geçmiş FAIL, NOT RUN ve BLOCKED sonuçları ile PASS ölçümleri [Phase 13 ra
 
 ## WireVanta 1.1.0 aday kabulü
 
-Üretim durumu **BLOCKED · proje sahibinin release kararı bekleniyor**. Güncel aday `1cc46b4` aşağıdaki ilk alt bölümdedir. İlk tablo `b6f933b4b15fd5db0c5ae9ef479c72a9e6b76c77` adayının tarihsel sonuçlarını korur. `9e73a01` ve `e64ae70` ayrı tarihsel mühür kayıtlarıdır. v1.0.0 tarihsel kayıtları yukarıdadır.
+Üretim durumu **BLOCKED · zorunlu host kabulleri açık**. Güncel aday `ac03bec` aşağıdaki ilk alt bölümdedir. `6e4f60e` ve `1cc46b4` önceki adaylardır. İlk tablo `b6f933b4b15fd5db0c5ae9ef479c72a9e6b76c77` adayının tarihsel sonuçlarını korur. `9e73a01` ve `e64ae70` ayrı tarihsel mühür kayıtlarıdır. v1.0.0 tarihsel kayıtları yukarıdadır.
 
 | Kontrol | v1.1.0 durumu | Gereken kanıt |
 |---|---|---|
@@ -53,7 +53,25 @@ Bağlayıcı süreler, sınırlar ve geçmiş kanıtlar [v1.1.0 planında](../ro
 
 Mühürlü yerel aday `b6f933b4b15fd5db0c5ae9ef479c72a9e6b76c77` kaynaklarından üretilmiştir. Paket dosya zinciri ile yükseltme ve onarım sonrasında kurulu EXE baytları doğrulanmıştır. Zorunlu açık kabuller ve `artifacts/releases/1.1.0` aktarımı bekliyor. [Phase 19 sonuçları ve hash'ler](../roadmap/reports/phase-19-report.md)
 
-### Güncel mühürlü aday (`1cc46b4`)
+### Güncel mühürlü aday (`ac03bec`)
+
+Kaynak `ac03becdd0074cd0a06b4dedc658d7ee090ed57b`, mühür SHA-256 `6F572B73A74C168E9C93A94492613535C645D62AE2C80A72B379761ACB0F36F6`. Burn `1A013355CE375AFE950B6B7C4493D0C2D4A41071D048C844CAA62B11E7C6E677`, MSI `17AE726542A3850EBAC86824A334D5E4147F26535A7E2B0520225A7F4FCEC259`, `WireVanta.Desktop.exe` `4A555A4F85A1929B8A4D15CA0C9834967CE94DBB74C6BE0945BCE7BAF20AFCA2`, `WireVanta.Service.exe` `87895C3E7D42341085AFF3567D303F13DDC27B772F3FF19C29C91850789D8989`. Tüm dosyalar `NotSigned`.
+
+| Kabul | Durum | Kanıt veya engel |
+|---|---|---|
+| Hizmet ölçümleri: Idle, Normal, soak 3.600 sn, yüksek yük, uyku/devam, VPN, GPO, kullanıcı yalıtımı | `1cc46b4` kanıtı geçerli | Hizmet ikilileri yalnız derleme kimliğinde farklı. [Etki analizi](../roadmap/reports/phase-19-report.md#20-aralık-2026--c983ad3-ve-6e4f60e-adayları-klavye-ve-ekran-okuyucu-kusurları) |
+| Runtime bulunmayan Windows 11'de çevrimdışı kurulum | PASS | [Ayrıntı](../roadmap/reports/phase-19-report.md#20-aralık-2026--ac03bec-güncel-aday-hizmet-kurtarma-ve-kurulum-yaşam-döngüsü) |
+| Yalnız klavye, Narrator, Windows teması | PASS · `6e4f60e` kanıtı geçerli | 18/18, 17/17 ve 4/4. Arayüz dosyaları iki adayda bayt düzeyinde aynı. [Ayrıntı](../roadmap/reports/phase-19-report.md#20-aralık-2026--6e4f60e-klavye-narrator-ve-windows-teması) |
+| Gerçek indirme, Mark of the Web, SmartScreen | PASS · gözlem, `6e4f60e` | Edge ve Windows uyarıları çıktı, yayımcı bilinmiyor. [Ayrıntı](../roadmap/reports/phase-19-report.md#20-aralık-2026--6e4f60e-gerçek-indirme-mark-of-the-web-ve-smartscreen) |
+| Kurulum yaşam döngüsü | PASS | [Ayrıntı](../roadmap/reports/phase-19-report.md#20-aralık-2026--ac03bec-güncel-aday-hizmet-kurtarma-ve-kurulum-yaşam-döngüsü) |
+| Authenticode | Onaylı kapsam istisnası | İmzasız dağıtım, 18 Aralık 2026 kullanıcı kararı. PASS sayılmaz |
+| Ana Windows kurulumu, Desktop kaynak ve süre ölçümleri | NOT RUN | Yönetici onayı ve yeni Windows oturumu gerekir |
+| 1.000 satır p95 ≤200 ms, 1 Hz güncelleme p95 ≤100 ms | NOT RUN | Ana Windows kurulumundan sonra |
+| Native 4K ve 2560×1440 monitör | NOT RUN | 4K monitör bağlı değil |
+| 4 UDP sıra hücresi | FAIL · `1cc46b4`, Hyper-V alım yolu | Neden doğrulaması ve yeniden koşu ana Windows kurulumundan sonra |
+| `artifacts/releases/1.1.0` aktarımı, tag ve GitHub Release | BLOCKED | Yukarıdaki açık maddeler |
+
+### Önceki mühürlü aday (`1cc46b4`)
 
 Kaynak `1cc46b42ffa859a077b2543f3691353ec9faf163`, mühür SHA-256 `B56A061460F68BF2D2181D7CFD8443A3C5025AFCE82CBBABD976076B1C4EB9BA`. Burn `A8BB4716D55485A9EF2D52D62112EC7D760FAD6DDA5977DAAAFDBFCF521C736E`, MSI `C0FBDE7D75803BC288B57F6AFAAFF1F784FEEDC8B3CDE8D22BA63DDC6A0E0219`, `WireVanta.Desktop.exe` `1D6E0CF6A5BF39784A43AC2F5BED0A811A68421AE921FC06ED6B6728EC910F8A`, `WireVanta.Service.exe` `F62193007F3BE7AE618959E98B36DE4BDAFC265DE7EE38D6B1EF8AE5DE8D3048`. Tüm dosyalar `NotSigned`.
 

@@ -16,8 +16,9 @@ WireVanta 1.1.0 paketleri ve uygulama dosyaları **Authenticode ile imzalanmamı
 
 Bunun sonuçları:
 
-- İnternetten indirilen dosyada Windows SmartScreen "Windows bilgisayarınızı korudu" uyarısı gösterebilir. Yayımcı "Bilinmeyen yayımcı" görünür.
-- UAC penceresinde yayımcı adı yerine "Bilinmeyen yayımcı" yazar.
+- Edge indirme sonunda "yaygın olarak indirilen bir dosya değil" uyarısı gösterir. Dosyayı tutmak için "Sakla", ardından "Yine de sakla" seçilir.
+- Windows SmartScreen dosya açılırken "Windows kişisel bilgisayarınızı korudu" penceresini gösterebilir. Yayımcı "Bilinmeyen yayıncı" görünür. Edge'de "Yine de sakla" seçildiyse bu ikinci pencere çıkmayabilir.
+- UAC penceresinde yayıncı "Bilinmiyor" görünür.
 - Dosyanın kaynağını doğrulamanın tek yolu aşağıdaki hash kontrolüdür. Hash eşleşmiyorsa dosyayı çalıştırmayın.
 
 Kurmadan önce PowerShell'de hash'i kontrol edin:
@@ -53,11 +54,10 @@ MSI ile sessiz kurulum: `msiexec /i WireVanta-1.1.0-win-x64.msi /qn`
 Aşağıdaki kabuller bu sürüm için tamamlanmadı. Bu maddeler test edilmiş sayılmaz:
 
 - Hyper-V sanal ağında UDP sıra sayaçları sapma gösterdi. Gerçek ağ kartında UDP sırası, fiziksel ağ kartı doğruluğu ve bağımsız eş bilgisayarla ölçüm yapılmadı.
-- WebView2 Runtime bulunmayan Windows'ta çevrimdışı kurulum tamamlanmadı. Burn gömülü WebView2 Runtime'ı ağsız kurdu, fakat test edilen yamasız Windows Server 2022 eşi .NET 10 ikililerini çalıştıramadığı için WireVanta MSI temiz geri alındı.
-- %200 DPI ve UI Automation adlandırması sanal 3840×2160 görüntüde doğrulandı. Fiziksel 4K ve 2560×1440 monitör, ekran okuyucunun sesli çıktısı, yalnız klavyeyle tam gezinme ve Windows Sistem temasının canlı takibi doğrulanmadı.
-- Trafik sıfırken canlı hız grafiğinin dikey ekseninde etiketler tekrarlanır ("1 B/s" üç kez). Görseldir, ölçümü etkilemez.
-- Paketler imzasızdır, SmartScreen uyarısı beklenir. SmartScreen davranışı gerçek indirme kökeninden gözlenmedi.
+- Fiziksel 4K ve 2560×1440 monitör. %200 DPI sanal 3840×2160 görüntüde doğrulandı.
+- 1.000 bağlantılık tabloda ekran güncelleme süresi.
+- Paketler imzasızdır, SmartScreen uyarısı beklenir.
 
-Bu adayda doğrulananlar: 3.600 sn soak, gerçek uyku/devam, iki turlu gerçek WireGuard VPN, güvenlik duvarı GPO kısıtlaması, Readers dışı kullanıcı reddi, ağsız Burn kurulumu (WebView2 Runtime mevcut Windows 11), Idle ve Normal süreli ölçümler, yüksek yükte kayıpsız ölçüm.
+Doğrulananlar: WebView2 Runtime bulunmayan Windows 11'de ağsız kurulum, yalnız klavyeyle gezinme, Narrator ile gezinme, Windows temasının canlı takibi, GitHub'dan gerçek indirme ve SmartScreen uyarıları. Hizmet kodu değişmediği için önceki adayda ölçülen 3.600 sn soak, uyku/devam, WireGuard VPN, güvenlik duvarı GPO kısıtlaması, kullanıcı yalıtımı, Idle, Normal ve yüksek yük sonuçları geçerlidir.
 
 Ayrıntılı ölçümler ve durumlar: [Phase 19 raporu](../roadmap/reports/phase-19-report.md), [Tamamlama matrisi](../roadmap/completion-matrix.md).
