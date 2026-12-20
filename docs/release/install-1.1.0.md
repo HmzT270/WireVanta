@@ -52,10 +52,12 @@ MSI ile sessiz kurulum: `msiexec /i WireVanta-1.1.0-win-x64.msi /qn`
 
 Aşağıdaki kabuller bu sürüm için tamamlanmadı. Bu maddeler test edilmiş sayılmaz:
 
-- Gerçek Windows uyku/devam sonrası ölçüm sürekliliği doğrulanmadı.
 - Hyper-V sanal ağında UDP sıra sayaçları sapma gösterdi. Gerçek ağ kartında UDP sırası, fiziksel ağ kartı doğruluğu ve bağımsız eş bilgisayarla ölçüm yapılmadı.
-- VPN bağlantısıyla ölçüm bu aday için yeniden test edilmedi. Güvenlik duvarı GPO kısıtlaması ve Readers dışı kullanıcı yalıtımı bu adayda test edildi.
-- WebView2 Runtime bulunmayan temiz Windows'ta çevrimdışı kurulum, %200 DPI, gerçek 4K ekran ve ekran okuyucu erişilebilirliği doğrulanmadı.
-- Paketler imzasızdır, SmartScreen uyarısı beklenir.
+- WebView2 Runtime bulunmayan Windows'ta çevrimdışı kurulum tamamlanmadı. Burn gömülü WebView2 Runtime'ı ağsız kurdu, fakat test edilen yamasız Windows Server 2022 eşi .NET 10 ikililerini çalıştıramadığı için WireVanta MSI temiz geri alındı.
+- %200 DPI ve UI Automation adlandırması sanal 3840×2160 görüntüde doğrulandı. Fiziksel 4K ve 2560×1440 monitör, ekran okuyucunun sesli çıktısı, yalnız klavyeyle tam gezinme ve Windows Sistem temasının canlı takibi doğrulanmadı.
+- Trafik sıfırken canlı hız grafiğinin dikey ekseninde etiketler tekrarlanır ("1 B/s" üç kez). Görseldir, ölçümü etkilemez.
+- Paketler imzasızdır, SmartScreen uyarısı beklenir. SmartScreen davranışı gerçek indirme kökeninden gözlenmedi.
+
+Bu adayda doğrulananlar: 3.600 sn soak, gerçek uyku/devam, iki turlu gerçek WireGuard VPN, güvenlik duvarı GPO kısıtlaması, Readers dışı kullanıcı reddi, ağsız Burn kurulumu (WebView2 Runtime mevcut Windows 11), Idle ve Normal süreli ölçümler, yüksek yükte kayıpsız ölçüm.
 
 Ayrıntılı ölçümler ve durumlar: [Phase 19 raporu](../roadmap/reports/phase-19-report.md), [Tamamlama matrisi](../roadmap/completion-matrix.md).

@@ -29,4 +29,13 @@
 
 ## Aday kabul durumu
 
-Üretim **BLOCKED**. v1.0.0 tarihsel kanıtları ayrı korunur. v1.1.0 için gerçek kurulum, iki hesaplı UAC, yükseltme/rollback ve protokol smoke, süreli performans, uyku/devam, temiz imajda offline runtime, gerçek yüksek çözünürlük ve erişilebilirlik ile SmartScreen kabulleri aday hash'i üzerinden kaydedilir. İmza durumu mühür kaydında gösterilir. Sonuçlar proje üretim kabul belgesinde izlenir.
+Mühürlü aday `1cc46b42ffa859a077b2543f3691353ec9faf163`. v1.0.0 tarihsel kanıtları ayrı korunur.
+
+- **PASS:** veri korumalı kurulum ve yükseltme, resmî Idle 600 sn ve Normal 1.800 sn, 3.600 sn soak (proje sahibinin 19 Aralık 2026 kararıyla v1.1.0 soak kapısı), iki 900 sn yüksek yükte kayıp ve atıf 0, gerçek S3 uyku/devam, iki turlu gerçek WireGuard VPN, güvenlik duvarı GPO kısıtlaması, Readers dışı kullanıcı reddi, LocalService ve sıfır TCP dinleyici, ağsız Burn kurulumu, %200 DPI ve 17 sayfada UI Automation adlandırması.
+- **FAIL (ortam):** Hyper-V eşli matriste 4 UDP sıra hücresi. Bağımsız fiziksel eşle ölçülmedi.
+- **BLOCKED:** WebView2 Runtime bulunmayan Windows'ta çevrimdışı kurulum. Yüksek yükte TCP kararları host geneli yeniden iletim sayacı nedeniyle ortam BLOCKED, ürün metrikleri geçti.
+- **NOT RUN:** gerçek indirme kökeninden SmartScreen gözlemi.
+- **Onaylı kapsam istisnası:** Paketler Authenticode imzasız dağıtılır. İmza testi PASS sayılmaz.
+- **Bilinen görsel kusur:** trafik sıfırken canlı hız grafiği ekseninde tekrarlanan etiket.
+
+Ayrıntılar proje üretim kabul belgesinde ve Phase 19 raporunda izlenir.

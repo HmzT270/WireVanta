@@ -31,7 +31,7 @@ Geçmiş FAIL, NOT RUN ve BLOCKED sonuçları ile PASS ölçümleri [Phase 13 ra
 
 ## WireVanta 1.1.0 aday kabulü
 
-Üretim durumu **BLOCKED**. İlk tablo `b6f933b4b15fd5db0c5ae9ef479c72a9e6b76c77` adayının tarihsel sonuçlarını korur. `9e73a01` ve güncel `e64ae70` ayrı mühür kayıtlarıdır. v1.0.0 tarihsel kayıtları yukarıdadır.
+Üretim durumu **BLOCKED · proje sahibinin release kararı bekleniyor**. Güncel aday `1cc46b4` aşağıdaki ilk alt bölümdedir. İlk tablo `b6f933b4b15fd5db0c5ae9ef479c72a9e6b76c77` adayının tarihsel sonuçlarını korur. `9e73a01` ve `e64ae70` ayrı tarihsel mühür kayıtlarıdır. v1.0.0 tarihsel kayıtları yukarıdadır.
 
 | Kontrol | v1.1.0 durumu | Gereken kanıt |
 |---|---|---|
@@ -53,6 +53,26 @@ Bağlayıcı süreler, sınırlar ve geçmiş kanıtlar [v1.1.0 planında](../ro
 
 Mühürlü yerel aday `b6f933b4b15fd5db0c5ae9ef479c72a9e6b76c77` kaynaklarından üretilmiştir. Paket dosya zinciri ile yükseltme ve onarım sonrasında kurulu EXE baytları doğrulanmıştır. Zorunlu açık kabuller ve `artifacts/releases/1.1.0` aktarımı bekliyor. [Phase 19 sonuçları ve hash'ler](../roadmap/reports/phase-19-report.md)
 
+### Güncel mühürlü aday (`1cc46b4`)
+
+Kaynak `1cc46b42ffa859a077b2543f3691353ec9faf163`, mühür SHA-256 `B56A061460F68BF2D2181D7CFD8443A3C5025AFCE82CBBABD976076B1C4EB9BA`. Burn `A8BB4716D55485A9EF2D52D62112EC7D760FAD6DDA5977DAAAFDBFCF521C736E`, MSI `C0FBDE7D75803BC288B57F6AFAAFF1F784FEEDC8B3CDE8D22BA63DDC6A0E0219`, `WireVanta.Desktop.exe` `1D6E0CF6A5BF39784A43AC2F5BED0A811A68421AE921FC06ED6B6728EC910F8A`, `WireVanta.Service.exe` `F62193007F3BE7AE618959E98B36DE4BDAFC265DE7EE38D6B1EF8AE5DE8D3048`. Tüm dosyalar `NotSigned`.
+
+| Kabul | Durum | Kanıt veya engel |
+|---|---|---|
+| Ana Windows veri korumalı kurulum | PASS | Keep kaldırma ve temiz kurulum, kurulu hash'ler mühürle aynı |
+| Resmî Idle 600 sn ve Normal 1.800 sn | PASS | [Phase 19 raporu](../roadmap/reports/phase-19-report.md#19-aralık-2026--1cc46b4-idle-normal-2-saatlik-süreli-koşu-ve-matris) |
+| Soak 3.600 sn (v1.1.0 kapısı, proje sahibi kararı 19 Aralık 2026) | PASS | `cf3cc76c`, CPU %0,2805, hizmet tepe 75,5 MB, Desktop tepe 156,2 MB. 7.200 sn ek koşu FAIL (host belleği) korunur |
+| 24 hücreli matris | PARTIAL | 20 PASS, 4 UDP sıra FAIL (Hyper-V alım yolu). Bağımsız fiziksel eşle ölçülmedi |
+| 2 × 900 sn yüksek yük | PASS · ürün metrikleri / BLOCKED · TCP kararı | Kayıp 0, atıf 0, Dashboard p95 127/194 ms. Host geneli TCP yeniden iletim sayacı ortam BLOCKED |
+| Gerçek S3 uyku/devam | PASS | `82a62e03`, 75,0 sn uyku, eş trafiği önce ve sonra 4/4 |
+| Temiz Windows 11 konuğu: ağsız Burn, LocalService, 0 dinleyici, GPO, Readers yalıtımı | PASS | Yabancı aynı adlı grupla negatif kurulum 1603 ve temiz geri alma PASS |
+| Gerçek WireGuard VPN | PASS | İki tur, ETW fark %0,00, kayıp 0, eş makbuzu, IPC 1.12 ready |
+| %200 DPI, sanal 4K, UI Automation | PASS / PARTIAL | 17 sayfada adsız etkileşimli denetim 0. Fiziksel 4K, sesli ekran okuyucu ve yalnız klavye doğrulanmadı. Grafik ekseninde görsel etiket tekrarı bilinen kusur |
+| Runtime bulunmayan Windows'ta çevrimdışı kurulum | BLOCKED | Gömülü WebView2 Runtime ağsız kuruldu. Yamasız Server 2022 eşi .NET 10 çalıştıramadı, MSI 1603 ve temiz geri alma |
+| Authenticode | Onaylı kapsam istisnası | İmzasız dağıtım, 18 Aralık 2026 kullanıcı kararı. PASS sayılmaz |
+| SmartScreen | NOT RUN | Gerçek indirme kökeni gerekir |
+| `artifacts/releases/1.1.0` aktarımı, tag ve GitHub Release | BLOCKED | Proje sahibinin açık maddeleri bilerek onaylaması gerekir |
+
 ### Önceki mühürlü aday (`9e73a01`)
 
 Kaynak `9e73a0110163fb8107ba9ad09c2432973c86d039`, mühür SHA-256 `46B6666A32459C28357EA5AD278E027EE7627B158045CD4E48034DA5977CD881`. Önceki adayın paketleri ve Windows sonuçları kendi kimliğini korur. [Önceki paket dosyaları ve hash'ler](../roadmap/reports/phase-19-report.md)
@@ -71,7 +91,7 @@ Kaynak `9e73a0110163fb8107ba9ad09c2432973c86d039`, mühür SHA-256 `46B6666A3245
 | SmartScreen ve imza | NOT RUN · NotSigned | SmartScreen gerçek dosya kökeni ve mevcut güvenlik politikasıyla gözlemlenecek. WireVanta MSI, Burn ve uygulama EXE'leri imzasız |
 | `artifacts/releases/1.1.0` aktarımı | BLOCKED | Zorunlu üretim kabulleri açık |
 
-### Güncel mühürlü aday
+### Önceki mühürlü aday (`e64ae70`)
 
 Kaynak `e64ae705d15b365089e266874ac1d29d3e12528a`, mühür SHA-256 `560E288459F4D50BD0387E5DDB19AE1511772E4BFEC620B2B702EB264A2344DB`. [Aday dosyaları ve hash'ler](../roadmap/reports/phase-19-report.md#aday-bütünlüğü-ve-kimliği)
 

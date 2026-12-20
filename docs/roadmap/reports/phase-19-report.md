@@ -1065,7 +1065,52 @@ Kayıtlı oturumdaki WireVanta-Test (Windows 11 Pro 26300, VirtualBox) önce anl
 | Readers üyesi standart kullanıcı | PASS. Üyelikten sonraki yeni oturumda grup belirteçte, sağlık `ready`, IPC 1.12 |
 | Desktop açılışı | PASS. Kurulu Desktop konukta WebView2 ile açıldı ve 17 rotalı gezinmeyi gösterdi. Readers üyesi olmayan, yükseltilmemiş yönetici oturumunda "Bağlantı yok" görünür, bu beklenen erişim durumudur |
 
-VPN regresyonu bu adayla koşulmadı (NOT RUN). Eski WireVanta-Peer kayıtlı oturumu korunmak için açılmadı. Runtime bulunmayan Windows'ta çevrimdışı kurulum NOT RUN: Windows Server Lab konuğunda oturum açılamadı, parola kabul edilmedi. Bu konuk da anlık görüntüden aynı durumuna geri döndürüldü.
+VPN regresyonu bu adayla koşulmadı (NOT RUN). Eski WireVanta-Peer kayıtlı oturumu korunmak için açılmadı. Runtime bulunmayan Windows'ta çevrimdışı kurulum NOT RUN: Windows Server Lab konuğunda oturum açılamadı, parola kabul edilmedi. Bu konuk da anlık görüntüden aynı durumuna geri döndürüldü. VPN regresyonu daha sonra Peer-02 ile koşuldu, sonucu aşağıdadır.
+
+### 19–20 Aralık 2026 — `1cc46b4` gerçek WireGuard VPN regresyonu
+
+**PASS · İki bağlanma/ayrılma turu.** WireVanta-Test (kurulu `1cc46b4`, hizmet PID 9520) ile WireVanta-Peer-02 (Windows 11, izole iç ağ 192.168.77.0/24) arasında depodaki `Invoke-Phase13WireGuard.ps1` akışıyla gerçek WireGuard tüneli kuruldu. Anahtar değişimi yalnız açık anahtarlarla yapıldı. Yönetici adımları her iki konukta Windows UAC penceresinin konsoldan onaylanmasıyla yükseltildi. Ham kanıt Git dışında `artifacts/phase19-physical/vpn-1cc46b4`.
+
+| Kontrol (her iki tur) | Sonuç |
+|---|---|
+| El sıkışma | Bağlanmadan sonra 4 sn içinde taze el sıkışma (`wg show latest-handshakes` ≤30 sn) |
+| Rota | Tünel arabirimi 22 üzerinden `10.77.0.1/32` ve `10.77.0.2/32`, uç nokta rotası tünelde |
+| Tünel içi trafik (IPv4) | TCP 262.144 B ve UDP 32.768 B. ETW gönderilen = alınan = socket baytları, fark %0,00, kayıp 0. Tur 2'de adaptör sayaçları rx 281 / tx 285 paket |
+| Bağımsız eş makbuzu | Peer-02 `--peer-server` iki turda da alınan baytları doğruladı (`peer-verified` PASS) |
+| Hizmet sağlığı | Bağlıyken ve ayrıldıktan sonra üretim pipe `ready`, IPC 1.12 |
+| Hizmet sürekliliği | Hizmet PID 9520 ve oluşturma zamanı iki turda değişmedi |
+| Temizlik | İki uçta WireGuard kaldırıldı, koşuya ait kural 0, tünel adaptörü 0 |
+
+IPv6 tünel adresi tanımlanmadığı için ölçüm aracı IPv6 satırını "onaylı eş adresi yok" diye BLOCKED yazdı. VPN kabulü IPv4 tünel trafiğini kapsar. IPv6 doğruluğu matris ve yüksek yük koşularında ayrıca ölçüldü.
+
+Son geçişten önce beş deneme ürün dışı nedenlerle tamamlanmadı, kayıtları kanıt dizininde korunur:
+
+| Konuk saati (UTC) | Durum | Kök neden ve düzeltme |
+|---|---|---|
+| 23.13 | BLOCKED | Peer-02 sistem yürütme ilkesi `Restricted`; VPN betiği yüklenemedi. Çalışan, yalnız kendi süreci için `Bypass` kullanacak şekilde değiştirildi. Sistem ilkesi değiştirilmedi |
+| 23.18 | FAIL (ölçüm ortamı) | Tur 1 PASS. Tur 2'de eş aktarımı zaman aşımına uğradı. Ardından Test tarafındaki temizlik, anlık görüntüde kalmış eski Phase 13 durum dizinlerinin IP adresini beklediği için zaman aşımına düştü. Ön temizlik yalnız canlı tünel hizmeti olan dizinlerle sınırlandı |
+| 23.25, 23.30, 23.36 | FAIL (ölçüm ortamı) | Paketler eşe ulaşıyordu (rx 2–6), fakat eşte bağlantı kurulmadı. Kök neden: eşteki dinleyici ilk çalıştığında Windows güvenlik duvarı "Query User" istemi yanıtlanmadan Public profil için ölçüm aracına özel TCP/UDP **Block** kuralları oluşturmuştu. Block, Allow'u geçersiz kılar. Eş çalışanı yalnız bu ölçüm aracının tam yoluna ait Query User kurallarını kaldırıp koşuya ait, adresle sınırlı program izin kuralı ekleyecek şekilde düzeltildi; koşu sonunda bu kurallar silinir |
+| 23.40 | PASS | İki tur da yukarıdaki gibi geçti |
+
+Ürün kodu, kabul ölçütleri ve eşikler değişmedi. Peer-02'ye özel kopya betikte eş kural süzgecinde arabirim adı yerine adres kullanıldı ve tanılama satırları eklendi. Depodaki betik değişmedi.
+
+**Ortam kaydı.** VPN koşusu için WireVanta-Test kayıtlı oturumundan sürdürüldü, öncesinde geçici anlık görüntü alınmadı. Koşu sonunda konuk "WireVanta Phase 19 pre-acceptance 20261205-133514" anlık görüntüsüne döndürüldü ve kapalı durumda. 14 Aralık 2026 tarihli önceki kayıtlı oturum geri getirilemez. İlgili `.sav` dosyası artık hiçbir duruma bağlı değil ve diski sıfırlandı, dosya silinmedi. Peer-02'nin anlık görüntüsü yok. Ölçüm dosyaları ve zamanlanmış görev kaldırıldı, WireGuard ve kural kalıntısı olmadığı doğrulandı, ardından kayıtlı duruma alındı. Eski WireVanta-Peer kayıtlı oturumu açılmadı.
+
+### 20 Aralık 2026 — `1cc46b4` %200 DPI, 4K ve erişilebilirlik
+
+**PASS · Kurulu Desktop'ta %200 ölçek ve UI Automation adlandırması.** WireVanta-Test'te `WireVantaAdmin` Readers grubuna eklendi, kullanıcı ölçeği %200 (LogPixels 192) yapıldı, oturum kapatılıp yeniden açıldı. VirtualBox görüntü modu 3840×2160 olarak ayarlandı. Bu sanal bir 4K çıkış, fiziksel 4K monitör değil. Ham kanıt ve ekran görüntüleri Git dışında `artifacts/phase19-physical/ui-1cc46b4`.
+
+| Kontrol | Sonuç |
+|---|---|
+| Pencere DPI | `GetDpiForWindow` = 192 (%200). Büyütülmüş pencere 3866×2090 fiziksel piksel, metin ve simgeler keskin, taşma yok |
+| Erişim | Readers üyesi, yükseltilmemiş oturumda Desktop "Bağlı" ve "Ölçüm etkin" gösterdi |
+| UI Automation, ilk sayfa | 96 öğe, görünür 31 etkileşimli denetim, adsız 0 |
+| 17 gezinme sayfası | Genel bakış'tan Hakkında'ya kadar 17 girişin her biri UIA ile çağrıldı. Her sayfada görünür etkileşimli denetimlerin (19–31) adsız sayısı 0 |
+| Ekran okuyucu | Narrator Desktop ön plandayken başladı. Desktop yanıt vermeyi sürdürdü. Narrator kendi kısayoluyla kapatıldı. Sesli çıktı gözlenmedi |
+
+Bilinen görsel kusur: trafik sıfırken canlı hız grafiğinin dikey ekseni "1 B/s" etiketini üç, "0 B/s" etiketini iki kez gösteriyor. ECharts tüm değerler sıfırken ekseni 0–1 aralığına 0,25 adımla bölüyor. `formatBytes` bayt değerlerini ondalıksız yazdığı için etiketler yuvarlanıp tekrarlanıyor. Veri ve ölçüm doğru, trafik geldiğinde etiketler normal. Düzeltme (`minInterval: 1`) ürün kodu değişikliği olduğundan yeni aday ve yeniden kabul gerektirir. `1cc46b4`'te bilinen kusur olarak kayıtlıdır.
+
+Doğrulanmayanlar: fiziksel 4K ve 2560×1440 monitör, Narrator'ın sesli okuması, yalnız klavyeyle tam gezinme ve Windows Sistem temasının canlı takibi.
 
 ## Kurulum ve kaldırma
 
