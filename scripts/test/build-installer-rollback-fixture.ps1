@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string] $Release = 'artifacts/releases/1.0.0', [ValidateSet('1.0.0','1.1.0')][string] $ProductVersion = '1.0.0')
+param([string] $Release = 'artifacts/releases/1.0.0', [ValidateSet('1.0.0','1.1.0','1.1.1')][string] $ProductVersion = '1.0.0')
 
 $ErrorActionPreference = 'Stop'
 & (Join-Path $PSScriptRoot 'test-release-package.ps1') -Release $Release -ProductVersion $ProductVersion

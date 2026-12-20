@@ -103,17 +103,23 @@ test('cancels the exact active operation and skips already-aborted calls', async
   expect(native.postMessage).toHaveBeenCalledTimes(2);
 });
 
-test('allows user confirmation time and cancels an unanswered native request', async () => {
-  vi.useFakeTimers();
-  const native = mockNative();
-  const pending = requestNative('firewall.request', z.unknown());
-  const result = expect(pending).rejects.toThrow('UNAVAILABLE');
-  await vi.advanceTimersByTimeAsync(5_500);
-  expect(native.postMessage).toHaveBeenCalledTimes(1);
-  await vi.advanceTimersByTimeAsync(117_500);
-  await result;
-  expect(native.postMessage).toHaveBeenNthCalledWith(2, {
-    ...native.postMessage.mock.calls[0][0],
-    type: 'cancel',
-  });
-});
+test.each([
+  ['firewall.request', 5_500, 123_000],
+  ['report.export', 123_000, 903_000],
+] as const)(
+  'allows user decision time for %s and cancels an unanswered native request',
+  async (operation, stillOpen, limit) => {
+    vi.useFakeTimers();
+    const native = mockNative();
+    const pending = requestNative(operation, z.unknown());
+    const result = expect(pending).rejects.toThrow('UNAVAILABLE');
+    await vi.advanceTimersByTimeAsync(stillOpen);
+    expect(native.postMessage).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(limit - stillOpen);
+    await result;
+    expect(native.postMessage).toHaveBeenNthCalledWith(2, {
+      ...native.postMessage.mock.calls[0][0],
+      type: 'cancel',
+    });
+  },
+);

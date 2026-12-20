@@ -116,11 +116,12 @@ export function requestNative<T>(
         webview.postMessage({ ...message, type: 'cancel' });
         reject(new Error('UNAVAILABLE'));
       },
-      operation === 'firewall.request' ||
-        operation === 'report.export' ||
-        operation === 'desktop.readers.request'
-        ? 123000
-        : 5500,
+      operation === 'report.export'
+        ? 903000
+        : operation === 'firewall.request' ||
+            operation === 'desktop.readers.request'
+          ? 123000
+          : 5500,
     );
     webview.addEventListener('message', receive);
     signal?.addEventListener('abort', abort, { once: true });

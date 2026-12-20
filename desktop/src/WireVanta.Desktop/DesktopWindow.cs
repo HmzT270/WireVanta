@@ -269,7 +269,13 @@ internal sealed class DesktopWindow : Window
             return;
         }
 
-        using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(operation is "firewall.request" or "report.export" or "desktop.readers.request" ? 122 : 5));
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(operation switch
+        {
+            // The limit includes the time the user spends in the save dialog.
+            "report.export" => 900,
+            "firewall.request" or "desktop.readers.request" => 122,
+            _ => 5
+        }));
         pending.Add(requestId, cancellation);
         try
         {

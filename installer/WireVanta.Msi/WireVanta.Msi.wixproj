@@ -6,6 +6,7 @@
         <Cultures>en-us;de-de;tr-tr</Cultures>
         <ProductCode Condition="'$(InstallerVersion)' == '1.0.0'">{E0AFDF75-96FC-4960-8C1B-0B56EB77CFC6}</ProductCode>
         <ProductCode Condition="'$(InstallerVersion)' == '1.1.0'">{A186B0AC-0BB2-4233-8A18-F846F64AA431}</ProductCode>
+        <ProductCode Condition="'$(InstallerVersion)' == '1.1.1'">{DA9508D6-97CF-4BD2-B51C-6227FAE72FCA}</ProductCode>
         <ProductCode Condition="'$(ProductCode)' == ''">*</ProductCode>
         <ReleaseLifecycle Condition="'$(InstallerVersion)' == '1.0.0' Or '$(InstallerVersion)' == '$(WireVantaProductVersion)'">yes</ReleaseLifecycle>
         <ReleaseLifecycle Condition="'$(ReleaseLifecycle)' == ''">no</ReleaseLifecycle>

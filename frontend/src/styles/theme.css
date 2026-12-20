@@ -685,6 +685,7 @@ p {
   font-variant-numeric: tabular-nums;
 }
 .connection-endpoint {
+  text-align: start;
   white-space: normal;
   overflow-wrap: anywhere;
 }
@@ -1002,6 +1003,9 @@ p {
   overflow-wrap: anywhere;
   hyphens: auto;
 }
+.anomaly-panel .data-table td[data-numeric='true'] {
+  white-space: nowrap;
+}
 .anomaly-panel .data-table {
   min-width: 520px;
 }
@@ -1085,6 +1089,9 @@ p {
   border-top: 1px solid var(--line);
   padding: 14px 0;
 }
+.setting-row:has(> select) {
+  flex-wrap: wrap;
+}
 .setting-row:first-of-type {
   margin-top: 18px;
 }
@@ -1093,7 +1100,8 @@ p {
 }
 select {
   min-width: 148px;
-  max-width: 58%;
+  max-width: 100%;
+  text-overflow: ellipsis;
   color: var(--text);
   border: 1px solid var(--control-line);
   border-radius: 4px;

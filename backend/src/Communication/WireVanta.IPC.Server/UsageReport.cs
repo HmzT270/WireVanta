@@ -34,7 +34,8 @@ public static class UsageReport
                 .Append(Number(point.Download)).Append(',').Append(Number(point.Upload)).Append(',')
                 .Append(Number(point.RecordedMinutes)).Append("\r\n");
         }
-        return Encoding.UTF8.GetBytes(text.ToString());
+        // Excel reads a CSV file without a byte order mark in the ANSI code page.
+        return [.. Encoding.UTF8.Preamble, .. Encoding.UTF8.GetBytes(text.ToString())];
     }
 
     private static string Time(long timestamp) =>

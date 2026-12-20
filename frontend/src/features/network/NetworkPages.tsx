@@ -433,7 +433,12 @@ export function QualityPage() {
               <div>
                 <span>{t('timeoutRate')}</span>
                 <strong className="mono">
-                  {format(quality.timeoutPercent, '%')}
+                  {quality.timeoutPercent === undefined
+                    ? '—'
+                    : new Intl.NumberFormat(i18n.language, {
+                        style: 'percent',
+                        maximumFractionDigits: 1,
+                      }).format(quality.timeoutPercent / 100)}
                 </strong>
               </div>
             </div>

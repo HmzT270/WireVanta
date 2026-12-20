@@ -88,6 +88,54 @@ public sealed class AttributionBurstTests(ITestOutputHelper output)
         }
     }
 
+    [Theory]
+    [InlineData(490)]
+    [InlineData(2_293)]
+    [InlineData(3_596)]
+    [InlineData(6_816)]
+    [InlineData(17_767)]
+    public void HistoricalOverflowVolumesSurviveAPausedReader(int historicalLoss)
+    {
+        // Builds up to 27309db dropped every traffic event above 15,360 queued entries at once. The same
+        // excess volume must now wait for a reader that is held for 500 ms.
+        const int trafficLimit = 15_360;
+        const int pid = int.MaxValue;
+        const uint payload = 1_400;
+        var count = trafficLimit + historicalLoss;
+        var now = DateTime.UnixEpoch.AddMinutes(1);
+        using var held = new ManualResetEventSlim();
+        using var entered = new ManualResetEventSlim();
+        var armed = 0;
+        using var trace = new ApplicationMeterTests.TraceSession
+        {
+            OnLossRead = () =>
+            {
+                if (Interlocked.Exchange(ref armed, 0) == 0) return;
+                entered.Set();
+                held.Wait(TimeSpan.FromMilliseconds(500));
+            }
+        };
+        using var meter = new ApplicationMeter(_ => trace, continuous: true);
+        meter.Start();
+        ApplicationMeterTests.WriteProcess(meter, pid, now, now, "history");
+        Assert.True(SpinWait.SpinUntil(() => Read(meter, "processed") == 1, TimeSpan.FromSeconds(3)));
+        Volatile.Write(ref armed, 1);
+        Span<byte> packet = stackalloc byte[8];
+        BinaryPrimitives.WriteInt32LittleEndian(packet, pid);
+        BinaryPrimitives.WriteUInt32LittleEndian(packet[4..], payload);
+        meter.ObserveNetwork(42, 42, 0, packet, now);
+        Assert.True(entered.Wait(TimeSpan.FromSeconds(3)));
+        for (var i = 1; i < count + 512; i++)
+            meter.ObserveNetwork(42, 42, 0, packet, now);
+        meter.Dispose();
+        var frame = meter.Drain();
+        Assert.Equal(0, frame.QueueLost);
+        Assert.Equal(0, Read(meter, "backpressureTimeouts"));
+        Assert.True(Read(meter, "backpressureWaits") > 0);
+        Assert.Equal(trafficLimit, Read(meter, "queueHighWater"));
+        Assert.Equal((count + 512L) * payload, frame.Applications.Sum(row => row.Upload));
+    }
+
     [Fact]
     public async Task BackpressureWaitsForTheReaderThenFallsBackToAccountedDrops()
     {

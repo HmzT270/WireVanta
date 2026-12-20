@@ -27,12 +27,10 @@ public static class ServiceHost
 
         builder.Services.AddWindowsService(options => options.ServiceName = ServiceName);
         builder.Logging.ClearProviders();
-        Directory.CreateDirectory(Path.Combine(settings.DataRoot, "Logs"));
+        var logs = Directory.CreateDirectory(Path.Combine(settings.DataRoot, "Logs")).FullName;
         builder.Services.AddSerilog((_, logger) =>
         {
-            logger.WriteTo.File(Path.Combine(settings.DataRoot, "Logs", "wirevanta-.log"),
-                rollingInterval: RollingInterval.Day, fileSizeLimitBytes: 10 * 1024 * 1024,
-                rollOnFileSizeLimit: true, retainedFileCountLimit: 10);
+            ServiceLog.Configure(logger, logs);
             if (!serviceMode)
             {
                 logger.WriteTo.Console(standardErrorFromLevel: Serilog.Events.LogEventLevel.Warning);

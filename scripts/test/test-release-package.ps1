@@ -44,7 +44,7 @@ function Read-WireVantaMsiRows {
 
 try {
     $identities = Read-WireVantaMsiRows 'SELECT `Property`, `Value` FROM `Property`' 2
-    $productCodes = @{ '1.0.0' = '{E0AFDF75-96FC-4960-8C1B-0B56EB77CFC6}'; '1.1.0' = '{A186B0AC-0BB2-4233-8A18-F846F64AA431}' }
+    $productCodes = @{ '1.0.0' = '{E0AFDF75-96FC-4960-8C1B-0B56EB77CFC6}'; '1.1.0' = '{A186B0AC-0BB2-4233-8A18-F846F64AA431}'; '1.1.1' = '{DA9508D6-97CF-4BD2-B51C-6227FAE72FCA}' }
     $productCode = $productCodes[$ProductVersion]
     if (!$productCode) { throw 'The release requires a registered product identity.' }
     foreach ($required in @("ProductVersion|$ProductVersion", 'ProductLanguage|1033',
