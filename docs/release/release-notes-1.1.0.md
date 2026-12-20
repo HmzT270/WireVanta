@@ -8,6 +8,7 @@
 - Kapanan bir sürecin TCP soketine kapanıştan hemen sonra gelen veri, aynı bağlantının o süreç ömründe açıldığı ve henüz kopmadığı kanıtlanırsa o sürece yazılır. Kanıt yoksa veri Unknown kalır.
 - Desktop, WebView2 JavaScript motorunu bellek boyutunu öne alan ayarla çalıştırır. Uzun süre açık kalan pencere büyük bellekli bilgisayarlarda da Desktop bellek bütçesinde kalır.
 - Canlı hız grafiğinin zaman ekseni en yeni örneğe göre göreli etiketler gösterir ("şimdi", "15 sn. önce", "1 dk. önce"). İpucu mutlak saati göstermeye devam eder. Her saniye yeni saat etiketi üretmek Desktop belleğini saatler içinde büyütüyordu. Grafik açık kaldığında bellek artık sabit kalır.
+- Trafik yokken veya çok düşükken hız grafiğinin dikey ekseni aynı etiketi tekrar etmez. Eksen adımı, etiketin gösterebildiği en küçük değerden (1 B/s, gecikmede 0,1 ms) küçük olamaz.
 - Ağ olaylarını Windows'tan yalnız kullandığı olay kimlikleriyle ister. Yüksek hızlı indirmede kullanılmayan kayıtlar artık hizmet belleğinde ETW tamponu biriktirmez.
 - Birden fazla IPv4/IPv6 varsayılan rota kaydı gösterilir. Kaynak seçimi gerektiğinde kullanıcı adaptörü belirler, seçimi geçici kesintide korunur. Windows'un belirli bir hedef için seçtiği rota ayrı bilgidir.
 
@@ -27,15 +28,7 @@
 - Yerel bağlantı görünümü doğrulanmış hizmet durumunu gösterir. Yeni Readers üyeliğinde hizmeti başlatma talimatı yerine Windows oturum yenileme adımı görünür.
 - Normal kaldırma veri dizinini korur. Açık `WVPURGE=1` seçeneği sahipliği doğrulanan WireVanta verilerini kaldırır. Paylaşılan WebView2 Runtime korunur.
 
-## Aday kabul durumu
+## Bilinen sınırlar ve kabul durumu
 
-Mühürlü aday `1cc46b42ffa859a077b2543f3691353ec9faf163`. v1.0.0 tarihsel kanıtları ayrı korunur.
-
-- **PASS:** veri korumalı kurulum ve yükseltme, resmî Idle 600 sn ve Normal 1.800 sn, 3.600 sn soak (proje sahibinin 19 Aralık 2026 kararıyla v1.1.0 soak kapısı), iki 900 sn yüksek yükte kayıp ve atıf 0, gerçek S3 uyku/devam, iki turlu gerçek WireGuard VPN, güvenlik duvarı GPO kısıtlaması, Readers dışı kullanıcı reddi, LocalService ve sıfır TCP dinleyici, ağsız Burn kurulumu, %200 DPI ve 17 sayfada UI Automation adlandırması.
-- **FAIL (ortam):** Hyper-V eşli matriste 4 UDP sıra hücresi. Bağımsız fiziksel eşle ölçülmedi.
-- **BLOCKED:** WebView2 Runtime bulunmayan Windows'ta çevrimdışı kurulum. Yüksek yükte TCP kararları host geneli yeniden iletim sayacı nedeniyle ortam BLOCKED, ürün metrikleri geçti.
-- **NOT RUN:** gerçek indirme kökeninden SmartScreen gözlemi.
-- **Onaylı kapsam istisnası:** Paketler Authenticode imzasız dağıtılır. İmza testi PASS sayılmaz.
-- **Bilinen görsel kusur:** trafik sıfırken canlı hız grafiği ekseninde tekrarlanan etiket.
-
-Ayrıntılar proje üretim kabul belgesinde ve Phase 19 raporunda izlenir.
+- Paketler Authenticode ile imzalı değildir. Windows SmartScreen indirilen kurulum dosyası için uyarı gösterebilir. Dosyayı çalıştırmadan önce SHA-256 değerini `SHA256SUMS.txt` ile karşılaştırın.
+- Bu dosya mühürlü paketin parçasıdır ve mühürden sonra değişmez. Adayın kimliği, kabul sonuçları ve açık maddeler proje üretim kabul belgesinde ve Phase 19 raporunda izlenir. v1.0.0 tarihsel kanıtları ayrı korunur.

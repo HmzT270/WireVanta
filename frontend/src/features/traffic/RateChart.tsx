@@ -37,6 +37,17 @@ export function relativeLabel(
     : format.format(ago, 'second');
 }
 
+// Labels show whole bytes and at most one decimal for latency. Ticks closer than that
+// precision round to the same text, so an idle chart would repeat "0 B/s" and "1 B/s".
+export function valueAxis(latency: boolean) {
+  return {
+    type: 'value' as const,
+    min: 0,
+    splitNumber: 4,
+    minInterval: latency ? 0.1 : 1,
+  };
+}
+
 export default function RateChart({
   points,
   rate = true,
@@ -168,9 +179,7 @@ export default function RateChart({
             splitLine: { show: false },
           },
       yAxis: {
-        type: 'value',
-        min: 0,
-        splitNumber: 4,
+        ...valueAxis(latency),
         axisLabel: {
           color: muted,
           formatter: valueText,
