@@ -59,7 +59,7 @@ MSI ile sessiz kurulum: `msiexec /i WireVanta-1.1.1-win-x64.msi /qn`
 
 Bu maddeler test edilmiş sayılmaz:
 
-- **Yüksek yükte TCP yeniden iletimi.** 900 sn koşularda WireVanta bütün baytları doğru saydı ve kayıp vermedi. Kabul kuralı test bağlantısında sıfır yeniden iletim ister. Sanal test ağında gönderimde 21.720 bayt, alımda 38 MB yeniden gönderildi. Proje sahibi bu şartı sanal laboratuvar için kapsam istisnası yaptı, gerçek kabloda doğrulanmadı. Alım koşusunda ayrıca 96 bayt kaynağı bilinmeyen Unknown trafik sayıldı.
+- **Yüksek yükte TCP yeniden iletimi.** 900 sn koşularda WireVanta bütün baytları doğru saydı ve kayıp vermedi. Kabul kuralı test bağlantısında sıfır yeniden iletim ister. Sanal test ağında gönderimde 21.720 bayt, alımda 18–38 MB yeniden gönderildi. Proje sahibi bu şartı sanal laboratuvar için kapsam istisnası yaptı, gerçek kabloda doğrulanmadı.
 - **Native 4K monitör.** Gerçek 4K ekranda denenmedi, proje sahibinin kararıyla kabulün dışında. Sanal 3840×2160 görüntü denendi.
 - **İkinci fiziksel bilgisayar.** Ağ ölçümleri fiziksel Windows ile sanal eşler arasında yapıldı.
 - **VPN kapsamı.** WireGuard üzerinde IPv4 trafiği doğrulandı. Kurumsal VPN istemcileri denenmedi.

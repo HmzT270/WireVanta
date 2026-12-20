@@ -1344,6 +1344,8 @@ Düzeltmeler, ölçümler, kuyruk kaybı analizi ve kanıt kayıtları [kapanı�
 
 **FAIL · 900 sn alım, 468 MiB/s, değerlendirici kuralı.** Ürün kaybı, atıf ve adaptör farkı 0. 96 bayt Unknown, kaynağı olan süreç kanıtlanamadı. Eş test bağlantısında 38.037.643 bayt yeniden gönderdi. Eşin sistem sayacı bunu 0 gösterdi, bu yüzden yukarıdaki `1cc46b4` alım PASS kaydı sıfır yeniden iletimi kanıtlamaz.
 
+**PASS · 900 sn alım, temiz ortamda tekrar.** Chrome, Docker ve Spotify kapalıyken Unknown 0, kayıp 0, atıf farkı 0. Eş 18.219.520 bayt yeniden gönderdi, istisna kapsamında. İlk koşunun FAIL kaydı yukarıda korunur.
+
 **Onaylı kapsam istisnası · sıfır yeniden iletim şartı.** Proje sahibinin 21 Aralık kararı, yalnız sanal laboratuvar. PASS sayılmaz.
 
 **PASS · Narrator `12d5715` ve adsız denetim taraması %150/%200 görünüm alanında 17/17.** [Ayrıntı](project-closure-report.md#kabul-sonuçları)

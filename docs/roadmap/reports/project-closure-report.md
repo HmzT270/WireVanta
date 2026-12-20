@@ -2,7 +2,7 @@
 
 20 Aralık 2026. Güncel sürüm [WireVanta 1.1.1](https://github.com/HmzT270/WireVanta/releases/tag/v1.1.1). 00–19 fazlarının tümü kapandı, yeni faz veya sürüm planlanmıyor.
 
-900 saniyelik yüksek yükte ürün ölçümü iki yönde de kayıpsızdır. Test bağlantısında sıfır yeniden iletim şartı sanal ağda sağlanamadı. Proje sahibi 21 Aralık 2026'da bu şartı yalnız sanal laboratuvar için **onaylı kapsam istisnası** yaptı, PASS sayılmaz. 1.1.1 alım koşusu ayrıca değerlendirici kuralıyla **FAIL** kaldı: 96 bayt Unknown sayıldı ve kaynağı olan süreç kanıtlanamadı. [Ayrıntı](#900-sn-gönderim-yükü)
+900 saniyelik yüksek yükte ürün ölçümü iki yönde de kayıpsızdır. Test bağlantısında sıfır yeniden iletim şartı sanal ağda sağlanamadı. Proje sahibi 21 Aralık 2026'da bu şartı yalnız sanal laboratuvar için **onaylı kapsam istisnası** yaptı, PASS sayılmaz. 1.1.1 alım koşusu temiz ortamda tekrarlandı: Unknown 0, bütün ürün ölçütleri sınırlar içinde. İlk koşudaki 96 bayt Unknown tarihsel FAIL olarak korunur. Açık zorunlu kabul maddesi kalmadı. [Ayrıntı](#900-sn-gönderim-yükü)
 
 ## 1.1.1 düzeltme sürümü
 
@@ -47,7 +47,7 @@
 | Dashboard süresi | PASS | p95 yüksüz 82 ms, 1.193 MiB/s gönderim altında 93 ms, sınır 1.500 ms |
 | Tablo süresi | PASS | 1.658 satırda arama sonucu p95 8,5 ms (sınır 200 ms), canlı güncelleme p95 8,4 ms (sınır 100 ms) |
 | Kaynak testleri | PASS | 244 hizmet ve 4 çekirdek .NET testi, 27 Vitest, 43 Playwright. Bağımlılık açığı ve sızan gizli bilgi 0. CI ve CodeQL başarılı |
-| 900 sn alım yükü (468 MiB/s) | FAIL · değerlendirici kuralı | 21 Aralık. Ürün kaybı, atıf ve adaptör farkı 0, kuyruk p95 1 ms, hizmet CPU %0,31, Desktop tepe 134 MB. 96 bayt Unknown sayıldı: tamamı ürünün süreç ömrü dışı sayacına düştü, test ve SSH süreçleri koşu boyunca yaşıyordu ve kullanıcı uygulamaları açıktı. Kaynağı olan süreç kanıtlanamadı. Eş test bağlantısında 38.037.643 bayt yeniden gönderdi (onaylı istisna kapsamında). [Ayrıntı](#900-sn-gönderim-yükü) |
+| 900 sn alım yükü (468 MiB/s) | PASS · ürün ölçütleri, sıfır yeniden iletim onaylı istisna | 21 Aralık, temiz ortam (Chrome, Docker, Spotify kapalı): iki uçta 441.660.211.200 bayt, Unknown 0, atıf farkı 0, adaptör farkı %0,0000003, ETW, kuyruk, yaşam döngüsü ve kalıcılık kaybı 0, kuyruk p95 1 ms, hizmet CPU %0,26, hizmet belleği 80,7 MB, Desktop tepe 201 MB. Eş 18.219.520 bayt yeniden gönderdi, alıcının fazla aldığı bayt bununla aynı. İlk koşu FAIL kaldı: 21 Aralık. Ürün kaybı, atıf ve adaptör farkı 0, kuyruk p95 1 ms, hizmet CPU %0,31, Desktop tepe 134 MB. 96 bayt Unknown sayıldı: tamamı ürünün süreç ömrü dışı sayacına düştü, test ve SSH süreçleri koşu boyunca yaşıyordu ve kullanıcı uygulamaları açıktı. Kaynağı olan süreç kanıtlanamadı. Eş test bağlantısında 38.037.643 bayt yeniden gönderdi (onaylı istisna kapsamında). [Ayrıntı](#900-sn-gönderim-yükü) |
 | 900 sn gönderim yükü (1.193 MiB/s) | Onaylı kapsam istisnası | Ürün kaybı ve atıf farkı 0. Test bağlantısı 21.720 bayt yeniden gönderdi. PASS sayılmaz |
 
 ### 900 sn gönderim yükü
@@ -65,6 +65,7 @@ Alım yönü 20 Aralık'ta koşulamadı: ana bilgisayarın güvenlik duvarı gel
 
 - **Ürün ölçümü sınırlar içinde.** 900 sn, 468 MiB/s, iki uçta 441.659.883.520 bayt. Atıf ve adaptör farkı %0, ETW, kuyruk, yaşam döngüsü ve kalıcılık kaybı 0, kuyruk p95 1 ms. Hizmet CPU %0,31, hizmet belleği 75,9 MB, Desktop tepe 134 MB.
 - **Değerlendirici kuralıyla FAIL: 96 bayt Unknown.** 203. saniyede 72 bayt alım, 617. saniyede 24 bayt alım ve 24 bayt gönderim. Baytların tamamı ürünün süreç ömrü dışı sayacına (`outsideLifetimeBytes`) düştü. Ürün, ağ olayının süreç kimliğini bilinen bir süreç ömrüne bağlayamayınca trafiği tasarım gereği Unknown sayar. Test ve SSH süreçleri koşu boyunca yaşıyordu ve trafikleri doğru süreçlere atandı. Uygulama listesi bütün arayüzleri kapsar ve koşu sırasında Discord, Chrome, ChatGPT, Codex ve Docker açıktı. Unknown baytların test trafiği olmadığı bu kanıtlara dayanır, kaynağı olan süreç ise kanıtlanamadı. Temiz sonuç, kullanıcı uygulamaları kapalıyken tekrar koşu gerektirir.
+- **Temiz ortamda tekrar: ürün ölçütleri PASS.** Chrome, Docker (WSL dahil) ve Spotify kapalıyken, yalnız VS Code, Codex ve Discord açıkken. Eş özgün 4 GB belleğiyle çalıştı. İki uçta 441.660.211.200 bayt, Unknown 0, süreç ömrü dışı bayt 0, atıf farkı 0, kayıp 0, kuyruk p95 1 ms, hizmet CPU %0,26, hizmet belleği 80,7 MB, Desktop tepe 201 MB. Eş 18.219.520 bayt yeniden gönderdi (1.402 hızlı yeniden iletim). Alıcının soket makbuzundan fazla aldığı bayt da tam 18.219.520, yani değerlendiricinin iki uyarısı aynı yeniden iletimdir ve onaylı istisna kapsamındadır. İlk koşudaki 96 bayt, açık kullanıcı uygulamalarının kısa ömürlü süreçlerinden gelmiş olmalıdır. Bu çıkarım koşullar değişince kaybolmasına dayanır, süreç kimliği kanıtlanmadı.
 - **Eş, test bağlantısında 38.037.643 bayt yeniden gönderdi.** 8.561 hızlı yeniden iletim ve 464.265 yinelenen onay görüldü. Kaynak, yük altında paket düşüren ana bilgisayar alım yoludur. Onaylı istisna kapsamındadır.
 - **Eşin sistem sayacı yetersiz kanıt.** Eşin `SegmentsResent` sistem sayacı bu 38 MB'ı 0 gösterdi. `1cc46b4` alım PASS kaydı yalnız bu sayaca dayanıyordu, bu yüzden sıfır yeniden iletimi kanıtlamaz. O kayıt değiştirilmeden durur. Değerlendirici artık iki uçtaki bağlantı sayacını da okur.
 - **Bu koşuda Dashboard süresi ölçülmedi.** Ölçüm betiği menüyü bulamadı. Yük altındaki Dashboard süresi 1.1.1 gönderim koşusunda PASS.
@@ -136,7 +137,7 @@ Bütün kabuller bu pakette ölçülmedi. Bir bölümü önceki iki adayda ölç
 | 12 | Masaüstü deneyimi ve marka | COMPLETED | Native 4K onaylı istisna, NOT RUN |
 | 13 | Kalite, güvenlik, performans | COMPLETED | Ertelenen üç kabul Phase 19'da kapandı |
 | 14 | Windows installer | COMPLETED | 1.0.0 yayımlanmadı, yerini 1.1.0 aldı |
-| 15 | Ölçüm doğruluğu | COMPLETED | 24/24 hücre PASS. Yüksek yükte sıfır yeniden iletim şartı onaylı istisna, 1.1.1 alım FAIL (96 bayt Unknown) |
+| 15 | Ölçüm doğruluğu | COMPLETED | 24/24 hücre PASS. 900 sn yükte ürün ölçütleri iki yönde PASS, sıfır yeniden iletim şartı onaylı istisna |
 | 16 | Arayüz yenilemesi | COMPLETED | 1.1.0'daki iki görsel kusur 1.1.1'de düzeltildi |
 | 17 | İşlevsel iyileştirmeler | COMPLETED | |
 | 18 | Kurulum deneyimi | COMPLETED | Paketler onaylı istisnayla imzasız |
@@ -149,7 +150,7 @@ Bütün kabuller bu pakette ölçülmedi. Bir bölümü önceki iki adayda ölç
 | 24 hücreli trafik matrisi | **PASS · 24/24** | 20 hücre `1cc46b4` ve Hyper-V eşi, dört UDP eş → ana bilgisayar hücresi `ac03bec` ve VirtualBox eşi. Son koşuların tümünde kayıp ve Unknown 0. Hyper-V'deki dört UDP sıra FAIL'i tarihsel kayıttır, sırayı Hyper-V alım yolu bozuyordu |
 | 25 MiB/s hedefi | **PASS · 8/8 hücre** | TCP ve UDP, IPv4 ve IPv6, iki yön: 24,999–25 MiB/s. UDP'nin eş → ana bilgisayar yönünde eşte jumbo çerçeve kullanıldı, standart çerçeveyle sanal yol 10,3 MiB/s'de doyuyordu |
 | FIFO olay kaybı | **PASS · kayıp 0** | 3.600 sn soak, iki 900 sn koşu, 24 hücre ve trafik çeşitleri. Önceki adaylardaki 490, 2.293, 3.596, 6.816 ve 17.767 olaylık kayıpların mekanizması [1.1.1 çalışmasında](#tarihsel-kuyruk-kayıpları) bulundu ve bu kodda zaten düzeltilmişti. O anki trafik patlamalarının kaynağı bilinmiyor |
-| 900 sn çift yönlü yüksek yük | **Ürün ölçümü kayıpsız. Sıfır yeniden iletim şartı onaylı istisna. 1.1.1 alım FAIL (96 bayt Unknown)** | 1.1.1: [ayrıntı](#900-sn-gönderim-yükü). Aşağısı 1.1.0 kaydıdır. `1cc46b4` alım 468 MiB/s, 441.657.589.760 bayt. "Gönderen eşte yeniden iletim 0" sonucu eşin sistem sayacına dayanır, bu sayaç 1.1.1 koşusunda 38 MB yeniden iletimi göremedi. Gönderim 1.193 MiB/s, 1.125.843.271.680 bayt iki uçta eşit, ancak ana bilgisayardaki 36.156 yeniden iletim test akışından ayrılamadı. Yönler ayrı koşularda ölçüldü. İkisinde de kayıp ve atıf farkı 0 |
+| 900 sn çift yönlü yüksek yük | **Ürün ölçütleri PASS, iki yön. Sıfır yeniden iletim şartı onaylı istisna** | 1.1.1: [ayrıntı](#900-sn-gönderim-yükü). Aşağısı 1.1.0 kaydıdır. `1cc46b4` alım 468 MiB/s, 441.657.589.760 bayt. "Gönderen eşte yeniden iletim 0" sonucu eşin sistem sayacına dayanır, bu sayaç 1.1.1 koşusunda 38 MB yeniden iletimi göremedi. Gönderim 1.193 MiB/s, 1.125.843.271.680 bayt iki uçta eşit, ancak ana bilgisayardaki 36.156 yeniden iletim test akışından ayrılamadı. Yönler ayrı koşularda ölçüldü. İkisinde de kayıp ve atıf farkı 0 |
 | WebView2 Runtime olmadan çevrimdışı kurulum | **PASS** | `ac03bec` ve `6e4f60e`, Windows 11 26300, ağ kapalı. Server 2022'deki BLOCKED kaydı tarihseldir |
 | SmartScreen | **PASS · gözlem** | `6e4f60e`, gerçek GitHub indirmesi. Edge ve Windows uyarıları çıktı, yayımcı bilinmiyor. İmza testi geçilmedi |
 | Kurulum yaşam döngüsü | **PASS · 20/20** | `ac03bec`: onarım, veri korumalı kaldırma, yeniden kurulum, tam temizlik, 1.0.0 yükseltmesi, sürüm düşürme engeli |
@@ -165,7 +166,7 @@ Bütün kabuller bu pakette ölçülmedi. Bir bölümü önceki iki adayda ölç
 ## Tamamlanan
 
 - 00–19 fazlarının geliştirme ve teslim işleri.
-- 24 hücreli matris, 25 MiB/s hedefi ve trafik çeşitleri. 900 sn yükte iki yönde ürün ölçümü kayıpsız.
+- 24 hücreli matris, 25 MiB/s hedefi ve trafik çeşitleri. 900 sn yükte iki yönde ürün ölçütleri, 1.1.1 alım koşusu temiz ortamda Unknown 0.
 - Idle 600 sn, Normal 1.800 sn, 3.600 sn soak, Dashboard ve tablo süreleri.
 - Gerçek S3 uyku/devam, WireGuard üzerinde IPv4, güvenlik duvarı GPO kısıtlaması, kullanıcı yalıtımı.
 - Çevrimdışı kurulum, kurulum yaşam döngüsü, hizmet kurtarma, SmartScreen gözlemi.
@@ -175,7 +176,7 @@ Bütün kabuller bu pakette ölçülmedi. Bir bölümü önceki iki adayda ölç
 ## Başarısız
 
 - 2 saatlik ek koşu (`28622de7`). Zorunlu kabul değildi.
-- 1.1.1 900 sn alım koşusu, değerlendirici kuralı: 96 bayt Unknown. Ürün ölçümü kayıpsız, kaynağı olan süreç kanıtlanamadı.
+- 1.1.1 900 sn alım ilk koşusu, değerlendirici kuralı: 96 bayt Unknown, kullanıcı uygulamaları açıkken. Temiz ortamdaki tekrar Unknown 0 verdi.
 
 Önceki adaylarda görülüp sonra düzeltilen veya nedeni ölçüm ortamında bulunan FAIL kayıtları Phase 19 raporunda değiştirilmeden durur.
 
