@@ -1,5 +1,9 @@
 # Değişiklik kaydı
 
-## Unreleased
+## 1.1.0 — 20 Aralık 2026
 
-- Onaylanan WireVanta 1.0.0 master planı ve Phase 01 geliştirme temeli hazırlanıyor. İlk uygulama sürümü hedefi 0.1.0-alpha.
+- İlk genel yayın. [Sürüm notları](docs/release/release-notes-1.1.0.md) · [İndirme](https://github.com/HmzT270/WireVanta/releases/tag/v1.1.0)
+
+## 1.0.0
+
+- Aday olarak hazırlandı, yayımlanmadı. [Sürüm notları](docs/release/release-notes.md)

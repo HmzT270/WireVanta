@@ -56,6 +56,9 @@ Bu maddeler test edilmiş sayılmaz:
 - **Native 4K monitör.** Gerçek 4K ekranda denenmedi, proje sahibinin kararıyla 1.1.0 kabulünün dışında. Sanal 3840×2160 görüntü ve %200 ölçek denendi.
 - **İkinci fiziksel bilgisayar.** Ağ ölçümleri fiziksel Windows ile sanal eşler arasında yapıldı.
 - **VPN kapsamı.** WireGuard üzerinde IPv4 trafiği doğrulandı. Kurumsal VPN istemcileri denenmedi.
+- **Rapor dosyası.** Raporlar sayfasından dosyaya yazma kurulu 1.1.0'da ayrıca denenmedi.
+- **24 saatlik kesintisiz çalışma.** En uzun geçerli koşu 3.600 sn. Proje sahibinin kararıyla 1.1.0 için bu süre yeterlidir.
+- **1.193 MiB/s gönderimde TCP kararı.** 900 sn koşuda WireVanta bütün baytları doğru saydı, ancak ağdaki TCP yeniden iletimlerinin kaynağı ayrıştırılamadı.
 - **Kod imzası.** Paketler imzasızdır, SmartScreen uyarısı beklenir.
 
 Bilinen görsel kusurlar, işlevi etkilemez:

@@ -72,7 +72,7 @@ Ek paket, r8 manifestinin SHA-256 özetini ve listedeki orijinal yük dosyaları
 
 ### VirtualBox otomasyonu
 
-3 Aralık 2026 kararıyla resmi 30 dakika normal, 24 saat soak ve gerçek Windows uyku/devam [yayın öncesi nihai kabule](../release/production-acceptance.md) taşındı. Aşağıdaki uzun koşu komutları başvuru için korunuyor. Mevcut VirtualBox ortamında yeni uzun koşu başlatılmaz.
+v1.1.0 için soak süresi 3.600 sn'dir ve uzun koşular Phase 19'da kapandı. 3 Aralık 2026 kararıyla resmi 30 dakika normal, 24 saat soak ve gerçek Windows uyku/devam [yayın öncesi nihai kabule](../release/production-acceptance.md) taşındı. Aşağıdaki uzun koşu komutları başvuru için korunuyor. Mevcut VirtualBox ortamında yeni uzun koşu başlatılmaz.
 
 [Invoke-Phase13Lab.ps1](../../tools/diagnostics/system-acceptance/Invoke-Phase13Lab.ps1) GuestControl ile iki izinli VM’yi sorgular ve önceki altı Run.txt dosyasını standart hesabın mevcut ACL’siyle alır. Windows yönetici hesabının GuestControl belirteci filtreli olabilir. Test VM’de GuestControl, geçici bir dosyayı oturum açmış standart hesapla çalıştıran tek seferlik Windows görevini başlatır. Dosya, sabit test girişinin SHA-256 özetini doğrular ve Windows’tan etkileşimli UAC ister. İşçi yönetici belirtecini doğrulayınca [konak izleyicisi](../../tools/diagnostics/system-acceptance/Watch-Phase13Lab.ps1) kimliği DPAPI kasasından geçici oturuma alır. Kanıt toplama ayrı bir geçici oturum kullanır. Ham dosyalar ve ilerleme kayıtları `%LOCALAPPDATA%\WireVanta\Phase13` altında erişim kısıtlı tutulur.
 

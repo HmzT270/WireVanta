@@ -1,8 +1,14 @@
-# WireVanta 1.0.0 üretim kabulü
+# WireVanta üretim kabulü
 
-**Üretim durumu** BLOCKED. Phase 13 ve Phase 14 geliştirme teslimi tamamlandı. Yayın için aşağıdaki zorunlu kontrollerin her biri PASS olmalıdır. [Master plan](../roadmap/master-plan.md)
+Güncel sürüm **1.1.0**, 20 Aralık 2026'da yayımlandı. [1.1.0 kabulü](#wirevanta-110-kabulü) · [Proje kapanış raporu](../roadmap/reports/project-closure-report.md)
 
-## Kabul matrisi
+## WireVanta 1.0.0 (tarihsel)
+
+1.0.0 yayımlanmadı, yerini 1.1.0 aldı. Bu bölüm 1.0.0'ın son durumunu değiştirmeden korur.
+
+**1.0.0 üretim durumu** BLOCKED. Phase 13 ve Phase 14 geliştirme teslimi tamamlandı. Yayın için aşağıdaki zorunlu kontrollerin her biri PASS olmalıdır. [Master plan](../roadmap/master-plan.md)
+
+### 1.0.0 kabul matrisi
 
 | Kontrol | Mevcut kanıt | Yayın durumu |
 |---|---|---|
@@ -20,7 +26,9 @@
 
 Geçmiş FAIL, NOT RUN ve BLOCKED sonuçları ile PASS ölçümleri [Phase 13 raporunda](../roadmap/reports/phase-13-report.md) korunur. Yeni uzun koşular mevcut VirtualBox ortamında başlatılmaz.
 
-## Yayın kontrol listesi
+### 1.0.0 yayın kontrol listesi
+
+İşaretlenmemiş maddeler 1.0.0 için tamamlanmadı. Karşılıkları 1.1.0 kabulünde ele alındı.
 
 - [ ] Windows 11 x64 4+ vCPU, 16 GB ve SSD referans ortamında Release ile resmi 30 dakika normal yük. Servis ortalama CPU ≤%3, servis private working set <150 MB, Desktop/WebView2 <350 MB. Gerçek 10 saniyelik örnekleme hedefi ve 15 saniyelik kesintisizlik sınırı geçerli. Trafik atfı, IPC, ETW ve kuyruk kanıtını kaydet.
 - [ ] Aynı referans kriterleriyle resmi 24 saat kesintisiz soak. Mevcut araçtaki süre ve eşikleri uygula. Kaynak, trafik, IPC, ETW ve kuyruk ölçümlerini ve kapanışı doğrula.
@@ -29,9 +37,9 @@ Geçmiş FAIL, NOT RUN ve BLOCKED sonuçları ile PASS ölçümleri [Phase 13 ra
 - [ ] Final x64 MSI ve Burn EXE, iki uygulama EXE’si, SHA256SUMS, release notes, üçüncü taraf bildirimleri ve SBOM doğrulansın. Nihai baytlardan hash üret. Authenticode ve SmartScreen durumunu kaydet. Yerel aday doğrulaması [Phase 14 raporunda](../roadmap/reports/phase-14-report.md).
 - [ ] Bütün zorunlu sonuçları, ortamı ve doğrulanmış kanıt referanslarını Phase 14 raporuna işle. Dış yayın ve tag yetkisini kullanıcıda bırak.
 
-## WireVanta 1.1.0 aday kabulü
+## WireVanta 1.1.0 kabulü
 
-Üretim durumu **ACCEPTED · [v1.1.0 yayımlandı](https://github.com/HmzT270/WireVanta/releases/tag/v1.1.0)**. Onaylı istisnalar imzasız dağıtım ve native 4K monitördür. Güncel aday `ac03bec` aşağıdaki ilk alt bölümdedir. `6e4f60e` ve `1cc46b4` önceki adaylardır. İlk tablo `b6f933b4b15fd5db0c5ae9ef479c72a9e6b76c77` adayının tarihsel sonuçlarını korur. `9e73a01` ve `e64ae70` ayrı tarihsel mühür kayıtlarıdır. v1.0.0 tarihsel kayıtları yukarıdadır.
+Üretim durumu **ACCEPTED · [v1.1.0 yayımlandı](https://github.com/HmzT270/WireVanta/releases/tag/v1.1.0)**. Onaylı istisnalar imzasız dağıtım ve native 4K monitördür. Soak kabul süresi proje sahibinin kararıyla 3.600 sn'dir. Açık kalan tek karar, 1.193 MiB/s gönderim koşusunun TCP yeniden iletim incelemesidir (BLOCKED, onaylı istisna değildir). [Bütün kesin durumlar](../roadmap/reports/project-closure-report.md#kesin-durumlar). Güncel aday `ac03bec` aşağıdaki ilk alt bölümdedir. `6e4f60e` ve `1cc46b4` önceki adaylardır. İlk tablo `b6f933b4b15fd5db0c5ae9ef479c72a9e6b76c77` adayının tarihsel sonuçlarını korur. `9e73a01` ve `e64ae70` ayrı tarihsel mühür kayıtlarıdır. v1.0.0 tarihsel kayıtları yukarıdadır.
 
 | Kontrol | v1.1.0 durumu | Gereken kanıt |
 |---|---|---|
@@ -59,7 +67,9 @@ Kaynak `ac03becdd0074cd0a06b4dedc658d7ee090ed57b`, mühür SHA-256 `6F572B73A74C
 
 | Kabul | Durum | Kanıt veya engel |
 |---|---|---|
-| Hizmet ölçümleri: Idle, Normal, soak 3.600 sn, yüksek yük, uyku/devam, VPN, GPO, kullanıcı yalıtımı | `1cc46b4` kanıtı geçerli | Hizmet ikilileri yalnız derleme kimliğinde farklı. [Etki analizi](../roadmap/reports/phase-19-report.md#20-aralık-2026--c983ad3-ve-6e4f60e-adayları-klavye-ve-ekran-okuyucu-kusurları) |
+| Normal, soak 3.600 sn, uyku/devam, VPN, GPO, kullanıcı yalıtımı ve 900 sn alım yükü (468 MiB/s) | PASS · `1cc46b4` kanıtı geçerli | Hizmet ikilileri yalnız derleme kimliğinde farklı. [Etki analizi](../roadmap/reports/phase-19-report.md#20-aralık-2026--c983ad3-ve-6e4f60e-adayları-klavye-ve-ekran-okuyucu-kusurları) |
+| 900 sn gönderim yükü (1.193 MiB/s) | BLOCKED · TCP kararı | Ürün ölçütleri sınırlar içinde, 36.156 yeniden iletim test akışından ayrılamadı. Onaylı istisna değildir. [İnceleme](../roadmap/reports/phase-19-report.md#20-aralık-2026--ac03bec-ana-windows-kabulleri-udp-sırası-ve-native-4k-kararı) |
+| 24 hücreli trafik matrisi | PASS · 24/24 | 20 hücre `1cc46b4` ve Hyper-V eşi, 4 hücre `ac03bec` ve VirtualBox eşi |
 | Runtime bulunmayan Windows 11'de çevrimdışı kurulum | PASS | [Ayrıntı](../roadmap/reports/phase-19-report.md#20-aralık-2026--ac03bec-güncel-aday-hizmet-kurtarma-ve-kurulum-yaşam-döngüsü) |
 | Yalnız klavye, Narrator, Windows teması | PASS · `6e4f60e` kanıtı geçerli | 18/18, 17/17 ve 4/4. Arayüz dosyaları iki adayda bayt düzeyinde aynı. [Ayrıntı](../roadmap/reports/phase-19-report.md#20-aralık-2026--6e4f60e-klavye-narrator-ve-windows-teması) |
 | Gerçek indirme, Mark of the Web, SmartScreen | PASS · gözlem, `6e4f60e` | Edge ve Windows uyarıları çıktı, yayımcı bilinmiyor. [Ayrıntı](../roadmap/reports/phase-19-report.md#20-aralık-2026--6e4f60e-gerçek-indirme-mark-of-the-web-ve-smartscreen) |
@@ -74,6 +84,8 @@ Kaynak `ac03becdd0074cd0a06b4dedc658d7ee090ed57b`, mühür SHA-256 `6F572B73A74C
 | `artifacts/releases/1.1.0` aktarımı, tag ve GitHub Release | PASS | [v1.1.0](https://github.com/HmzT270/WireVanta/releases/tag/v1.1.0), 20 Aralık 2026. Geri indirilen altı dosya mühürle aynı |
 
 ### Önceki mühürlü aday (`1cc46b4`)
+
+Tablo bu adayın kendi sonuçlarını korur. PARTIAL, BLOCKED ve NOT RUN satırları `6e4f60e` ve `ac03bec` ile ele alındı. Yalnız yüksek yükün gönderim yönündeki TCP kararı BLOCKED kaldı.
 
 Kaynak `1cc46b42ffa859a077b2543f3691353ec9faf163`, mühür SHA-256 `B56A061460F68BF2D2181D7CFD8443A3C5025AFCE82CBBABD976076B1C4EB9BA`. Burn `A8BB4716D55485A9EF2D52D62112EC7D760FAD6DDA5977DAAAFDBFCF521C736E`, MSI `C0FBDE7D75803BC288B57F6AFAAFF1F784FEEDC8B3CDE8D22BA63DDC6A0E0219`, `WireVanta.Desktop.exe` `1D6E0CF6A5BF39784A43AC2F5BED0A811A68421AE921FC06ED6B6728EC910F8A`, `WireVanta.Service.exe` `F62193007F3BE7AE618959E98B36DE4BDAFC265DE7EE38D6B1EF8AE5DE8D3048`. Tüm dosyalar `NotSigned`.
 
@@ -183,6 +195,6 @@ Yeni hizmet neslinde kısa gerçek fiziksel doğruluk ve veri koruma kanıtı ki
 | 17 Aralık · FIFO sınırlı geri basınç | PASS · Kaynak regresyonu / NOT RUN · Yeni aday kurulu yük | `a5f7d92` ikilileri sentetik patlamada 8 denemenin üçünde 1.666–5.661 ret verdi, aday kurulmadı. Yeni kaynak kapasiteyi değiştirmeden 1 sn sınırlı bekleme ekler. 10 koşuda 80/80 deneme kayıpsız, en uzun bekleme 8.928 µs. CI'da görülen 5.766 ret `a5f7d92` okuyucu el sıkışmasındaki kaybolan uyandırmaya bağlandı ve düzeltildi. Dış CPU yükü ve kapsama altında 240/240 deneme kayıpsız. Kapsamalı 216 servis ve 4 çekirdek testi PASS. Gerçek ETW teslimi ve tarihsel retler ayrı. [Rapor](../roadmap/reports/phase-19-report.md#sınırlı-geri-basınç-ve-kaynak-düzeltmesi) |
 | 17 Aralık · `9123c31` mühürlü aday | PASS · Paket mühürü / NOT RUN · Kurulu kabul | Mühür SHA-256 `F1D4B8FD5A1F0592F1792CB7C7BB51CEE1910E580549F7BC6B410E5B7EF9510C`. MSI 163.913.728 bayt `96ADD6F3AE915850AAE0308625B0AB9BB150FDEB229666A01604BE18A1CA457B`, Burn 452.553.655 bayt `51BFD7911234C78FC14131A9E778DFE1124DC7631EEFCAD8161C3987AAEE2027`. Metadata, SBOM, gömülü MSI ve MSI içi EXE eşliği PASS, `NotSigned`. İlk deneme eski WiX ara çıktısı nedeniyle mühür denetiminde reddedildi ve temiz tekrarlandı. Host belleği Test ve Peer-02 için yetersiz, aday kurulmadı. [Rapor](../roadmap/reports/phase-19-report.md#17-aralık-2026--9123c31-adayı) |
 | 18 Aralık · `9123c31` kurulu 24 hücre | PASS · Kurulum ve ürün kaybı / PARTIAL · 7 PASS, 7 FAIL, 10 BLOCKED | Temiz MSI kodu 0, LocalService, TCP dinleyicisi yok, SQLite, IPC, Başlat simgesi ve Readers PASS. Tamamlanan 23 koşuda ETW/FIFO/yaşam döngüsü/kalıcılık kaybı 0, hizmet CPU çoğunlukla %0,2–0,45, tepe çalışma kümesi en çok 83,7 MB. Yedi UDP/TCP FAIL ve on ortam BLOCKED kaydı korunur. Test özgün veriye `RESTORE=VERIFIED` ile döndü. [Rapor](../roadmap/reports/phase-19-report.md#18-aralık-2026--9123c31-kurulu-hizmet-ve-24-hücre) |
-| 24 saat kesintisiz soak | NOT RUN · yeniden yetkili | Kararlı 4+ çekirdek, 16 GiB ve SSD fiziksel Windows referansı, bağımsız eş, aday sağlığı ve 86.400 sn ölçüm ön koşulları açık. [Merkezi kapanış matrisi](../roadmap/completion-matrix.md) |
+| 24 saat kesintisiz soak | Gerekmiyor · tamamlanmadı | `163b53c` koşusu 13.910 sn'de BLOCKED. v1.1.0 kabul süresi proje sahibinin 19 Aralık 2026 kararıyla 3.600 sn, `1cc46b4` ile PASS. Proje sahibi bu kararı 20 Aralık 2026'da yazılı olarak doğruladı. |
 
-`e64ae70` kişisel READY kararı tarihsel kanıt olarak korunur. Kurulu `27309db` için fiziksel kurulum ve veri doğrulaması geçti. Yeni 490 kuyruk kaybı ve açık fiziksel Başlat/Arama görünüm kaydı ile aday için yeni kişisel READY kararı verilmedi. Üretim **BLOCKED**. [Yeni adayın Windows ve referans kabulleri](../roadmap/reports/phase-19-report.md#başlat-simgesi-adayının-windows-kabulü)
+`e64ae70` kişisel READY kararı tarihsel kanıt olarak korunur. Kurulu `27309db` için fiziksel kurulum ve veri doğrulaması geçti. Yeni 490 kuyruk kaybı ve açık fiziksel Başlat/Arama görünüm kaydı ile aday için yeni kişisel READY kararı verilmedi. O tarihte üretim **BLOCKED** idi. [Yeni adayın Windows ve referans kabulleri](../roadmap/reports/phase-19-report.md#başlat-simgesi-adayının-windows-kabulü)

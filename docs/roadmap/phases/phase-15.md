@@ -18,6 +18,8 @@ Yerel kapanışta TrafficWorker yaşam döngüsü ve eşzamanlılığı ölçül
 
 ## Güncel üretim kabul matrisi
 
+20 Aralık 2026 **nihai sonuç: 24/24 hücre PASS.** 20 hücre `1cc46b4` ile Hyper-V eşinde, dört UDP eş → ana bilgisayar hücresi `ac03bec` ile VirtualBox eşinde geçti. Aşağıdaki tablolar önceki adayların tarihsel sonuçlarıdır. [Kesin durumlar](../reports/project-closure-report.md#kesin-durumlar)
+
 18 Aralık 2026. Mühürlü `9123c31` adayı Test konuğunda kurulu LocalService ve Peer-02 ile 300 saniyelik yön başına koşuldu. Son karar 7 PASS, 7 FAIL ve 10 BLOCKED. Tamamlanan 23 kayıtta ETW, FIFO, yaşam döngüsü ve kalıcılık kaybı 0. UDP FAIL'leri iç ağda kaybolan datagramlardır, ürün sayaçları ve atıf eşleşti. BLOCKED'lar TCP yeniden iletimi, heartbeat boşluğu ve Test konuğu duraklamalarıdır. Önceki FAIL ve BLOCKED denemeleri korunur. [Profil kanıtı ve nedenler](../reports/phase-19-report.md#18-aralık-2026--9123c31-kurulu-hizmet-ve-24-hücre)
 
 | Protokol (`9123c31`) | Test → Peer 1 / 10 / 25 MiB/s | Peer → Test 1 / 10 / 25 MiB/s |

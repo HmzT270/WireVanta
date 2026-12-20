@@ -1,6 +1,6 @@
 # Phase 19 aday ve kabul raporu
 
-20 Aralık 2026. **Güncel aday `ac03bec`. 1.1.0 zorunlu kabulleri tamamlandı.** İmzasız dağıtım ve native 4K monitör onaylı kapsam istisnasıdır, PASS sayılmaz. [Son kabul sonuçları](#20-aralık-2026--ac03bec-ana-windows-kabulleri-udp-sırası-ve-native-4k-kararı)
+20 Aralık 2026. **v1.1.0 yayımlandı, kaynak `ac03bec`.** İmzasız dağıtım ve native 4K monitör onaylı kapsam istisnasıdır, PASS sayılmaz. 1.193 MiB/s gönderim koşusunun TCP kararı BLOCKED kaldı. [Proje kapanışı ve kesin durumlar](project-closure-report.md) [Son kabul sonuçları](#20-aralık-2026--ac03bec-ana-windows-kabulleri-udp-sırası-ve-native-4k-kararı)
 
 Aşağıdaki özet 6 Aralık 2026 tarihlidir ve tarihsel kayıt olarak korunur. **Hibrit kabul adayı `e64ae70` mühürlü. Kişisel kullanım READY, üretim kabulü BLOCKED.** Ana Windows'ta veri korumalı v1.1.0 yükseltmesi ve yeni hizmet neslinde fiziksel kısa doğrulama tamamlandı. Eski hizmet neslinin 2.293 kuyruk kaybı kanıtı korunur. [Yeni hizmet nesli ve kişisel kabul](#yeni-fiziksel-hizmet-nesli-ve-kişisel-kabul)
 
@@ -208,7 +208,7 @@ Olağan kullanım boyunca atıf `ready` olarak kaldı. Host en az 12.948 MiB kul
 
 **Kişisel kullanım READY.** Aynı mühür ve gerçek kurulu Windows üzerinde verinin yeniden başlatma boyunca korunması, LocalService ve IPC sağlığı, gerçek Desktop/Reader bağlantısı, kayıpsız yeni nesil gözlemi ve birebir TCP/UDP/burst süreç atfı doğrulandı. Önceki 2.293 kuyruk kaybı **FAIL** olarak geçmişte kalır ve tetikleyicisi belirsizdir. Masaüstündeki `WireVanta-v1.1.0` dizinine 452.480.743 baytlık `WireVanta-Setup-1.1.0-win-x64.exe` ve 639 baytlık `SHA256SUMS.txt` aynı mühürlü kaynaklardan kopyalandı. Hedef hash'leri sırasıyla `613D1530E9AC71C3F034C2A22A0E6E11ADCA19CBB465221745C36474275D5B40` ve `8E8FDAD3BC2A32183C3A4CE0EA2005AFA7AE9450CED8131522D0CE18C7F7E14E`. Hedef Burn `NotSigned`. Kurulu aday test sonrasında çalışıyor.
 
-**Üretim kabulü BLOCKED.** Fiziksel geç TCP, referans peer/yük ve süreli performans kabulleri, gerçek uyku/devam, Runtime bulunmayan temiz Windows'ta offline kurulum ve SmartScreen gözlemi açık. Diğer açık Windows kapsamı için üretim kabul matrisi geçerli. [Güncel matris](../../release/production-acceptance.md#güncel-mühürlü-aday)
+**Üretim kabulü BLOCKED.** Fiziksel geç TCP, referans peer/yük ve süreli performans kabulleri, gerçek uyku/devam, Runtime bulunmayan temiz Windows'ta offline kurulum ve SmartScreen gözlemi açık. Diğer açık Windows kapsamı için üretim kabul matrisi geçerli. [Güncel matris](../../release/production-acceptance.md)
 
 ## Başlat menüsü simgesi ve resmî süreli kabul
 
@@ -966,7 +966,7 @@ Intl biçimlendiricilerinin her saniye yeniden oluşturulması etken değil (san
 
 **PASS · veri korumalı kaldırma ve temiz kurulum (`3fd00a07`).** Sıra: eski envanter, çevrimiçi SQLite yedeği ve geri yükleme denetimi, önbellekteki Burn ile `/uninstall /quiet` (veri korunur), ürün, kayıt, hizmet ve program dosyalarının gittiğinin ve veri parmak izinin değişmediğinin doğrulanması, yeni Burn ile temiz `/install`, önbellek MSI hash'i, Readers üyelerinin SID ile yeniden eklenmesi, yeni envanter ve karşılaştırma. Sonuç PASS: 928 dosya manifestle eşleşti, yeni PackageCode ve Burn kaydı, Başlat simgesi, SQLite verisi, tercihler, Readers üyeleri, güvenlik duvarı kuralları, LocalService ve IPC 1.12 korundu. Kaldırma, kurulumun sahip olduğu `WireVanta Readers` grubunu da kaldırır, temiz kurulum grubu yeni SID ile yeniden oluşturur. Üyelerin yeni grubu belirteçlerinde görmesi için Windows oturumunu yeniden açmaları gerekir. Bu davranış kurulum belgesine eklendi.
 
-**Soak kabul süresi.** Proje sahibi 19 Aralık 2026'da v1.1.0 soak kabul süresini 86.400 sn'den 3.600 sn'ye indirdi. Plan belgeleri aynı değişiklikte güncellendi. Kaynak, örnekleme, kesintisizlik, atıf ve kayıp eşikleri değişmedi. `1cc46b4` için 86.400 sn koşulmadı. `163b53c` soak kaydı 3,86. saatte BLOCKED olarak kalır. Bu adayda Desktop bellek düzeltmesinin kanıtı Idle ve Normal koşularındaki Desktop + WebView2 ölçümüdür. Uzun süreli kaynak kararlılığı doğrulanmamış açık kabul olarak kalır.
+**Soak kabul süresi.** Proje sahibi 19 Aralık 2026'da v1.1.0 soak kabul süresini 86.400 sn'den 3.600 sn'ye indirdi. Plan belgeleri aynı değişiklikte güncellendi. Kaynak, örnekleme, kesintisizlik, atıf ve kayıp eşikleri değişmedi. `1cc46b4` için 86.400 sn koşulmadı. `163b53c` soak kaydı 3,86. saatte BLOCKED olarak kalır. Bu adayda Desktop bellek düzeltmesinin kanıtı Idle ve Normal koşularındaki Desktop + WebView2 ölçümüdür. Bir saatten uzun süreli kaynak kararlılığı ölçümle doğrulanmadı. Proje sahibi bu kararı 20 Aralık 2026'da yazılı olarak doğruladı. 3.600 sn koşusu v1.1.0 için yeterli kabul kanıtıdır, 24 saatlik koşu yayın veya kapanış engeli değildir.
 
 ### 19 Aralık 2026 — `1cc46b4` Idle, Normal, 2 saatlik süreli koşu ve matris
 
@@ -1303,7 +1303,7 @@ Dört koşuda ETW, kuyruk, yaşam döngüsü ve kalıcılık kaybı 0, adaptör 
 - **PASS · Eş → ana bilgisayar, 468 MiB/s.** 441.657.589.760 baytı gönderen izole eşin sistem genelindeki sayacı 0. Test akışında yeniden iletim yok. Ana bilgisayardaki 77, veri göndermeyen alıcı uçtaki başka bağlantılara ait.
 - **BLOCKED kalır · Ana bilgisayar → eş, 1.193 MiB/s.** Gönderen ana bilgisayarda sayaç 36.156. Bir bölümü test akışına ait olabilir, ayrıştırılamadı. 1.125.843.271.680 bayt iki uçta eşit, ürün kaybı 0 ve atıf farkı 0.
 
-Phase 15 TCP yeniden iletimini ürün kabulünden bağımsız ölçü sayar. Zorunlu 900 sn kabulü ilk koşuyla kapanır. Değerlendirici değiştirilmedi.
+Phase 15 TCP yeniden iletimini ürün kabulünden bağımsız ölçü sayar. Zorunlu 900 sn koşusunun alım yönündeki PASS ile karşılandığı bu raporun değerlendirmesidir, kullanıcı onaylı bir istisna değildir. Gönderim yönündeki karar BLOCKED kalır. Değerlendirici değiştirilmedi.
 
 **PASS · Native 2560×1440 (Philips, %100 ölçek).** Kurulu Desktop'ta 17 sayfa, açık ve koyu tema: taşma 0, kesik metin 0, adsız denetim 0, odak halkası eksik denetim 0, ekran dışında kalan odak 0, klavye sırası kapanıyor. Analiz sayfasının ters sekme sırası son turda koşulmadı, ilk turda 115 durak doğruydu. Sekme tuşu WebView2 hata ayıklama arayüzünden gönderildi. Gerçek tuşlarla gezinme kanıtı `6e4f60e` kaydıdır (18/18) ve arayüz dosyaları aynıdır.
 
@@ -1325,6 +1325,12 @@ Phase 15 TCP yeniden iletimini ürün kabulünden bağımsız ölçü sayar. Zor
 **PASS.** [WireVanta 1.1.0](https://github.com/HmzT270/WireVanta/releases/tag/v1.1.0) yayımlandı. `v1.1.0` etiketi mühürlü adayın kaynağı `ac03becdd0074cd0a06b4dedc658d7ee090ed57b` üzerindedir. Bu kaynakta ve kabul belgesi `030aeed` üzerinde CI ve CodeQL başarılı, açık kod tarama uyarısı 0.
 
 Paket yeniden derlenmeden `artifacts/releases/1.1.0` klasörüne kopyalandı ve paket denetimini geçti. Kurulum EXE, MSI, `SHA256SUMS.txt`, SBOM, sürüm notları ve üçüncü taraf bildirimleri yüklendi. Altı dosya GitHub'dan geri indirildi ve mühürlü paketle bayt düzeyinde aynı çıktı. `SHA256SUMS.txt` mühürlü paketin tamamını listeler. Tek başına çalışmayan `WireVanta.Desktop.exe` ve `WireVanta.Service.exe` ayrıca yüklenmedi. RC1, RC2 ve RC3 geçersiz olarak işaretlidir.
+
+### 20 Aralık 2026 — proje kapanışı
+
+Proje sahibi 3.600 sn soak kararını yazılı olarak doğruladı ve kapanışı istedi. Kesin durumlar, bütün fazların nihai durumu, temizlik sonucu ve kullanıcı kararları [proje kapanış raporunda](project-closure-report.md).
+
+**Kanıt kaybı.** Kapanış denetimi sırasında `lifecycle-ac03bec` ve `offline-ac03bec` koşularının sekiz ayrıntılı MSI alt günlüğü ile üç küçük ağ çıktısı, klonun dalıyla birlikte silindi. Ana günlükler ve sonuç kayıtları duruyor, PASS kararları bunlara dayanır. [Ayrıntı](project-closure-report.md#temizlikte-kaybedilen-günlükler)
 
 ## Kurulum ve kaldırma
 
