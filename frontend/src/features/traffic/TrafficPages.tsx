@@ -399,6 +399,15 @@ export function ConnectionsPage() {
             row.state,
           ].some((value) => value?.toString().toLowerCase().includes(search)),
       );
+  // UDP sockets of one process can share an endpoint, so repeated keys get an occurrence number.
+  const occurrences = new Map<string, number>();
+  const rowIds = new Map<ConnectionRow, string>();
+  for (const row of rows) {
+    const key = rowKey(row);
+    const occurrence = occurrences.get(key) ?? 0;
+    occurrences.set(key, occurrence + 1);
+    rowIds.set(row, occurrence === 0 ? key : `${key}#${occurrence}`);
+  }
   const selected = rows.find((row) => rowKey(row) === selection);
   return (
     <>
@@ -488,6 +497,7 @@ export function ConnectionsPage() {
             <DataTable<ConnectionRow>
               data={rows}
               label={t('connections')}
+              getRowId={(row) => rowIds.get(row) ?? rowKey(row)}
               columns={[
                 { accessorKey: 'protocol', header: t('protocol') },
                 {

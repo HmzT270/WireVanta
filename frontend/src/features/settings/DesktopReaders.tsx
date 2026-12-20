@@ -79,8 +79,8 @@ export function DesktopReaders({ fallback }: { fallback: ReactNode }) {
           type="button"
           className="action-button"
           data-intent="primary"
-          disabled={approval.isPending}
-          onClick={() => approval.mutate()}
+          aria-disabled={approval.isPending || undefined}
+          onClick={() => !approval.isPending && approval.mutate()}
         >
           {t(approval.isPending ? 'waitingForApproval' : 'readersRequest')}
         </button>

@@ -50,6 +50,10 @@ for (const scenario of scenarios) {
       await expect(
         page.getByRole('heading', { level: 1, name: label }),
       ).toBeVisible();
+      // A screen reader announces the opened page from the focused region.
+      await expect(
+        page.getByRole('main', { name: label, exact: true }),
+      ).toBeFocused();
       await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
       expect(
         await navigation.first().evaluate((element) => element.scrollWidth),

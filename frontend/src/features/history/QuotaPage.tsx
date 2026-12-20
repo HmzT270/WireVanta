@@ -66,7 +66,7 @@ function QuotaForm({ policy }: { policy?: QuotaPolicy | null }) {
       revision: policy?.revision ?? '0',
     });
     showValidation(!values.success);
-    if (values.success) save.mutate(values.data);
+    if (values.success && !save.isPending) save.mutate(values.data);
   }
 
   return (
@@ -155,7 +155,11 @@ function QuotaForm({ policy }: { policy?: QuotaPolicy | null }) {
         </>
       )}
       <p>{t('quotaZone', { timeZone })}</p>
-      <button className="action-button" type="submit" disabled={save.isPending}>
+      <button
+        className="action-button"
+        type="submit"
+        aria-disabled={save.isPending || undefined}
+      >
         {t('saveQuota')}
       </button>
       {(validation || save.error?.message === 'INVALID_ARGUMENT') && (

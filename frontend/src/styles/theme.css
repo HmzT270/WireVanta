@@ -302,7 +302,7 @@ a {
 .icon-button:hover {
   background: var(--surface);
 }
-.icon-button:disabled {
+.icon-button:is(:disabled, [aria-disabled='true']) {
   opacity: 0.55;
   cursor: wait;
 }
@@ -850,14 +850,14 @@ p {
   line-height: 1.45;
   text-align: center;
 }
-.action-button:not(:disabled) {
+.action-button:not(:disabled, [aria-disabled='true']) {
   cursor: pointer;
 }
-.action-button:disabled {
+.action-button:is(:disabled, [aria-disabled='true']) {
   opacity: 0.55;
   cursor: not-allowed;
 }
-.action-button:not(:disabled):hover {
+.action-button:not(:disabled, [aria-disabled='true']):hover {
   background: var(--table-heading);
 }
 .action-button:is([type='submit'], [data-intent='primary']) {
@@ -866,7 +866,8 @@ p {
   color: var(--accent-text);
 }
 .action-button:is([type='submit'], [data-intent='primary']):not(
-    :disabled
+    :disabled,
+    [aria-disabled='true']
   ):hover {
   background: color-mix(in srgb, var(--accent) 92%, var(--accent-text));
 }
@@ -875,10 +876,13 @@ p {
   border-color: var(--danger);
   background: var(--danger-surface);
 }
-.action-button[data-intent='danger']:not(:disabled):hover {
+.action-button[data-intent='danger']:not(
+    :disabled,
+    [aria-disabled='true']
+  ):hover {
   background: color-mix(in srgb, var(--danger-surface) 88%, var(--danger));
 }
-.action-button:not(:disabled):active {
+.action-button:not(:disabled, [aria-disabled='true']):active {
   box-shadow: inset 0 0 0 1px currentColor;
 }
 .status-label {
@@ -981,7 +985,7 @@ p {
 .switch-control:checked::before {
   background: var(--accent-text);
 }
-.switch-control:disabled {
+.switch-control:is(:disabled, [aria-disabled='true']) {
   opacity: 0.55;
   cursor: not-allowed;
 }

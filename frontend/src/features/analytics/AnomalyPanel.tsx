@@ -113,8 +113,9 @@ export function AnomalyPanel() {
                 <button
                   type="button"
                   className="action-button"
-                  disabled={mark.isPending}
+                  aria-disabled={mark.isPending || undefined}
                   onClick={() =>
+                    !mark.isPending &&
                     mark.mutate({
                       id: row.original.id,
                       dismissed: !row.original.dismissed,

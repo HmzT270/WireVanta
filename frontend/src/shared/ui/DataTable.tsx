@@ -1,8 +1,8 @@
 import {
-  flexRender,
   getCoreRowModel,
   useReactTable,
   type ColumnDef,
+  type ColumnDefTemplate,
   type RowData,
 } from '@tanstack/react-table';
 
@@ -12,6 +12,16 @@ declare module '@tanstack/react-table' {
   interface ColumnMeta<TData extends RowData, TValue> {
     numeric?: boolean;
   }
+}
+
+// flexRender mounts a template function as a component type. Pages define columns inline, so every
+// live refresh would be a new type: cells would be recreated and keyboard focus would be lost.
+// Templates are plain functions without hooks here, so they are called instead.
+function renderTemplate<TContext extends object>(
+  template: ColumnDefTemplate<TContext> | undefined,
+  context: TContext,
+) {
+  return typeof template === 'function' ? template(context) : template;
 }
 
 export function DataTable<T>({
@@ -44,7 +54,7 @@ export function DataTable<T>({
                   key={header.id}
                   data-numeric={header.column.columnDef.meta?.numeric}
                 >
-                  {flexRender(
+                  {renderTemplate(
                     header.column.columnDef.header,
                     header.getContext(),
                   )}
@@ -61,7 +71,10 @@ export function DataTable<T>({
                   key={cell.id}
                   data-numeric={cell.column.columnDef.meta?.numeric}
                 >
-                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                  {renderTemplate(
+                    cell.column.columnDef.cell,
+                    cell.getContext(),
+                  )}
                 </td>
               ))}
             </tr>

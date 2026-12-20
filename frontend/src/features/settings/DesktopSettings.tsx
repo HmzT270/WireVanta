@@ -40,8 +40,9 @@ export function DesktopSettings() {
           role="switch"
           className="switch-control"
           checked={query.data.closeToTray}
-          disabled={save.isPending}
+          aria-disabled={save.isPending || undefined}
           onChange={(event) =>
+            !save.isPending &&
             save.mutate({ closeToTray: event.target.checked })
           }
         />
@@ -53,8 +54,10 @@ export function DesktopSettings() {
           role="switch"
           className="switch-control"
           checked={query.data.startupEnabled}
-          disabled={!query.data.startupAvailable || save.isPending}
+          disabled={!query.data.startupAvailable}
+          aria-disabled={save.isPending || undefined}
           onChange={(event) =>
+            !save.isPending &&
             save.mutate({ startupEnabled: event.target.checked })
           }
         />

@@ -75,7 +75,7 @@ export function DiagnosticsPage() {
   );
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    run.mutate();
+    if (!run.isPending) run.mutate();
   }
   return (
     <>
@@ -106,7 +106,7 @@ export function DiagnosticsPage() {
           <button
             className="action-button"
             type="submit"
-            disabled={run.isPending}
+            aria-disabled={run.isPending || undefined}
           >
             {t('runDiagnostics')}
           </button>
@@ -321,8 +321,9 @@ export function ReportsPage() {
             className="action-button"
             data-intent="primary"
             type="button"
-            disabled={!preview.data?.recordedMinutes || save.isPending}
-            onClick={() => save.mutate(payload)}
+            disabled={!preview.data?.recordedMinutes}
+            aria-disabled={save.isPending || undefined}
+            onClick={() => !save.isPending && save.mutate(payload)}
           >
             {t('saveReport')}
           </button>
@@ -378,8 +379,7 @@ export function NotificationsPage() {
           <button
             className="action-button"
             type="button"
-            disabled={query.isFetching}
-            onClick={() => void query.refetch()}
+            onClick={() => void query.refetch({ cancelRefetch: false })}
           >
             {t('refresh')}
           </button>
@@ -469,8 +469,10 @@ export function NotificationsPage() {
                     <button
                       className="action-button"
                       type="button"
-                      disabled={mark.isPending}
-                      onClick={() => mark.mutate(row.original.id)}
+                      aria-disabled={mark.isPending || undefined}
+                      onClick={() =>
+                        !mark.isPending && mark.mutate(row.original.id)
+                      }
                     >
                       {t('markRead')}
                     </button>

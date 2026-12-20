@@ -118,7 +118,6 @@ export function FirewallPage() {
   );
   const selected = candidates.find((item) => identity(item) === target);
   const allowed = query.data?.canModify && !query.isError;
-  const canAct = allowed && !change.isPending;
   return (
     <>
       <PageHeader
@@ -127,8 +126,7 @@ export function FirewallPage() {
           <button
             className="action-button"
             type="button"
-            disabled={query.isFetching}
-            onClick={() => void query.refetch()}
+            onClick={() => void query.refetch({ cancelRefetch: false })}
           >
             {t('refresh')}
           </button>
@@ -166,7 +164,7 @@ export function FirewallPage() {
               <select
                 data-firewall-candidates
                 value={selected ? target : ''}
-                disabled={!canAct || candidates.length === 0}
+                disabled={!allowed || candidates.length === 0}
                 onChange={(event) => chooseTarget(event.target.value)}
               >
                 <option value="">{t('chooseProcess')}</option>
@@ -185,9 +183,11 @@ export function FirewallPage() {
               className="action-button"
               data-intent="danger"
               type="button"
-              disabled={!canAct || !selected}
+              disabled={!allowed || !selected}
+              aria-disabled={change.isPending || undefined}
               onClick={() =>
                 selected &&
+                !change.isPending &&
                 change.mutate({
                   enable: true,
                   processId: selected.processId,
@@ -265,9 +265,11 @@ export function FirewallPage() {
                         data-intent={
                           row.original.enabled ? undefined : 'danger'
                         }
-                        disabled={!canAct}
+                        disabled={!allowed}
+                        aria-disabled={change.isPending || undefined}
                         type="button"
                         onClick={() =>
+                          !change.isPending &&
                           change.mutate({
                             enable: !row.original.enabled,
                             ruleId: row.original.id,

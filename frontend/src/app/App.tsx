@@ -27,7 +27,7 @@ import {
 } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Navigate, NavLink, Route, Routes } from 'react-router';
+import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router';
 import brandDark from '../assets/brand/wirevanta-dark.svg?no-inline';
 import brandLight from '../assets/brand/wirevanta-light.svg?no-inline';
 import { getHealth, setNativeLocale } from '../core/bridge';
@@ -166,6 +166,8 @@ export function App() {
   const { t, i18n } = useTranslation();
   const { theme, language, patch } = usePreferences();
   const [compact, setCompact] = useState(false);
+  const { pathname } = useLocation();
+  const page = navigation.find((item) => item.path === pathname);
   const query = useQuery({
     queryKey: ['health'],
     queryFn: ({ signal }) => getHealth(signal),
@@ -309,7 +311,7 @@ export function App() {
                     }
                   >
                     <Icon size={18} strokeWidth={1.75} />
-                    <span>{t(label)}</span>
+                    <span aria-hidden="true">{t(label)}</span>
                   </NavLink>
                 ))}
             </div>
@@ -331,8 +333,7 @@ export function App() {
               <button
                 type="button"
                 className="icon-button"
-                onClick={() => void query.refetch()}
-                disabled={query.isFetching}
+                onClick={() => void query.refetch({ cancelRefetch: false })}
                 aria-label={t('refresh')}
               >
                 <RefreshCw size={17} />
@@ -340,7 +341,12 @@ export function App() {
             </Tooltip>
           </div>
         </header>
-        <main className="page" id="page-content" tabIndex={-1}>
+        <main
+          className="page"
+          id="page-content"
+          tabIndex={-1}
+          aria-label={page && t(page.label)}
+        >
           <Suspense
             fallback={<StatusNotice kind="loading" title={t('working')} />}
           >

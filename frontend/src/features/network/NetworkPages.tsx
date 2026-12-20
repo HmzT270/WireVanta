@@ -96,8 +96,7 @@ export function AdaptersPage() {
           <button
             className="action-button"
             type="button"
-            onClick={() => void query.refetch()}
-            disabled={query.isFetching}
+            onClick={() => void query.refetch({ cancelRefetch: false })}
           >
             {t('refresh')}
           </button>
@@ -339,8 +338,8 @@ export function DevicesPage() {
           <button
             className="action-button"
             type="button"
-            disabled={!adapter || devices.isFetching}
-            onClick={() => void devices.refetch()}
+            disabled={!adapter}
+            onClick={() => void devices.refetch({ cancelRefetch: false })}
           >
             {t('refresh')}
           </button>
