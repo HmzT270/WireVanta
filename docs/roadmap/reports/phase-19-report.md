@@ -1340,6 +1340,14 @@ Proje sahibi 3.600 sn soak kararını yazılı olarak doğruladı ve kapanışı
 
 Düzeltmeler, ölçümler, kuyruk kaybı analizi ve kanıt kayıtları [kapanış raporunun 1.1.1 bölümünde](project-closure-report.md#111-düzeltme-sürümü).
 
+### 21 Aralık 2026 — kalan doğrulamalar
+
+**FAIL · 900 sn alım, 468 MiB/s, değerlendirici kuralı.** Ürün kaybı, atıf ve adaptör farkı 0. 96 bayt Unknown, kaynağı olan süreç kanıtlanamadı. Eş test bağlantısında 38.037.643 bayt yeniden gönderdi. Eşin sistem sayacı bunu 0 gösterdi, bu yüzden yukarıdaki `1cc46b4` alım PASS kaydı sıfır yeniden iletimi kanıtlamaz.
+
+**Onaylı kapsam istisnası · sıfır yeniden iletim şartı.** Proje sahibinin 21 Aralık kararı, yalnız sanal laboratuvar. PASS sayılmaz.
+
+**PASS · Narrator `12d5715` ve adsız denetim taraması %150/%200 görünüm alanında 17/17.** [Ayrıntı](project-closure-report.md#kabul-sonuçları)
+
 ## Kurulum ve kaldırma
 
 Kişisel kullanım için masaüstündeki aynı mühürlü Burn EXE çevrimdışı WebView2 zincirini içerir. Bağımsız MSI önceden mevcut WebView2 Runtime gerektirir. Kurulumdan önce paket SHA-256 değerini manifestle karşılaştır. Windows güvenlik uyarısında paketin gerçek imza ve köken durumunu kontrol et. Normal kaldırmada Windows'un Yüklü Uygulamalar sayfasından WireVanta'yı kaldır. Varsayılan işlem veriyi korur. Testte açık veri silme senaryosu yalnız yedek ve sahiplik doğrulamasıyla çalıştırılır.

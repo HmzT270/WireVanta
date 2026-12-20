@@ -2,7 +2,7 @@
 
 20 Aralık 2026. Güncel sürüm [WireVanta 1.1.1](https://github.com/HmzT270/WireVanta/releases/tag/v1.1.1). 00–19 fazlarının tümü kapandı, yeni faz veya sürüm planlanmıyor.
 
-Bir kabul maddesi açık kaldı: 900 saniyelik gönderim yükü (1.193 MiB/s) **BLOCKED**. Ürün ölçümü sınırlar içinde, ancak sanal test ağında sıfır yeniden iletim koşulu sağlanamadı. Bu madde kullanıcı onaylı istisna değildir. [Ayrıntı](#900-sn-gönderim-yükü)
+900 saniyelik yüksek yükte ürün ölçümü iki yönde de kayıpsızdır. Test bağlantısında sıfır yeniden iletim şartı sanal ağda sağlanamadı. Proje sahibi 21 Aralık 2026'da bu şartı yalnız sanal laboratuvar için **onaylı kapsam istisnası** yaptı, PASS sayılmaz. 1.1.1 alım koşusu ayrıca değerlendirici kuralıyla **FAIL** kaldı: 96 bayt Unknown sayıldı ve kaynağı olan süreç kanıtlanamadı. [Ayrıntı](#900-sn-gönderim-yükü)
 
 ## 1.1.1 düzeltme sürümü
 
@@ -33,13 +33,13 @@ Bir kabul maddesi açık kaldı: 900 saniyelik gönderim yükü (1.193 MiB/s) **
 | Kabul | Durum | Ölçüm |
 |---|---|---|
 | Rapor dosyası, kurulu uygulama | PASS | CSV ve JSON, sayfadaki toplamlarla eşit, Türkçe ve Almanca harfler doğru. Üç dilde bildirim, üzerine yazma, iptal, salt okunur, kilitli, izinsiz, eksik, erişilemeyen ve dolu hedefler, 136 sn açık pencere, hizmet kesintisi. Yarım dosya kalmadı |
-| Günlük sınırı, kurulu hizmet | PASS · hızlandırılmış | 119,3 MiB eski günlükle başlatılan hizmet toplamı 59,6 MiB ve on dosyaya indirdi. Dosya dönüşü, yeniden başlatma, kilitli dosya, sekiz eşzamanlı okuyucu ve klasör hakları. Uygulama açıkken 120 sn'de 0 bayt yazıldı. Haftalar süren gerçek kullanım kanıtı değildir |
+| Günlük sınırı, kurulu hizmet | PASS · hızlandırılmış | 119,3 MiB eski günlükle başlatılan hizmet toplamı 59,6 MiB ve on dosyaya indirdi. Dosya dönüşü, yeniden başlatma, kilitli dosya, sekiz eşzamanlı okuyucu ve klasör hakları. Uygulama açıkken 120 sn'de 0 bayt yazıldı. Her dosyaya bir kayıtlık 64 KiB pay bırakılır, toplam sınır tek kayıt 64 KiB'ı aşmadıkça korunur. Haftalar süren gerçek kullanım kanıtı değildir |
 | 17 sayfa, üç dil, iki tema | PASS | Kesilen seçim yazısı, bölünen sayı, taşan içerik ve başlıksız sayfa 0 |
-| Ekran ölçeği %100, %125, %150, %200 | PASS | 1920×1080 sanal ekran. Her ölçekte 17 sayfa, üç dil ve iki temada kesik veya taşan içerik 0. Adsız denetim taraması %100 ve %125'te 17, %150'de 13, %200'de 1 sayfayı gezdi, bulgu 0 |
+| Ekran ölçeği %100, %125, %150, %200 | PASS | 1920×1080 sanal ekran. Her ölçekte 17 sayfa, üç dil ve iki temada kesik veya taşan içerik 0. Adsız denetim taraması %100 ve %125'te 17 sayfayı gezdi. %150'de 13, %200'de 1 sayfada kalmıştı: tarayıcı betiği ekran dışındaki ve dar menüdeki bağlantıları atlıyordu. Düzeltilmiş betik 21 Aralık'ta ana Windows'ta %150 ve %200'ün CSS görünüm alanında (1280×657, 960×485) 17/17 sayfayı gezdi, ekran dışı denetimler dahil bulgu 0. Bu tarama gerçek DPI değil, aynı görünüm alanıdır |
 | Sanal 3840×2160, %200 | PASS | 17 sayfa, üç dil ve iki temada kesik veya taşan içerik 0, 17 sayfada adsız denetim 0 |
 | Native 2560×1440 monitör | PASS | Ana Windows, 17 sayfa. Beş pencere boyutunda bölünen sayı veya tarih yok |
 | Yalnız klavye | PASS · 18/18 | 17 sayfa ve içeriğe geç bağlantısı. Sıra kapanıyor, odak göstergesi eksik, adsız veya ekran dışı durak 0 |
-| Narrator | PASS · `41bc4fc` | Ad, rol, durum ve değerler konuşma dökümünde doğru. Son adayla farkı yalnız Analiz tablosunun stilidir |
+| Narrator | PASS · `12d5715` | Ana Windows'ta kurulu son sürüm, gerçek Narrator, yalnız klavye. Analiz tablosu "6 sütuna 101 satır" ve satır/sütun konumlarıyla, denetimler ad, rol ve durumla, 17 menü bağlantısı adıyla okundu. Analiz ve Ayarlar açıldı. Trafik ve Bağlantılar'a betik kusuru yüzünden ulaşılmadı. Bu iki sayfa `41bc4fc` ile PASS, kodları o günden beri değişmedi |
 | Windows temasını izleme | PASS · 4/4 | Açık ve koyu tema geçişleri canlı izlendi |
 | 1.1.0'dan yükseltme | PASS | Kayıtlar, ayarlar ve `WireVanta Readers` üyeleri korundu, 928 dosyanın tümü mühürle aynı |
 | Kurulum yaşam döngüsü ve hizmet kurtarma | PASS · 20/20 | Çökmeden 8 ve 31 sn sonra yeniden çalışma, onarım, veri korumalı kaldırma, yeniden kurulum, tam temizlik, 1.0.0'dan yükseltme, 1.0.0 ve 1.1.0'a düşürme engeli |
@@ -47,10 +47,12 @@ Bir kabul maddesi açık kaldı: 900 saniyelik gönderim yükü (1.193 MiB/s) **
 | Dashboard süresi | PASS | p95 yüksüz 82 ms, 1.193 MiB/s gönderim altında 93 ms, sınır 1.500 ms |
 | Tablo süresi | PASS | 1.658 satırda arama sonucu p95 8,5 ms (sınır 200 ms), canlı güncelleme p95 8,4 ms (sınır 100 ms) |
 | Kaynak testleri | PASS | 244 hizmet ve 4 çekirdek .NET testi, 27 Vitest, 43 Playwright. Bağımlılık açığı ve sızan gizli bilgi 0. CI ve CodeQL başarılı |
+| 900 sn alım yükü (468 MiB/s) | FAIL · değerlendirici kuralı | 21 Aralık. Ürün kaybı, atıf ve adaptör farkı 0, kuyruk p95 1 ms, hizmet CPU %0,31, Desktop tepe 134 MB. 96 bayt Unknown sayıldı: tamamı ürünün süreç ömrü dışı sayacına düştü, test ve SSH süreçleri koşu boyunca yaşıyordu ve kullanıcı uygulamaları açıktı. Kaynağı olan süreç kanıtlanamadı. Eş test bağlantısında 38.037.643 bayt yeniden gönderdi (onaylı istisna kapsamında). [Ayrıntı](#900-sn-gönderim-yükü) |
+| 900 sn gönderim yükü (1.193 MiB/s) | Onaylı kapsam istisnası | Ürün kaybı ve atıf farkı 0. Test bağlantısı 21.720 bayt yeniden gönderdi. PASS sayılmaz |
 
 ### 900 sn gönderim yükü
 
-Karar **BLOCKED** kalır. Eşik değişmedi: test bağlantısında yeniden iletim sıfır olmalıdır.
+Karar: **onaylı kapsam istisnası** (21 Aralık 2026, proje sahibi). İstisna yalnız sanal laboratuvarda test bağlantısının sıfır yeniden iletim şartını kapsar ve PASS sayılmaz. Ürünün kayıp, atıf, adaptör, kuyruk, CPU ve bellek eşikleri değişmedi. 20 Aralık'taki BLOCKED kaydı aşağıda korunur.
 
 1.1.0'daki engel, ana bilgisayarın tamamını sayan yeniden iletim sayacıydı. Ölçüm düzeneği artık test bağlantısının kendi çekirdek sayacını (`TCP_INFO`) okuyor ve bunu ağ kartından çıkan baytlarla denetliyor. Sistem geneli ile test akışı böylece ayrıldı.
 
@@ -59,7 +61,15 @@ Karar **BLOCKED** kalır. Eşik değişmedi: test bağlantısında yeniden ileti
 - **Kaynak sanal test ağıdır, ürün değil.** Yeniden iletim WireVanta yoklayıcıları olmadan yapılan koşularda da görüldü. Alım penceresi, onay sıklığı, eşin işlemci sayısı ve gönderim aralığı ayarlandı. En iyi ayarda da yaklaşık dakikada bir yoklama kaldı. Windows istemcisi bu yoklamayı kapatmaya izin vermiyor.
 - **Sıfır sonuç bu ortamda elde edilmedi.** İkinci fiziksel bilgisayar kullanılmadığı için gerçek kabloda tekrar yapılmadı. 1.1.0'ın `1cc46b4` BLOCKED kaydı da korunur.
 
-Alım yönü 1.1.1 ile koşulamadı (NOT RUN): ana bilgisayarın güvenlik duvarı gelen test bağlantısına kapalıydı ve bu tur için kural eklenmedi. Trafik ölçüm kodu 1.1.0'dan beri değişmediği için `1cc46b4` alım PASS kaydı geçerlidir.
+Alım yönü 20 Aralık'ta koşulamadı: ana bilgisayarın güvenlik duvarı gelen test bağlantısına kapalıydı. 21 Aralık'ta koşuldu. Yalnız eşin adresinden ve test portuna açılan geçici kural koşudan sonra kaldırıldı.
+
+- **Ürün ölçümü sınırlar içinde.** 900 sn, 468 MiB/s, iki uçta 441.659.883.520 bayt. Atıf ve adaptör farkı %0, ETW, kuyruk, yaşam döngüsü ve kalıcılık kaybı 0, kuyruk p95 1 ms. Hizmet CPU %0,31, hizmet belleği 75,9 MB, Desktop tepe 134 MB.
+- **Değerlendirici kuralıyla FAIL: 96 bayt Unknown.** 203. saniyede 72 bayt alım, 617. saniyede 24 bayt alım ve 24 bayt gönderim. Baytların tamamı ürünün süreç ömrü dışı sayacına (`outsideLifetimeBytes`) düştü. Ürün, ağ olayının süreç kimliğini bilinen bir süreç ömrüne bağlayamayınca trafiği tasarım gereği Unknown sayar. Test ve SSH süreçleri koşu boyunca yaşıyordu ve trafikleri doğru süreçlere atandı. Uygulama listesi bütün arayüzleri kapsar ve koşu sırasında Discord, Chrome, ChatGPT, Codex ve Docker açıktı. Unknown baytların test trafiği olmadığı bu kanıtlara dayanır, kaynağı olan süreç ise kanıtlanamadı. Temiz sonuç, kullanıcı uygulamaları kapalıyken tekrar koşu gerektirir.
+- **Eş, test bağlantısında 38.037.643 bayt yeniden gönderdi.** 8.561 hızlı yeniden iletim ve 464.265 yinelenen onay görüldü. Kaynak, yük altında paket düşüren ana bilgisayar alım yoludur. Onaylı istisna kapsamındadır.
+- **Eşin sistem sayacı yetersiz kanıt.** Eşin `SegmentsResent` sistem sayacı bu 38 MB'ı 0 gösterdi. `1cc46b4` alım PASS kaydı yalnız bu sayaca dayanıyordu, bu yüzden sıfır yeniden iletimi kanıtlamaz. O kayıt değiştirilmeden durur. Değerlendirici artık iki uçtaki bağlantı sayacını da okur.
+- **Bu koşuda Dashboard süresi ölçülmedi.** Ölçüm betiği menüyü bulamadı. Yük altındaki Dashboard süresi 1.1.1 gönderim koşusunda PASS.
+
+Ana bilgisayarda yalnız 4,1 GB boş bellek olduğu için eşin belleği koşu süresince 4 GB'tan 2 GB'a indirildi, sonra geri alındı. Eş için önce denetim noktası alındı, sonunda kaldırıldı.
 
 ### Tarihsel kuyruk kayıpları
 
@@ -126,7 +136,7 @@ Bütün kabuller bu pakette ölçülmedi. Bir bölümü önceki iki adayda ölç
 | 12 | Masaüstü deneyimi ve marka | COMPLETED | Native 4K onaylı istisna, NOT RUN |
 | 13 | Kalite, güvenlik, performans | COMPLETED | Ertelenen üç kabul Phase 19'da kapandı |
 | 14 | Windows installer | COMPLETED | 1.0.0 yayımlanmadı, yerini 1.1.0 aldı |
-| 15 | Ölçüm doğruluğu | COMPLETED | 24/24 hücre PASS. Yüksek yükte gönderim yönü BLOCKED |
+| 15 | Ölçüm doğruluğu | COMPLETED | 24/24 hücre PASS. Yüksek yükte sıfır yeniden iletim şartı onaylı istisna, 1.1.1 alım FAIL (96 bayt Unknown) |
 | 16 | Arayüz yenilemesi | COMPLETED | 1.1.0'daki iki görsel kusur 1.1.1'de düzeltildi |
 | 17 | İşlevsel iyileştirmeler | COMPLETED | |
 | 18 | Kurulum deneyimi | COMPLETED | Paketler onaylı istisnayla imzasız |
@@ -139,7 +149,7 @@ Bütün kabuller bu pakette ölçülmedi. Bir bölümü önceki iki adayda ölç
 | 24 hücreli trafik matrisi | **PASS · 24/24** | 20 hücre `1cc46b4` ve Hyper-V eşi, dört UDP eş → ana bilgisayar hücresi `ac03bec` ve VirtualBox eşi. Son koşuların tümünde kayıp ve Unknown 0. Hyper-V'deki dört UDP sıra FAIL'i tarihsel kayıttır, sırayı Hyper-V alım yolu bozuyordu |
 | 25 MiB/s hedefi | **PASS · 8/8 hücre** | TCP ve UDP, IPv4 ve IPv6, iki yön: 24,999–25 MiB/s. UDP'nin eş → ana bilgisayar yönünde eşte jumbo çerçeve kullanıldı, standart çerçeveyle sanal yol 10,3 MiB/s'de doyuyordu |
 | FIFO olay kaybı | **PASS · kayıp 0** | 3.600 sn soak, iki 900 sn koşu, 24 hücre ve trafik çeşitleri. Önceki adaylardaki 490, 2.293, 3.596, 6.816 ve 17.767 olaylık kayıpların mekanizması [1.1.1 çalışmasında](#tarihsel-kuyruk-kayıpları) bulundu ve bu kodda zaten düzeltilmişti. O anki trafik patlamalarının kaynağı bilinmiyor |
-| 900 sn çift yönlü yüksek yük | **Alım PASS, gönderim BLOCKED** | Alım 468 MiB/s, 441.657.589.760 bayt, gönderen eşte yeniden iletim 0. Gönderim 1.193 MiB/s, 1.125.843.271.680 bayt iki uçta eşit, ancak ana bilgisayardaki 36.156 yeniden iletim test akışından ayrılamadı. Yönler ayrı koşularda ölçüldü. İkisinde de kayıp ve atıf farkı 0 |
+| 900 sn çift yönlü yüksek yük | **Ürün ölçümü kayıpsız. Sıfır yeniden iletim şartı onaylı istisna. 1.1.1 alım FAIL (96 bayt Unknown)** | 1.1.1: [ayrıntı](#900-sn-gönderim-yükü). Aşağısı 1.1.0 kaydıdır. `1cc46b4` alım 468 MiB/s, 441.657.589.760 bayt. "Gönderen eşte yeniden iletim 0" sonucu eşin sistem sayacına dayanır, bu sayaç 1.1.1 koşusunda 38 MB yeniden iletimi göremedi. Gönderim 1.193 MiB/s, 1.125.843.271.680 bayt iki uçta eşit, ancak ana bilgisayardaki 36.156 yeniden iletim test akışından ayrılamadı. Yönler ayrı koşularda ölçüldü. İkisinde de kayıp ve atıf farkı 0 |
 | WebView2 Runtime olmadan çevrimdışı kurulum | **PASS** | `ac03bec` ve `6e4f60e`, Windows 11 26300, ağ kapalı. Server 2022'deki BLOCKED kaydı tarihseldir |
 | SmartScreen | **PASS · gözlem** | `6e4f60e`, gerçek GitHub indirmesi. Edge ve Windows uyarıları çıktı, yayımcı bilinmiyor. İmza testi geçilmedi |
 | Kurulum yaşam döngüsü | **PASS · 20/20** | `ac03bec`: onarım, veri korumalı kaldırma, yeniden kurulum, tam temizlik, 1.0.0 yükseltmesi, sürüm düşürme engeli |
@@ -155,22 +165,22 @@ Bütün kabuller bu pakette ölçülmedi. Bir bölümü önceki iki adayda ölç
 ## Tamamlanan
 
 - 00–19 fazlarının geliştirme ve teslim işleri.
-- 24 hücreli matris, 25 MiB/s hedefi, trafik çeşitleri ve 900 sn alım yükü.
+- 24 hücreli matris, 25 MiB/s hedefi ve trafik çeşitleri. 900 sn yükte iki yönde ürün ölçümü kayıpsız.
 - Idle 600 sn, Normal 1.800 sn, 3.600 sn soak, Dashboard ve tablo süreleri.
 - Gerçek S3 uyku/devam, WireGuard üzerinde IPv4, güvenlik duvarı GPO kısıtlaması, kullanıcı yalıtımı.
 - Çevrimdışı kurulum, kurulum yaşam döngüsü, hizmet kurtarma, SmartScreen gözlemi.
-- Yalnız klavye, Narrator, Windows teması ve native 2560×1440. %200 DPI sanal görüntü ve öykünmeyle.
+- Yalnız klavye, son sürümde Narrator, Windows teması ve native 2560×1440. %150 ve %200 görünüm alanında adsız denetim taraması 17/17.
 - v1.1.0 etiketi ve GitHub yayını.
 
 ## Başarısız
 
 - 2 saatlik ek koşu (`28622de7`). Zorunlu kabul değildi.
+- 1.1.1 900 sn alım koşusu, değerlendirici kuralı: 96 bayt Unknown. Ürün ölçümü kayıpsız, kaynağı olan süreç kanıtlanamadı.
 
 Önceki adaylarda görülüp sonra düzeltilen veya nedeni ölçüm ortamında bulunan FAIL kayıtları Phase 19 raporunda değiştirilmeden durur.
 
 ## Engellenen veya sonuçlanmayan
 
-- 900 sn gönderim yükünün TCP kararı (1.193 MiB/s). Phase 15 planı TCP yeniden iletimini ürün kabulünden bağımsız ölçü sayar. Yayının bu nedenle durdurulmaması Phase 19 raporundaki teknik değerlendirmeye dayanır, ayrı bir kullanıcı onayına değil.
 - Tarihsel kuyruk kayıplarını başlatan trafik patlamalarının kaynağı. Kaybın mekanizması bilinir ve düzeltildi.
 - `ac03bec` ile sanal 4K tekrarı. Konuk dondu, sonra görüntü 1024×768'e düştü. Eldeki 1.1.0 4K kanıtı `1cc46b4` sanal görüntüsü ve `ac03bec` öykünmesidir. 1.1.1 sonucu yukarıdaki tablodadır.
 
@@ -190,6 +200,7 @@ Bütün kabuller bu pakette ölçülmedi. Bir bölümü önceki iki adayda ölç
 | İkinci fiziksel bilgisayar kullanılmaması | 18 Aralık 2026 | Ölçümler sanal eşlerle yapıldı. Bağımsız fiziksel eşle doğruluk **doğrulanmadı** |
 | Soak süresinin 24 saatten 1 saate inmesi | 19 Aralık 2026, yazılı doğrulama 20 Aralık 2026 | 3.600 sn PASS yeterli kabul kanıtıdır |
 | Native 4K monitör testinin çıkarılması | 20 Aralık 2026 | NOT RUN, PASS sayılmaz |
+| Sanal laboratuvarda test bağlantısının sıfır yeniden iletim şartı | 21 Aralık 2026 | Onaylı kapsam istisnası, iki yön. PASS sayılmaz. Ürünün kayıp, atıf ve kaynak eşikleri değişmedi |
 | Phase 01 T04 sanal makine ölçümünün atlanması | 29 Kasım 2026 | SKIPPED. Gerçek LocalService ve ETW ölçümü sonraki fazlarda yapıldı |
 
 **Soak kararının kaynağı.** Proje sahibi süreyi 19 Aralık 2026'daki çalışma oturumunda onayladı, karar `d0ce1de` ile plana işlendi. 20 Aralık 2026'da şöyle doğruladı: "24 saatlik dayanıklılık testinin 1 saate düşürülmesini bizzat ben onayladım. Bu karar geçerlidir. 3.600 saniyelik başarılı dayanıklılık testi, v1.1.0 için yeterli kabul kanıtıdır. 24 saatlik test artık yayın veya proje kapanışı için engel değildir." CPU, bellek, örnekleme, kesintisizlik, atıf ve kayıp eşikleri değişmedi.
