@@ -27,6 +27,7 @@
 - MSI ve çevrimdışı WebView2 içeren Burn, Windows 11 x64 içindir. MSI, kullanılabilir WebView2 Runtime bulunan sistemler için ayrı paket olarak sunulur. W işareti kurulum arayüzünde görünür. Kurulum dili, mevcut kullanıcı tercihinin ardından yeni profil için başlangıç dilidir.
 - Standart kullanıcı kendi Windows hesabı için yerel ölçüm erişimi isteyebilir. Ayrı yönetici UAC ve native onay verir. Üyelik bağımsız olarak doğrulanır. Yeni üyelik için kullanıcı Windows oturumunu yeniler.
 - Yerel bağlantı görünümü doğrulanmış hizmet durumunu gösterir. Yeni Readers üyeliğinde hizmeti başlatma talimatı yerine Windows oturum yenileme adımı görünür.
+- Hizmet beklenmedik biçimde sonlanırsa Windows onu yeniden başlatır: ilk seferde 5, ikincide 30, sonrakilerde 60 saniye sonra.
 - Normal kaldırma veri dizinini korur. Açık `WVPURGE=1` seçeneği sahipliği doğrulanan WireVanta verilerini kaldırır. Paylaşılan WebView2 Runtime korunur.
 
 ## Bilinen sınırlar ve kabul durumu

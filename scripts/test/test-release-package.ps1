@@ -79,6 +79,9 @@ try {
         'CommitPurgeData|3586|OwnedResourceCleanup|purge' -notin $custom) {
         throw 'Unexpected uninstall custom action or acceptance fixture in the release MSI.'
     }
+    if ('SetWireVantaServiceRecovery|3106|System64Folder|"[System64Folder]sc.exe" failure WireVanta reset= 86400 actions= restart/5000/restart/30000/restart/60000' -notin $custom) {
+        throw 'The service must be restarted by SCM after a crash.'
+    }
 
     $actions = @{}
     $conditions = @{}
@@ -90,7 +93,7 @@ try {
     $previous = 0
     foreach ($action in @('InstallInitialize', 'StopServices', 'InstallFiles', 'InstallServices',
             'CheckServiceStorage', 'RestoreUpgradeDatabase', 'CaptureUpgradeDatabase', 'SetWireVantaServiceSid',
-            'StartServices', 'CheckServiceHealth', 'CommitUpgradeDatabase', 'InstallExecute', 'RemoveExistingProducts', 'InstallFinalize')) {
+            'SetWireVantaServiceRecovery', 'StartServices', 'CheckServiceHealth', 'CommitUpgradeDatabase', 'InstallExecute', 'RemoveExistingProducts', 'InstallFinalize')) {
         $order = $actions[$action]
         if ($null -eq $order -or $order -le $previous) { throw "Unsafe MSI action order at $action." }
         $previous = $order

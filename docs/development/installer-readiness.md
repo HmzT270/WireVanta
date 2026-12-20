@@ -6,7 +6,7 @@ Kullanıcı WiX 7.0.1 OSMF EULA v1.1 koşullarını kişisel, ticari olmayan Wir
 |---|---|---|
 | WiX | Proje bazlı lisans ve gerçek x64 MSI/Burn build | P13 RC derleme, P14 final VM |
 | Offline WebView2 | Microsoft x64 Evergreen Standalone resmi dağıtım kaynağı, SHA-256 ve Authenticode kontrolü | P13 gerçek payload sabitleme, P14 ağsız temiz VM |
-| Windows Service | MSI ServiceInstall/ServiceControl ve LocalService/servis SID tasarımı | P13 sistem entegrasyonu, P14 installer üzerinden SCM yaşam döngüsü |
+| Windows Service | MSI ServiceInstall/ServiceControl, LocalService/servis SID ve çökme sonrası yeniden başlatma tasarımı | P13 sistem entegrasyonu, P14 installer üzerinden SCM yaşam döngüsü |
 | Upgrade rollback | MajorUpgrade v1/v2, SQLite pre-upgrade backup, health ve geri alma sırası | P14 temiz VM ve gerçek SQLite ile hata sonrası geri yükleme |
 | MSI locale | en temel MSI, gömülü DE/TR transform. WixStdBA aktif dilini MSI’a geçir | P03 prototip, P12 marka/DPI, P14 final |
 | Authenticode | Windows SDK SignTool doğrulama yolu ve gerçek imza durumu | P13/14 imzalama kimliği varsa app/service, MSI ve Burn sırası. Yoksa unsigned kaydı |
