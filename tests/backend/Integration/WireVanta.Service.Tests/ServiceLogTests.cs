@@ -27,6 +27,30 @@ public sealed class ServiceLogTests : IDisposable
     }
 
     [Fact]
+    public async Task HostsInOneProcessWriteAndCloseTheirOwnLog()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        var first = Path.Combine(root, "first");
+        var second = Path.Combine(root, "second");
+        using (var outer = ServiceHost.Build(["--data-dir", first]))
+        {
+            await outer.StartAsync(timeout.Token);
+            using (var inner = ServiceHost.Build(["--data-dir", second]))
+            {
+                await inner.StartAsync(timeout.Token);
+                await inner.StopAsync(timeout.Token);
+            }
+            await outer.StopAsync(timeout.Token);
+        }
+        foreach (var directory in new[] { first, second })
+        {
+            var records = File.ReadAllLines(Assert.Single(Directory.GetFiles(Path.Combine(directory, "Logs"))));
+            Assert.Single(records, record => record.Contains("WIREVANTA_READY", StringComparison.Ordinal));
+            Assert.Single(records, record => record.Contains("WIREVANTA_STOPPED", StringComparison.Ordinal));
+        }
+    }
+
+    [Fact]
     public void RotationKeepsTheNewestRecordsWithinTheTotalBudgetAndLeavesOtherFiles()
     {
         Directory.CreateDirectory(root);

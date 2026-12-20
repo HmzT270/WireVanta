@@ -35,7 +35,7 @@ public static class ServiceHost
             {
                 logger.WriteTo.Console(standardErrorFromLevel: Serilog.Events.LogEventLevel.Warning);
             }
-        });
+        }, preserveStaticLogger: true);
         builder.Services.AddSingleton(settings);
         builder.Services.AddSingleton(_ => new SqliteStore(settings.DataRoot));
         builder.Services.AddSingleton<IMachineSettingsStore>(services => services.GetRequiredService<SqliteStore>());
