@@ -1,6 +1,6 @@
 # WireVanta yol haritası
 
-00–14 fazları 1.0.0'ı, 15–19 fazları 1.1.0'ı kapsar. Bütün fazlar kapandı ve 1.1.0 yayımlandı. [Nihai durumlar](reports/project-closure-report.md)
+00–14 fazları 1.0.0'ı, 15–19 fazları 1.1.0'ı kapsar. Bütün fazlar kapandı, 1.1.0 ve düzeltme sürümü 1.1.1 yayımlandı. [Nihai durumlar](reports/project-closure-report.md)
 
 Fazlar sırayla yürütülür. Faz raporu, ayrıntılı commit ve push tamamlandığında sonraki geliştirme fazı başlar. Kapsamlı Windows sistem entegrasyonu Phase 13, installer yaşam döngüsü kabulü Phase 14. Faz planları [master plana](master-plan.md) bağlıdır.
 
@@ -25,4 +25,4 @@ Fazlar sırayla yürütülür. Faz raporu, ayrıntılı commit ve push tamamland
 | 16 | [Design System & Complete UI Redesign](phases/phase-16.md) | 17 ekran ve gerçek WebView2 |
 | 17 | [User Experience & Functional Improvements](phases/phase-17.md) | Kimlik, sorgu ve güvenli işlevler |
 | 18 | [Installer, Branding & Installation Experience](phases/phase-18.md) | Reader onboarding, gerçek 1.0.0 upgrade ve rollback |
-| 19 | [Final Regression, Quality Assurance & v1.1.0](phases/phase-19.md) | [v1.1.0](https://github.com/HmzT270/WireVanta/releases/tag/v1.1.0) yayımlandı. [Phase 19 raporu](reports/phase-19-report.md) |
+| 19 | [Final Regression, Quality Assurance & v1.1.0](phases/phase-19.md) | [v1.1.0](https://github.com/HmzT270/WireVanta/releases/tag/v1.1.0) ve [v1.1.1](https://github.com/HmzT270/WireVanta/releases/tag/v1.1.1) yayımlandı. [Phase 19 raporu](reports/phase-19-report.md) |

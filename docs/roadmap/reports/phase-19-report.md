@@ -1330,7 +1330,15 @@ Paket yeniden derlenmeden `artifacts/releases/1.1.0` klasörüne kopyalandı ve 
 
 Proje sahibi 3.600 sn soak kararını yazılı olarak doğruladı ve kapanışı istedi. Kesin durumlar, bütün fazların nihai durumu, temizlik sonucu ve kullanıcı kararları [proje kapanış raporunda](project-closure-report.md).
 
-**Kanıt kaybı.** Kapanış denetimi sırasında `lifecycle-ac03bec` ve `offline-ac03bec` koşularının sekiz ayrıntılı MSI alt günlüğü ile üç küçük ağ çıktısı, klonun dalıyla birlikte silindi. Ana günlükler ve sonuç kayıtları duruyor, PASS kararları bunlara dayanır. [Ayrıntı](project-closure-report.md#temizlikte-kaybedilen-günlükler)
+**Kanıt kaybı.** Kapanış denetimi sırasında `lifecycle-ac03bec` ve `offline-ac03bec` koşularının sekiz ayrıntılı MSI alt günlüğü ile üç küçük ağ çıktısı, klonun dalıyla birlikte silindi (1.1.1 çalışmasında tümü kurtarıldı). Ana günlükler ve sonuç kayıtları duruyor, PASS kararları bunlara dayanır. [Ayrıntı](project-closure-report.md#temizlikte-kaybedilen-günlükler)
+
+### 20 Aralık 2026 — v1.1.1 düzeltme sürümü
+
+**PASS · yayın.** [WireVanta 1.1.1](https://github.com/HmzT270/WireVanta/releases/tag/v1.1.1), kaynak `12d5715f71f0bda295cd75d65644c9f572bbadac`. 1.1.0'da bilinen iki görsel kusur ile rapor, günlük ve tablo kusurları düzeltildi. Rapor dosyası, 100 MiB günlük sınırı, erişilebilirlik ve kurulum yaşam döngüsü kurulu uygulamada doğrulandı.
+
+**BLOCKED · 900 sn gönderim, 1.193 MiB/s.** Test bağlantısının yeniden iletimi artık sistem genelinden ayrı ölçülüyor: 21.720 bayt, eşik sıfır. Ürün ölçütleri sınırlar içinde. Yukarıdaki `1cc46b4` kaydı değişmedi.
+
+Düzeltmeler, ölçümler, kuyruk kaybı analizi ve kanıt kayıtları [kapanış raporunun 1.1.1 bölümünde](project-closure-report.md#111-düzeltme-sürümü).
 
 ## Kurulum ve kaldırma
 

@@ -1,6 +1,33 @@
 # WireVanta üretim kabulü
 
-Güncel sürüm **1.1.0**, 20 Aralık 2026'da yayımlandı. [1.1.0 kabulü](#wirevanta-110-kabulü) · [Proje kapanış raporu](../roadmap/reports/project-closure-report.md)
+Güncel sürüm **1.1.1**, 20 Aralık 2026'da yayımlandı. [1.1.1 kabulü](#wirevanta-111-kabulü) · [1.1.0 kabulü](#wirevanta-110-kabulü) · [Proje kapanış raporu](../roadmap/reports/project-closure-report.md)
+
+## WireVanta 1.1.1 kabulü
+
+Üretim durumu **ACCEPTED · [v1.1.1 yayımlandı](https://github.com/HmzT270/WireVanta/releases/tag/v1.1.1)**, açık kalan 900 sn gönderim kararıyla (BLOCKED). Kaynak `12d5715f71f0bda295cd75d65644c9f572bbadac`, mühür `E288DA52112F5F13F296A909978B14E462BF881D95750F889D0FE3548003B5EE`. Burn `B3D78B46BB0CCC674A61B178F5446F5E485393640D49C6428A0A9594132571E5`, MSI `E35849E40401D10CA4EDC3CE697259BD667EFEC7ECF3FCE91ECE9C06DE22F61F`, `WireVanta.Desktop.exe` `625AD14D0D88E34538565BA88AAAE7C9FE1E1441A32E13DC653CEBC2A723D8B5`, `WireVanta.Service.exe` `19D7E00D0D8135DF8874D9ADBE3824817AAE8FBA72B00A809700F97D298B4BFF`. Tüm dosyalar `NotSigned`.
+
+1.1.1 ölçüm kodunu değiştirmedi. Trafik matrisi, Normal yük, 3.600 sn soak, uyku/devam, VPN, GPO ve çevrimdışı kurulum için 1.1.0 kanıtı geçerlidir. Aşağıdakiler 1.1.1 ile yeniden ölçüldü. [Düzeltilen kusurlar ve ayrıntılar](../roadmap/reports/project-closure-report.md#111-düzeltme-sürümü)
+
+| Kabul | Durum | Ölçüm |
+|---|---|---|
+| Rapor dosyası, kurulu uygulama | PASS | CSV ve JSON, sayfadaki toplamlarla eşit, Türkçe ve Almanca harfler doğru. Üç dilde bildirim, üzerine yazma, iptal, salt okunur, kilitli, izinsiz, eksik, erişilemeyen ve dolu hedefler, 136 sn açık pencere, hizmet kesintisi. Yarım dosya kalmadı |
+| Günlük sınırı, kurulu hizmet | PASS · hızlandırılmış | 119,3 MiB eski günlükle başlatılan hizmet toplamı 59,6 MiB ve on dosyaya indirdi. Dosya dönüşü, yeniden başlatma, kilitli dosya, sekiz eşzamanlı okuyucu ve klasör hakları. Uygulama açıkken 120 sn'de 0 bayt yazıldı. Haftalar süren gerçek kullanım kanıtı değildir |
+| 17 sayfa, üç dil, iki tema | PASS | Kesilen seçim yazısı, bölünen sayı, taşan içerik ve başlıksız sayfa 0 |
+| Ekran ölçeği %100, %125, %150, %200 | PASS | 1920×1080 sanal ekran. Her ölçekte 17 sayfa, üç dil ve iki temada kesik veya taşan içerik 0. Adsız denetim taraması %100 ve %125'te 17, %150'de 13, %200'de 1 sayfayı gezdi, bulgu 0 |
+| Sanal 3840×2160, %200 | PASS | 17 sayfa, üç dil ve iki temada kesik veya taşan içerik 0, 17 sayfada adsız denetim 0 |
+| Native 2560×1440 monitör | PASS | Ana Windows, 17 sayfa. Beş pencere boyutunda bölünen sayı veya tarih yok |
+| Yalnız klavye | PASS · 18/18 | 17 sayfa ve içeriğe geç bağlantısı. Sıra kapanıyor, odak göstergesi eksik, adsız veya ekran dışı durak 0 |
+| Narrator | PASS · `41bc4fc` | Ad, rol, durum ve değerler konuşma dökümünde doğru. Son adayla farkı yalnız Analiz tablosunun stilidir |
+| Windows temasını izleme | PASS · 4/4 | Açık ve koyu tema geçişleri canlı izlendi |
+| 1.1.0'dan yükseltme | PASS | Kayıtlar, ayarlar ve `WireVanta Readers` üyeleri korundu, 928 dosyanın tümü mühürle aynı |
+| Kurulum yaşam döngüsü ve hizmet kurtarma | PASS · 20/20 | Çökmeden 8 ve 31 sn sonra yeniden çalışma, onarım, veri korumalı kaldırma, yeniden kurulum, tam temizlik, 1.0.0'dan yükseltme, 1.0.0 ve 1.1.0'a düşürme engeli |
+| Ana Windows kurulumu | PASS | Veri, ayar ve üyelik korundu. LocalService, IPC 1.12, 928 dosya mühürle aynı, TCP dinleyici 0 |
+| Dashboard süresi | PASS | p95 yüksüz 82 ms, 1.193 MiB/s gönderim altında 93 ms, sınır 1.500 ms |
+| Tablo süresi | PASS | 1.658 satırda arama sonucu p95 8,5 ms (sınır 200 ms), canlı güncelleme p95 8,4 ms (sınır 100 ms) |
+| Kaynak testleri | PASS | 244 hizmet ve 4 çekirdek .NET testi, 27 Vitest, 43 Playwright. Bağımlılık açığı ve sızan gizli bilgi 0. CI ve CodeQL başarılı |
+| 900 sn gönderim yükü (1.193 MiB/s) | BLOCKED | Ürün kaybı ve atıf farkı 0. Test bağlantısı 21.720 bayt yeniden gönderdi, eşik sıfır. Onaylı istisna değildir. [Ayrıntı](../roadmap/reports/project-closure-report.md#900-sn-gönderim-yükü) |
+| Authenticode | Onaylı kapsam istisnası | İmzasız dağıtım, 18 Aralık 2026 kullanıcı kararı. PASS sayılmaz |
+| Native 4K monitör | Onaylı kapsam istisnası · NOT RUN | 20 Aralık 2026 kullanıcı kararı. PASS sayılmaz |
 
 ## WireVanta 1.0.0 (tarihsel)
 
@@ -39,7 +66,7 @@ Geçmiş FAIL, NOT RUN ve BLOCKED sonuçları ile PASS ölçümleri [Phase 13 ra
 
 ## WireVanta 1.1.0 kabulü
 
-Üretim durumu **ACCEPTED · [v1.1.0 yayımlandı](https://github.com/HmzT270/WireVanta/releases/tag/v1.1.0)**. Onaylı istisnalar imzasız dağıtım ve native 4K monitördür. Soak kabul süresi proje sahibinin kararıyla 3.600 sn'dir. Açık kalan tek karar, 1.193 MiB/s gönderim koşusunun TCP yeniden iletim incelemesidir (BLOCKED, onaylı istisna değildir). [Bütün kesin durumlar](../roadmap/reports/project-closure-report.md#kesin-durumlar). Güncel aday `ac03bec` aşağıdaki ilk alt bölümdedir. `6e4f60e` ve `1cc46b4` önceki adaylardır. İlk tablo `b6f933b4b15fd5db0c5ae9ef479c72a9e6b76c77` adayının tarihsel sonuçlarını korur. `9e73a01` ve `e64ae70` ayrı tarihsel mühür kayıtlarıdır. v1.0.0 tarihsel kayıtları yukarıdadır.
+Üretim durumu **ACCEPTED · [v1.1.0 yayımlandı](https://github.com/HmzT270/WireVanta/releases/tag/v1.1.0)**. Onaylı istisnalar imzasız dağıtım ve native 4K monitördür. Soak kabul süresi proje sahibinin kararıyla 3.600 sn'dir. Açık kalan tek karar, 1.193 MiB/s gönderim koşusunun TCP yeniden iletim incelemesidir (BLOCKED, onaylı istisna değildir). 1.1.1 ile yeniden ölçüldü ve BLOCKED kaldı. [Bütün kesin durumlar](../roadmap/reports/project-closure-report.md#kesin-durumlar). Güncel aday `ac03bec` aşağıdaki ilk alt bölümdedir. `6e4f60e` ve `1cc46b4` önceki adaylardır. İlk tablo `b6f933b4b15fd5db0c5ae9ef479c72a9e6b76c77` adayının tarihsel sonuçlarını korur. `9e73a01` ve `e64ae70` ayrı tarihsel mühür kayıtlarıdır. v1.0.0 tarihsel kayıtları yukarıdadır.
 
 | Kontrol | v1.1.0 durumu | Gereken kanıt |
 |---|---|---|

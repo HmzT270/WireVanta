@@ -1,10 +1,95 @@
 # WireVanta proje kapanış raporu
 
-20 Aralık 2026. [WireVanta 1.1.0](https://github.com/HmzT270/WireVanta/releases/tag/v1.1.0) yayımlandı, 00–19 fazlarının tümü kapandı. Yeni faz veya sürüm planlanmıyor.
+20 Aralık 2026. Güncel sürüm [WireVanta 1.1.1](https://github.com/HmzT270/WireVanta/releases/tag/v1.1.1). 00–19 fazlarının tümü kapandı, yeni faz veya sürüm planlanmıyor.
 
-Kapanışta bir ölçüm kararı açık kaldı: 900 saniyelik gönderim yükünde (1.193 MiB/s) TCP yeniden iletimlerinin kaynağı ayrıştırılamadı. Bu madde BLOCKED olarak durur ve kullanıcı onaylı istisna değildir.
+Bir kabul maddesi açık kaldı: 900 saniyelik gönderim yükü (1.193 MiB/s) **BLOCKED**. Ürün ölçümü sınırlar içinde, ancak sanal test ağında sıfır yeniden iletim koşulu sağlanamadı. Bu madde kullanıcı onaylı istisna değildir. [Ayrıntı](#900-sn-gönderim-yükü)
 
-## Yayımlanan sürüm ve test edilen adaylar
+## 1.1.1 düzeltme sürümü
+
+20 Aralık 2026. [WireVanta 1.1.1](https://github.com/HmzT270/WireVanta/releases/tag/v1.1.1) yeni özellik içermez. `v1.1.1` etiketi `12d5715f71f0bda295cd75d65644c9f572bbadac` kaynağını gösterir, mühür SHA-256 `E288DA52112F5F13F296A909978B14E462BF881D95750F889D0FE3548003B5EE`. 1.1.0 etiketi ve dosyaları değişmedi.
+
+| Dosya | SHA-256 |
+|---|---|
+| `WireVanta-Setup-1.1.1-win-x64.exe` | `B3D78B46BB0CCC674A61B178F5446F5E485393640D49C6428A0A9594132571E5` |
+| `WireVanta-1.1.1-win-x64.msi` | `E35849E40401D10CA4EDC3CE697259BD667EFEC7ECF3FCE91ECE9C06DE22F61F` |
+
+### Düzeltilen kusurlar
+
+| Kusur | Nasıl bulundu | Düzeltme |
+|---|---|---|
+| Bağdaştırıcı seçim kutusunda kesilen yazı | 1.1.0'da biliniyordu | Genel bakış, Raporlar ve Kotalar. Yer darsa kutu etiketin altına iner |
+| Analiz tablosunda iki satıra bölünen sapma puanı | 1.1.0'da biliniyordu | Puan tek satırda kalır |
+| Analiz tablosunda rakam ortasından bölünen tarih ve saat | 17 sayfa taraması | Hücre yalnız boşluktan bölünür |
+| Bağlantılar tablosunda ortalanan iki satırlık IPv6 uç noktaları | 17 sayfa taraması | Sütun başına hizalandı |
+| Zaman aşımı oranında dile uymayan yüzde biçimi | Üç dil taraması | Seçili dilin biçimi kullanılır |
+| Excel'de bozuk açılan Türkçe ve Almanca harfler | Kurulu uygulamada rapor testi | CSV, UTF-8 işaretiyle yazılır |
+| İki dakikadan uzun açık kalan kaydetme penceresinde kaybolan rapor | Kurulu uygulamada rapor testi | Süre sınırı 15 dakika |
+| Kaydetme penceresi açıkken yanlış "Bağlantı yok" ve yazılamayan ilk klasör | Kurulu uygulamada rapor testi | Durum korunur, pencere Belgeler'de açılır |
+| Her yerel istek için yazılan dört günlük satırı ve 100 MiB sınırını aşabilen toplam | Kurulu hizmette günlük testi | Bilgi satırları kaldırıldı, dosya sınırı toplam 100 MiB içinde kalacak biçimde küçüldü |
+| Aynı süreçte ikinci hizmet örneğinin ilkinin günlüğünü kapatması | Otomatik test | Her örnek kendi günlüğünü yazar |
+
+### Kabul sonuçları
+
+| Kabul | Durum | Ölçüm |
+|---|---|---|
+| Rapor dosyası, kurulu uygulama | PASS | CSV ve JSON, sayfadaki toplamlarla eşit, Türkçe ve Almanca harfler doğru. Üç dilde bildirim, üzerine yazma, iptal, salt okunur, kilitli, izinsiz, eksik, erişilemeyen ve dolu hedefler, 136 sn açık pencere, hizmet kesintisi. Yarım dosya kalmadı |
+| Günlük sınırı, kurulu hizmet | PASS · hızlandırılmış | 119,3 MiB eski günlükle başlatılan hizmet toplamı 59,6 MiB ve on dosyaya indirdi. Dosya dönüşü, yeniden başlatma, kilitli dosya, sekiz eşzamanlı okuyucu ve klasör hakları. Uygulama açıkken 120 sn'de 0 bayt yazıldı. Haftalar süren gerçek kullanım kanıtı değildir |
+| 17 sayfa, üç dil, iki tema | PASS | Kesilen seçim yazısı, bölünen sayı, taşan içerik ve başlıksız sayfa 0 |
+| Ekran ölçeği %100, %125, %150, %200 | PASS | 1920×1080 sanal ekran. Her ölçekte 17 sayfa, üç dil ve iki temada kesik veya taşan içerik 0. Adsız denetim taraması %100 ve %125'te 17, %150'de 13, %200'de 1 sayfayı gezdi, bulgu 0 |
+| Sanal 3840×2160, %200 | PASS | 17 sayfa, üç dil ve iki temada kesik veya taşan içerik 0, 17 sayfada adsız denetim 0 |
+| Native 2560×1440 monitör | PASS | Ana Windows, 17 sayfa. Beş pencere boyutunda bölünen sayı veya tarih yok |
+| Yalnız klavye | PASS · 18/18 | 17 sayfa ve içeriğe geç bağlantısı. Sıra kapanıyor, odak göstergesi eksik, adsız veya ekran dışı durak 0 |
+| Narrator | PASS · `41bc4fc` | Ad, rol, durum ve değerler konuşma dökümünde doğru. Son adayla farkı yalnız Analiz tablosunun stilidir |
+| Windows temasını izleme | PASS · 4/4 | Açık ve koyu tema geçişleri canlı izlendi |
+| 1.1.0'dan yükseltme | PASS | Kayıtlar, ayarlar ve `WireVanta Readers` üyeleri korundu, 928 dosyanın tümü mühürle aynı |
+| Kurulum yaşam döngüsü ve hizmet kurtarma | PASS · 20/20 | Çökmeden 8 ve 31 sn sonra yeniden çalışma, onarım, veri korumalı kaldırma, yeniden kurulum, tam temizlik, 1.0.0'dan yükseltme, 1.0.0 ve 1.1.0'a düşürme engeli |
+| Ana Windows kurulumu | PASS | Veri, ayar ve üyelik korundu. LocalService, IPC 1.12, 928 dosya mühürle aynı, TCP dinleyici 0 |
+| Dashboard süresi | PASS | p95 yüksüz 82 ms, 1.193 MiB/s gönderim altında 93 ms, sınır 1.500 ms |
+| Tablo süresi | PASS | 1.658 satırda arama sonucu p95 8,5 ms (sınır 200 ms), canlı güncelleme p95 8,4 ms (sınır 100 ms) |
+| Kaynak testleri | PASS | 244 hizmet ve 4 çekirdek .NET testi, 27 Vitest, 43 Playwright. Bağımlılık açığı ve sızan gizli bilgi 0. CI ve CodeQL başarılı |
+
+### 900 sn gönderim yükü
+
+Karar **BLOCKED** kalır. Eşik değişmedi: test bağlantısında yeniden iletim sıfır olmalıdır.
+
+1.1.0'daki engel, ana bilgisayarın tamamını sayan yeniden iletim sayacıydı. Ölçüm düzeneği artık test bağlantısının kendi çekirdek sayacını (`TCP_INFO`) okuyor ve bunu ağ kartından çıkan baytlarla denetliyor. Sistem geneli ile test akışı böylece ayrıldı.
+
+- **Ürün ölçümü sınırlar içinde.** 900 sn, 1.193 MiB/s, iki uçta 1.125.856.051.200 bayt. Atıf ve adaptör farkı %0, ETW, kuyruk, yaşam döngüsü ve kalıcılık kaybı 0. Hizmet CPU %0,35, hizmet belleği 82,6 MB, Desktop tepe 203 MB.
+- **Test bağlantısı 21.720 bayt yeniden gönderdi.** Bu, 1.448 baytlık 15 parçadır ve toplamın %0,000002'sidir. Çekirdek aynı koşuda 15 Tail Loss Probe, 0 hızlı yeniden iletim ve 0 zaman aşımı saydı. Windows bu yoklamaları eşin onayı gecikince gönderir. Hızlı yeniden iletim ve zaman aşımı olmaması kaybı değil gecikmeyi gösterir.
+- **Kaynak sanal test ağıdır, ürün değil.** Yeniden iletim WireVanta yoklayıcıları olmadan yapılan koşularda da görüldü. Alım penceresi, onay sıklığı, eşin işlemci sayısı ve gönderim aralığı ayarlandı. En iyi ayarda da yaklaşık dakikada bir yoklama kaldı. Windows istemcisi bu yoklamayı kapatmaya izin vermiyor.
+- **Sıfır sonuç bu ortamda elde edilmedi.** İkinci fiziksel bilgisayar kullanılmadığı için gerçek kabloda tekrar yapılmadı. 1.1.0'ın `1cc46b4` BLOCKED kaydı da korunur.
+
+Alım yönü 1.1.1 ile koşulamadı (NOT RUN): ana bilgisayarın güvenlik duvarı gelen test bağlantısına kapalıydı ve bu tur için kural eklenmedi. Trafik ölçüm kodu 1.1.0'dan beri değişmediği için `1cc46b4` alım PASS kaydı geçerlidir.
+
+### Tarihsel kuyruk kayıpları
+
+490, 2.293, 3.596, 6.816 ve 17.767 olaylık kayıpların mekanizması bulundu. Eski adaylar kuyrukta 15.360 olay birikince yeni trafik olayını atıyordu. `a5f7d92` ve `a496837` bunu bir saniyeye kadar bekleyen sınırlı geri basınçla, `9123c31` ise kaybolan uyandırma yarışını kapatarak düzeltti. Sonraki hiçbir koşuda kayıp görülmedi.
+
+- 3.596 kaybı 1.0.0 dönemi kodunda, 2.293 `e64ae70` adayında, diğer üçü `27309db` adayında oldu.
+- 1.1.1 ile eklenen `HistoricalOverflowVolumesSurviveAPausedReader` testi beş hacmin tümünü duraklatılmış okuyucuyla kayıpsız işler.
+- Her kayıpta kuyruğu o an dolduran trafik patlamasının kaynağı **kanıtlanamadı**. O anın ham kaydı tutulmamıştı.
+
+### Kurtarılan ve kaybolan kanıt
+
+- **Kurtarıldı.** Önceki kapanışta silinen 11 günlük dosyası, silinen dalın geride kalan disk kopyasından geri alındı. Onbirinin de SHA-256 değeri envanterdeki kayıtla aynı.
+- **Kurtarılamadı.** WireVanta-Test'in 14 Aralık tarihli kayıtlı oturumu. Fark diski 20 Aralık 02.55'te sıfırlanmış, en eski Windows gölge kopyası bundan sonra alınmış. Diskler ve diğer oturumlar değiştirilmedi.
+- **Yeni kayıp.** 1.1.1 çalışması sırasında native ekran denetimi yanlışlıkla 1.1.0 denetiminin klasörüne yazdı ve `ac03bec` koşusunun 34 ekran görüntüsü ile ölçüm dosyasını ezdi. Gölge kopyada da yoktu. Bu bir işlem hatasıdır. Konsol sonucu ve 18 ek görüntü duruyor, 1.1.0'ın PASS sonucu daha önce Phase 19 raporuna işlenmişti. Yeni görüntüler eskilerin yerine konmadı. Betik artık çıktı klasörü ister ve dolu klasörü reddeder.
+
+### Test ortamının temizliği (1.1.1)
+
+| Kaynak | Sonuç |
+|---|---|
+| WireVanta-Accept-111 klonu | Silindi. Kanıtlar önce kopyalandı ve SHA-256 ile doğrulandı |
+| Hyper-V eşi WireVanta-HV-Peer01 | Ağ ayarları, 4 işlemci ve kapalı durum geri yüklendi. Geçici denetim noktası, üç güvenlik duvarı kuralı ve SSH yetkisi kaldırıldı |
+| Ana bilgisayar | Bu tur için güvenlik duvarı kuralı, IPv6 adresi veya zamanlanmış görev kalmadı |
+| Laboratuvar SSH anahtarı | Silindi |
+| WireVanta-Test, WireVanta-Peer, WireVanta-Peer-02, Windows Server Lab | Değişmedi. Diskler, kayıtlı oturumlar ve anlık görüntüler önceki kayıtla karşılaştırıldı |
+
+Korunanlar: kullanıcı verisi, sürüm yükseltmesinden önceki yedek, sanal makineler ve Git dışındaki ham kanıt.
+
+## 1.1.0: yayımlanan sürüm ve test edilen adaylar
+
+Buradan sonraki bölümler 1.1.0 kapanışının kaydıdır. 1.1.1 ile değişen maddeler yanında belirtilir.
 
 Yayımlanan paket, mühürlü `ac03bec` adayının yeniden derlenmemiş kopyasıdır. `v1.1.0` etiketi `ac03becdd0074cd0a06b4dedc658d7ee090ed57b` kaynağını gösterir. GitHub'daki altı dosya geri indirildi ve mühürlü paketle bayt düzeyinde aynı çıktı.
 
@@ -36,13 +121,13 @@ Bütün kabuller bu pakette ölçülmedi. Bir bölümü önceki iki adayda ölç
 | 07 | Cihazlar ve bağlantı kalitesi | COMPLETED | |
 | 08 | Güvenlik duvarı ve güvenlik | COMPLETED | Kurumsal VPN istemcileri denenmedi |
 | 09 | Geçmiş, analiz, kota | COMPLETED | |
-| 10 | Tanılama, rapor, bildirim | COMPLETED | Rapor dosyası yazımı geliştirme koşusunda geçti, kurulu 1.1.0'da ayrıca denenmedi |
+| 10 | Tanılama, rapor, bildirim | COMPLETED | Kurulu uygulamada rapor dosyası 1.1.1 ile doğrulandı |
 | 11 | Yerel sapma analizi | COMPLETED | 28 günlük model 1.1.0 kapsamı dışında |
 | 12 | Masaüstü deneyimi ve marka | COMPLETED | Native 4K onaylı istisna, NOT RUN |
 | 13 | Kalite, güvenlik, performans | COMPLETED | Ertelenen üç kabul Phase 19'da kapandı |
 | 14 | Windows installer | COMPLETED | 1.0.0 yayımlanmadı, yerini 1.1.0 aldı |
 | 15 | Ölçüm doğruluğu | COMPLETED | 24/24 hücre PASS. Yüksek yükte gönderim yönü BLOCKED |
-| 16 | Arayüz yenilemesi | COMPLETED | İki küçük görsel kusur biliniyor |
+| 16 | Arayüz yenilemesi | COMPLETED | 1.1.0'daki iki görsel kusur 1.1.1'de düzeltildi |
 | 17 | İşlevsel iyileştirmeler | COMPLETED | |
 | 18 | Kurulum deneyimi | COMPLETED | Paketler onaylı istisnayla imzasız |
 | 19 | Son regresyon ve v1.1.0 | COMPLETED | Aşağıdaki listeler |
@@ -53,7 +138,7 @@ Bütün kabuller bu pakette ölçülmedi. Bir bölümü önceki iki adayda ölç
 |---|---|---|
 | 24 hücreli trafik matrisi | **PASS · 24/24** | 20 hücre `1cc46b4` ve Hyper-V eşi, dört UDP eş → ana bilgisayar hücresi `ac03bec` ve VirtualBox eşi. Son koşuların tümünde kayıp ve Unknown 0. Hyper-V'deki dört UDP sıra FAIL'i tarihsel kayıttır, sırayı Hyper-V alım yolu bozuyordu |
 | 25 MiB/s hedefi | **PASS · 8/8 hücre** | TCP ve UDP, IPv4 ve IPv6, iki yön: 24,999–25 MiB/s. UDP'nin eş → ana bilgisayar yönünde eşte jumbo çerçeve kullanıldı, standart çerçeveyle sanal yol 10,3 MiB/s'de doyuyordu |
-| FIFO olay kaybı | **PASS · kayıp 0** | 3.600 sn soak, iki 900 sn koşu, 24 hücre ve trafik çeşitleri. Önceki adaylardaki 490, 2.293, 3.596, 6.816 ve 17.767 olaylık kayıpların kesin tetikleyicisi bulunamadı |
+| FIFO olay kaybı | **PASS · kayıp 0** | 3.600 sn soak, iki 900 sn koşu, 24 hücre ve trafik çeşitleri. Önceki adaylardaki 490, 2.293, 3.596, 6.816 ve 17.767 olaylık kayıpların mekanizması [1.1.1 çalışmasında](#tarihsel-kuyruk-kayıpları) bulundu ve bu kodda zaten düzeltilmişti. O anki trafik patlamalarının kaynağı bilinmiyor |
 | 900 sn çift yönlü yüksek yük | **Alım PASS, gönderim BLOCKED** | Alım 468 MiB/s, 441.657.589.760 bayt, gönderen eşte yeniden iletim 0. Gönderim 1.193 MiB/s, 1.125.843.271.680 bayt iki uçta eşit, ancak ana bilgisayardaki 36.156 yeniden iletim test akışından ayrılamadı. Yönler ayrı koşularda ölçüldü. İkisinde de kayıp ve atıf farkı 0 |
 | WebView2 Runtime olmadan çevrimdışı kurulum | **PASS** | `ac03bec` ve `6e4f60e`, Windows 11 26300, ağ kapalı. Server 2022'deki BLOCKED kaydı tarihseldir |
 | SmartScreen | **PASS · gözlem** | `6e4f60e`, gerçek GitHub indirmesi. Edge ve Windows uyarıları çıktı, yayımcı bilinmiyor. İmza testi geçilmedi |
@@ -62,8 +147,8 @@ Bütün kabuller bu pakette ölçülmedi. Bir bölümü önceki iki adayda ölç
 | Soak | **PASS · 3.600 sn** | `cf3cc76c`, `1cc46b4`: hizmet CPU %0,2805, hizmet 75.489.280 B, Desktop 156.172.288 B, 120/120 yük döngüsü |
 | 24 saatlik soak | **Tamamlanmadı, gerekmiyor** | Tek denemesi `163b53c` ile 13.910 sn'de ölçüm aracı nedeniyle BLOCKED oldu. Süre proje sahibinin kararıyla 3.600 sn'ye indirildi |
 | 2 saatlik ek koşu | **FAIL** | `28622de7`, `1cc46b4`: 6.500,9 sn'de durdu, 215/240 döngü. Ana bilgisayarın boş belleği başka uygulamalar yüzünden 42 MiB'a indi. Ürün çökmedi, karar FAIL kalır |
-| Bağdaştırıcı seçim kutusu | **Bilinen kusur, düzeltilmedi** | Genel bakış ve Raporlar'da "Ağ bağdaştırıcısı seç" yazısının sonu kesiliyor |
-| Analiz sapma puanı | **Bilinen kusur, düzeltilmedi** | Çok büyük puanlar iki satıra bölünüyor |
+| Bağdaştırıcı seçim kutusu | **1.1.0 kusuru, 1.1.1'de düzeltildi** | Genel bakış ve Raporlar'da "Ağ bağdaştırıcısı seç" yazısının sonu kesiliyor |
+| Analiz sapma puanı | **1.1.0 kusuru, 1.1.1'de düzeltildi** | Çok büyük puanlar iki satıra bölünüyor |
 
 Ölçümlerin ayrıntısı [Phase 19 raporunda](phase-19-report.md), kapı bazında önceki kayıtlar [tamamlama matrisinde](../completion-matrix.md).
 
@@ -86,14 +171,14 @@ Bütün kabuller bu pakette ölçülmedi. Bir bölümü önceki iki adayda ölç
 ## Engellenen veya sonuçlanmayan
 
 - 900 sn gönderim yükünün TCP kararı (1.193 MiB/s). Phase 15 planı TCP yeniden iletimini ürün kabulünden bağımsız ölçü sayar. Yayının bu nedenle durdurulmaması Phase 19 raporundaki teknik değerlendirmeye dayanır, ayrı bir kullanıcı onayına değil.
-- Tarihsel FIFO kayıplarının kesin tetikleyicisi.
-- `ac03bec` ile sanal 4K tekrarı. Konuk dondu, sonra görüntü 1024×768'e düştü. Eldeki 4K kanıtı `1cc46b4` sanal görüntüsü ve `ac03bec` öykünmesidir.
+- Tarihsel kuyruk kayıplarını başlatan trafik patlamalarının kaynağı. Kaybın mekanizması bilinir ve düzeltildi.
+- `ac03bec` ile sanal 4K tekrarı. Konuk dondu, sonra görüntü 1024×768'e düştü. Eldeki 1.1.0 4K kanıtı `1cc46b4` sanal görüntüsü ve `ac03bec` öykünmesidir. 1.1.1 sonucu yukarıdaki tablodadır.
 
 ## Kapsam dışı ve doğrulanmamış
 
 - Kurumsal VPN istemcileri ve IPv6 VPN tüneli.
 - Bir saatten uzun kesintisiz çalışma.
-- Kurulu 1.1.0'da Raporlar sayfasından dosyaya yazma ve uzun dönemde 100 MiB günlük bütçesi. Kullanıcı onaylı istisna değildir. Otomatik testler ve Phase 10 geliştirme koşusu geçti.
+- 100 MiB günlük bütçesinin haftalar süren gerçek kullanımda izlenmesi. Sınır 1.1.1'de kurulu hizmetle ve hızlandırılmış testle doğrulandı. Rapor dosyası da kurulu 1.1.1'de doğrulandı.
 - 28 günlük sapma modeli (`WV-FUT-AN01`), onaylı planda sonraki kapsam.
 - 1.0.0'ın kendi üretim kabulü. Sürüm yayımlanmadı.
 
@@ -109,7 +194,7 @@ Bütün kabuller bu pakette ölçülmedi. Bir bölümü önceki iki adayda ölç
 
 **Soak kararının kaynağı.** Proje sahibi süreyi 19 Aralık 2026'daki çalışma oturumunda onayladı, karar `d0ce1de` ile plana işlendi. 20 Aralık 2026'da şöyle doğruladı: "24 saatlik dayanıklılık testinin 1 saate düşürülmesini bizzat ben onayladım. Bu karar geçerlidir. 3.600 saniyelik başarılı dayanıklılık testi, v1.1.0 için yeterli kabul kanıtıdır. 24 saatlik test artık yayın veya proje kapanışı için engel değildir." CPU, bellek, örnekleme, kesintisizlik, atıf ve kayıp eşikleri değişmedi.
 
-## Kurulu uygulamanın son denetimi
+## Kurulu 1.1.0 uygulamasının son denetimi
 
 20 Aralık 2026, ana Windows, yalnız okuma:
 
@@ -118,7 +203,7 @@ Bütün kabuller bu pakette ölçülmedi. Bir bölümü önceki iki adayda ölç
 - IPC `ready` 1.12, ölçülen yanıt 0,56 ms. Bağdaştırıcı ve atıf `ready`.
 - Çalışan hizmet oturumunda 19,2 milyon ağ olayı işlendi. ETW, kuyruk ve kalıcılık kaybı 0.
 
-## Test ortamının temizliği
+## Test ortamının temizliği (1.1.0)
 
 | Kaynak | Sonuç |
 |---|---|
@@ -136,9 +221,9 @@ Bilerek bırakılanlar: korunan Hyper-V eşinin yalıtılmış sanal anahtarı v
 
 ### Temizlikte kaybedilen günlükler
 
-Kapanış denetimi klonun `ac03bec` dalındaki 11 dosya ana bilgisayara kopyalanmadan başka bir anlık görüntüye geçti ve bu dal geri alınamaz biçimde silindi. Bu bir işlem hatasıdır.
+Kapanış denetimi klonun `ac03bec` dalındaki 11 dosya ana bilgisayara kopyalanmadan başka bir anlık görüntüye geçti ve bu dal silindi. Bu bir işlem hatasıdır. 11 dosyanın tümü [sonradan kurtarıldı](#kurtarılan-ve-kaybolan-kanıt).
 
-- **Kaybolan.** Kurulum ve yaşam döngüsü koşularının sekiz ayrıntılı MSI alt günlüğü ve sanal ağ hazırlığının üç küçük çıktı dosyası. Adları, boyutları ve SHA-256 değerleri envanterde duruyor.
+- **Kaybolan, 1.1.1 çalışmasında kurtarılan.** Kurulum ve yaşam döngüsü koşularının sekiz ayrıntılı MSI alt günlüğü ve sanal ağ hazırlığının üç küçük çıktı dosyası. Adları, boyutları ve SHA-256 değerleri envanterde duruyor.
 - **Korunan.** Yaşam döngüsünün 20 denetimlik sonuç kaydı, yedi ana kurulum günlüğü, çevrimdışı kurulumun Burn günlüğü ve sağlık kayıtları. PASS kararları bu dosyalara dayanır ve değişmez.
 - **Sonrası.** Diğer iki dalın eksik dosyaları silmeden önce kopyalandı ve SHA-256 ile doğrulandı.
 

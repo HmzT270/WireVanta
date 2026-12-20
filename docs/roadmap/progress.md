@@ -21,12 +21,13 @@
 | 16 | COMPLETED | Yerel tasarım revizyonu, tarayıcıda 17 ekran, yerel WebView2 smoke ve giriş paketi optimizasyonu. Kalan Windows kabulleri Phase 19'da kapandı. Native 4K monitör onaylı istisna, NOT RUN. [Phase 16 raporu](reports/phase-16-report.md) |
 | 17 | COMPLETED | IPC 1.12, doğrulanmış uygulama kimliği, sunucu sayfalama ve 17 ekranın yerel regresyonu. Kurulu Windows kabulü Phase 19'da PASS. [Phase 17 raporu](reports/phase-17-report.md) |
 | 18 | COMPLETED | Dar Readers akışı, makine kurulum dili, MSI/Burn ve yerel içerik denetimi. Kurulu Windows kabulü Phase 19'da PASS, paketler onaylı istisnayla imzasız. [Phase 18 raporu](reports/phase-18-report.md) |
-| 19 | COMPLETED · v1.1.0 yayımlandı (`ac03bec`) | [Kesin durumlar ve proje kapanışı](reports/project-closure-report.md). [Phase 19 raporu](reports/phase-19-report.md) önceki adayların PASS, FAIL ve BLOCKED kayıtlarını korur. |
+| 19 | COMPLETED · v1.1.0 (`ac03bec`) ve v1.1.1 (`12d5715`) yayımlandı | [Kesin durumlar ve proje kapanışı](reports/project-closure-report.md). [Phase 19 raporu](reports/phase-19-report.md) önceki adayların PASS, FAIL ve BLOCKED kayıtlarını korur. |
 
-**Proje 20 Aralık 2026'da kapandı.** Bütün fazların nihai durumu [proje kapanış raporunda](reports/project-closure-report.md), kabul kapılarının ayrıntısı [tamamlama matrisinde](completion-matrix.md). 24 saat soak v1.1.0 için gerekmez ve koşulmayacak: kabul süresi proje sahibinin 19 Aralık 2026 kararıyla 3.600 sn'dir. Proje sahibi bu kararı 20 Aralık 2026'da yazılı olarak doğruladı. Aşağıdaki kayıtlar verildikleri tarihteki durumu gösterir.
+**Proje 20 Aralık 2026'da kapandı.** Güncel sürüm 1.1.1 düzeltme sürümüdür. Açık kalan tek kabul maddesi 900 sn gönderim yüküdür (BLOCKED). Bütün fazların nihai durumu [proje kapanış raporunda](reports/project-closure-report.md), kabul kapılarının ayrıntısı [tamamlama matrisinde](completion-matrix.md). 24 saat soak v1.1.0 için gerekmez ve koşulmayacak: kabul süresi proje sahibinin 19 Aralık 2026 kararıyla 3.600 sn'dir. Proje sahibi bu kararı 20 Aralık 2026'da yazılı olarak doğruladı. Aşağıdaki kayıtlar verildikleri tarihteki durumu gösterir.
 
 ## Yetki ve kabul kaydı
 
+- 20 Aralık 2026. Proje sahibi kalan kusurların giderilmesini, eksik doğrulamaların tamamlanmasını ve v1.1.1'in ek onay beklemeden yayımlanmasını istedi. İmzasız dağıtım, ikinci fiziksel bilgisayar, 3.600 sn soak, native 4K ve 28 günlük model kararları yeniden açılmadı.
 - 20 Aralık 2026. Proje sahibi 24 saatlik soak'ın 3.600 sn'ye indirilmesini kendisinin onayladığını, kararın geçerli olduğunu ve uzun testin yayın veya kapanış için engel olmadığını yazılı olarak doğruladı. Native 4K monitör testini zorunlu kabullerden çıkardı.
 - 19 Aralık 2026. Proje sahibi v1.1.0 soak kabul süresini 86.400 sn'den 3.600 sn'ye indirdi. Karar `d0ce1de` ile plana işlendi, eşikler değişmedi.
 - 18 Aralık 2026. Kullanıcı 1.1.0'ın imzasız dağıtılmasını ve sertifika alınmamasını onayladı.
