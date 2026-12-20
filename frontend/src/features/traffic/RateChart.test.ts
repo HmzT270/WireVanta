@@ -45,10 +45,15 @@ describe('live rate chart axis', () => {
         numeric: 'auto',
         style: 'narrow',
       });
+      // Every second is checked. An axis that was already labelled adds no new strings.
+      const drawn = new Set<string>();
       for (let second = 0; second < 86_400; second += 1) {
         const span = Math.min(second, 900) + (second % 1000) / 1000;
         for (const ticks of [2, 5, 8]) {
           const axis = relativeAxis(span, ticks);
+          const key = `${axis.min}:${axis.interval}`;
+          if (drawn.has(key)) continue;
+          drawn.add(key);
           for (let value = axis.min; value <= axis.max; value += axis.interval)
             labels.add(`${locale}:${relativeLabel(value, format)}`);
         }
