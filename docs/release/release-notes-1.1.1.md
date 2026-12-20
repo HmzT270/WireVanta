@@ -5,7 +5,7 @@
 ## Düzeltilenler
 
 - **Bağdaştırıcı seçim kutuları.** Genel bakış, Raporlar ve Kotalar sayfalarında uzun bağdaştırıcı adları ve "Ağ bağdaştırıcısı seç" yazısı artık kesilmez. Yer darsa seçim kutusu etiketin altına iner.
-- **Analiz tablosu.** Çok büyük sapma puanları tek satırda kalır.
+- **Analiz tablosu.** Çok büyük sapma puanları tek satırda kalır. Dar sütunlarda tarih ve saat rakamların ortasından bölünmez.
 - **Bağlantılar tablosu.** İki satıra taşan IPv6 uç noktaları ortalanmak yerine sütun başına hizalanır.
 - **Bağlantı kalitesi.** Zaman aşımı oranı seçili dilin yüzde biçimiyle yazılır, örneğin Türkçede %12,5.
 - **CSV raporu.** Dosya UTF-8 işaretiyle kaydedilir. Excel, Türkçe ve Almanca harfleri doğru açar. CSV okuyan betikler ilk üç baytta UTF-8 işareti görür.

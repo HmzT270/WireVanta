@@ -999,8 +999,8 @@ p {
   min-width: 0;
 }
 .anomaly-panel .data-table :is(th, td) {
+  padding-inline: 8px;
   white-space: normal;
-  overflow-wrap: anywhere;
   hyphens: auto;
 }
 .anomaly-panel .data-table td[data-numeric='true'] {
@@ -1010,7 +1010,6 @@ p {
   min-width: 520px;
 }
 .anomaly-panel .data-table th:nth-child(2) {
-  overflow-wrap: normal;
   hyphens: none;
 }
 .anomaly-panel .action-button {

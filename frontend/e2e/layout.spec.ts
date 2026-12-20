@@ -366,6 +366,22 @@ function layoutDefects(page: Page) {
       if (range.getBoundingClientRect().width > cell.clientWidth)
         defects.push(`number outside its cell: ${name(cell)}`);
     }
+    // A date, time or amount may wrap between its parts, never inside one.
+    for (const cell of document.querySelectorAll('td, th, dd, li, p')) {
+      const texts = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+      for (let text = texts.nextNode(); text; text = texts.nextNode()) {
+        for (const part of (text.nodeValue ?? '').matchAll(/\S+/g)) {
+          if (!/^\d[\d.,:/]*%?$/.test(part[0])) continue;
+          const range = document.createRange();
+          range.setStart(text, part.index);
+          range.setEnd(text, part.index + part[0].length);
+          const lines = new Set(
+            [...range.getClientRects()].map((rect) => Math.round(rect.top)),
+          );
+          if (lines.size > 1) defects.push(`split value ${part[0]}`);
+        }
+      }
+    }
     for (const button of document.querySelectorAll('td .table-link')) {
       if (!['start', 'left'].includes(getComputedStyle(button).textAlign))
         if (button.getBoundingClientRect().height > 40)
