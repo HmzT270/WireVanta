@@ -10,6 +10,7 @@
 - **Bağlantı kalitesi.** Zaman aşımı oranı seçili dilin yüzde biçimiyle yazılır, örneğin Türkçede %12,5.
 - **CSV raporu.** Dosya UTF-8 işaretiyle kaydedilir. Excel, Türkçe ve Almanca harfleri doğru açar. CSV okuyan betikler ilk üç baytta UTF-8 işareti görür.
 - **Rapor kaydetme süresi.** Kaydetme penceresi iki dakikadan uzun açık kaldığında rapor kaybolmaz. Süre sınırı 15 dakikadır.
+- **Rapor kaydetme penceresi.** Pencere açıkken uygulama artık yanlışlıkla "Bağlantı yok" göstermez. Pencere ilk kullanımda yazılamayan program klasörü yerine Belgeler klasöründe açılır.
 - **Hizmet günlükleri.** Hizmet her yerel istek için dört bilgi satırı yazmaz. Uyarılar ve hatalar günlükte daha uzun süre kalır. On günlük dosyasının toplamı 100 MiB sınırını aşmaz.
 
 ## Bilinen sınırlar

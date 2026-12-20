@@ -279,6 +279,10 @@ internal sealed class DesktopWindow : Window
         pending.Add(requestId, cancellation);
         try
         {
+            // WebView2 delivers no further messages until this handler returns. Without the yield, a modal dialog
+            // would hold back every other request and the page would report a lost connection.
+            if (operation is "report.export" or "desktop.readers.request")
+                await System.Windows.Threading.Dispatcher.Yield();
             if (operation == "desktop.readers")
             {
                 Post(requestId, operation, "ok", new

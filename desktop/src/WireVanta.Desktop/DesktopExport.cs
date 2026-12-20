@@ -21,6 +21,8 @@ internal static class DesktopExport
         {
             FileName = "WireVanta-Usage-" + DateTime.UtcNow.ToString("yyyyMMdd", CultureInfo.InvariantCulture),
             Filter = $"{format.ToUpperInvariant()} (*.{format})|*.{format}",
+            // The shortcut starts in the program folder, where a standard user cannot write.
+            DefaultDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
             DefaultExt = "." + format,
             AddExtension = true,
             OverwritePrompt = true,
