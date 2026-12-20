@@ -9,7 +9,7 @@
 - Desktop, WebView2 JavaScript motorunu bellek boyutunu öne alan ayarla çalıştırır. Uzun süre açık kalan pencere büyük bellekli bilgisayarlarda da Desktop bellek bütçesinde kalır.
 - Canlı hız grafiğinin zaman ekseni en yeni örneğe göre göreli etiketler gösterir ("şimdi", "15 sn. önce", "1 dk. önce"). İpucu mutlak saati göstermeye devam eder. Her saniye yeni saat etiketi üretmek Desktop belleğini saatler içinde büyütüyordu. Grafik açık kaldığında bellek artık sabit kalır.
 - Trafik yokken veya çok düşükken hız grafiğinin dikey ekseni aynı etiketi tekrar etmez. Eksen adımı, etiketin gösterebildiği en küçük değerden (1 B/s, gecikmede 0,1 ms) küçük olamaz.
-- Canlı veri yenilenirken klavye odağı korunur. Tablo satırları ve düğmeler her yenilemede yeniden oluşturulmaz, meşgul düğmeler odağı bırakmaz. Ekran okuyucu açılan sayfanın adını söyler ve gezinme adlarını bir kez okur.
+- Canlı veri yenilenirken klavye odağı korunur. Tablo satırları ve düğmeler her yenilemede yeniden oluşturulmaz, meşgul düğmeler odağı bırakmaz. Ekran okuyucu açılan sayfanın adını söyler ve gezinme adlarını bir kez okur. Narrator ile bir bağlantı veya düğme etkinleştirildikten sonra Sekme ve diğer tuşlar çalışmaya devam eder. Sayfa içindeki bağlantılar da odağı açılan sayfaya taşır.
 - Ağ olaylarını Windows'tan yalnız kullandığı olay kimlikleriyle ister. Yüksek hızlı indirmede kullanılmayan kayıtlar artık hizmet belleğinde ETW tamponu biriktirmez.
 - Birden fazla IPv4/IPv6 varsayılan rota kaydı gösterilir. Kaynak seçimi gerektiğinde kullanıcı adaptörü belirler, seçimi geçici kesintide korunur. Windows'un belirli bir hedef için seçtiği rota ayrı bilgidir.
 

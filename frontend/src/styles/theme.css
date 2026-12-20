@@ -196,6 +196,10 @@ a {
   text-decoration: none;
   transition: background 160ms;
 }
+.rail-hint {
+  position: absolute;
+  inset: 0;
+}
 .rail nav a > svg {
   flex-shrink: 0;
 }

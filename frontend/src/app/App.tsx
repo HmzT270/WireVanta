@@ -25,7 +25,7 @@ import {
   Target,
   Sun,
 } from 'lucide-react';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router';
 import brandDark from '../assets/brand/wirevanta-dark.svg?no-inline';
@@ -166,7 +166,8 @@ export function App() {
   const { t, i18n } = useTranslation();
   const { theme, language, patch } = usePreferences();
   const [compact, setCompact] = useState(false);
-  const { pathname } = useLocation();
+  const { pathname, key } = useLocation();
+  const openedKey = useRef(key);
   const page = navigation.find((item) => item.path === pathname);
   const query = useQuery({
     queryKey: ['health'],
@@ -191,6 +192,14 @@ export function App() {
     void i18n.changeLanguage(language);
     void setNativeLocale(language).catch(() => undefined);
   }, [language, i18n]);
+
+  // Runs after the new page is committed, so a screen reader hears its name and not the previous one.
+  useEffect(() => {
+    if (openedKey.current === key) return;
+    openedKey.current = key;
+    document.getElementById('page-content')?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [key]);
 
   const state = query.isError
     ? 'unavailable'
@@ -295,21 +304,14 @@ export function App() {
                     key={path}
                     to={path}
                     end={path === '/'}
-                    title={t(label)}
                     aria-label={t(label)}
-                    onClick={() =>
-                      requestAnimationFrame(() => {
-                        document
-                          .getElementById('page-content')
-                          ?.focus({ preventScroll: true });
-                        window.scrollTo({
-                          top: 0,
-                          left: 0,
-                          behavior: 'instant',
-                        });
-                      })
-                    }
                   >
+                    {/* A title on the link itself makes Narrator read the name twice. */}
+                    <i
+                      className="rail-hint"
+                      title={t(label)}
+                      aria-hidden="true"
+                    />
                     <Icon size={18} strokeWidth={1.75} />
                     <span aria-hidden="true">{t(label)}</span>
                   </NavLink>

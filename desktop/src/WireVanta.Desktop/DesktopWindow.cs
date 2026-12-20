@@ -41,6 +41,7 @@ internal sealed class DesktopWindow : Window
     private bool closed;
     private bool exiting;
     private bool changingService;
+    private WebViewKeyboardFocus? keyboardFocus;
     private readonly CancellationTokenSource closingScope = new();
 
     public DesktopWindow(LocalHealthClient client, string? dataRoot, bool autoStart
@@ -111,6 +112,7 @@ internal sealed class DesktopWindow : Window
             {
                 cancellation.Cancel();
             }
+            keyboardFocus?.Dispose();
             browser.Dispose();
             notifications.Dispose();
         };
@@ -153,6 +155,7 @@ internal sealed class DesktopWindow : Window
                 $"Object.defineProperty(window, 'wirevantaInitialLocale', {{ value: {JsonSerializer.Serialize(profile.Current.Locale)} }});");
             if (closed) return;
             core.WebMessageReceived += HandleMessageAsync;
+            keyboardFocus = new WebViewKeyboardFocus(this, core.BrowserProcessId);
 #if WIREVANTA_ACCEPTANCE
             evidence?.Record("WebViewReady", "initialized=True");
             var route = evidence?.HasFirewallFixture == true || smokeMode == "--smoke-firewall" ? "#/firewall" : "";

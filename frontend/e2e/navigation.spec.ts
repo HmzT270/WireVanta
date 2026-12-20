@@ -45,6 +45,9 @@ for (const scenario of scenarios) {
       const label = await link.getAttribute('aria-label');
       if (!label)
         throw new Error('Navigation item is missing an accessible name.');
+      // Narrator reads a title on the link itself as a second copy of the name.
+      await expect(link).not.toHaveAttribute('title');
+      await expect(link.getByTitle(label, { exact: true })).toHaveCount(1);
       await link.click();
       await expect(link).toHaveAttribute('aria-current', 'page');
       await expect(
@@ -73,3 +76,17 @@ for (const scenario of scenarios) {
     );
   });
 }
+
+test('moves focus to the opened page from a link inside a page', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const main = page.getByRole('main');
+  await main.getByRole('link', { name: 'Connections', exact: true }).click();
+  await expect(
+    page.getByRole('main', { name: 'Connections', exact: true }),
+  ).toBeFocused();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Connections' }),
+  ).toBeVisible();
+});
